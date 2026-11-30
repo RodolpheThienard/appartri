@@ -8,7 +8,7 @@
 
 Hypothèses de départ (à valider) : marché **France**, location **et** achat.
 
-**Navigateurs** : **Firefox** (navigateur de référence, validation manuelle) et **Chrome** au minimum ; **Safari** si possible. Voir §1 bis.
+**Navigateurs** : **Firefox** et **Chrome** au minimum ; **Safari** si possible. Tous couverts par des tests automatisés. Voir §1 bis.
 
 Le suivi détaillé des features est dans [FEATURE.md](FEATURE.md).
 
@@ -43,11 +43,11 @@ Pourquoi l'extension : elle lit uniquement la page que l'utilisateur affiche lui
 
 ## 1 bis. Compatibilité navigateurs
 
-| Navigateur | Niveau | Validation | Distribution |
+| Navigateur | Niveau | Tests automatisés | Distribution |
 |---|---|---|---|
-| **Firefox** | Obligatoire, référence | Manuelle (par toi) + tests auto | addons.mozilla.org (gratuit, revue Mozilla) |
-| **Chrome** (et Chromium : Edge, Brave…) | Obligatoire | Tests automatisés uniquement | Chrome Web Store (5 $ une fois) |
-| **Safari** (macOS, iOS) | Si possible | Tests auto si macOS dispo | App Store, via une app conteneur Xcode (compte Apple Developer 99 $/an, Mac requis) |
+| **Firefox** | Obligatoire (navigateur utilisé au quotidien par le porteur du projet) | `web-ext lint` + E2E Selenium/geckodriver (extension chargée en temporaire) | addons.mozilla.org (gratuit, revue Mozilla) |
+| **Chrome** (et Chromium : Edge, Brave…) | Obligatoire | E2E Playwright (Chromium avec extension chargée) | Chrome Web Store (5 $ une fois) |
+| **Safari** (macOS, iOS) | Si possible | E2E `safaridriver` sur runner macOS (GitHub Actions) — chargement automatique d'une extension à investiguer | App Store, via une app conteneur Xcode (compte Apple Developer 99 $/an, Mac requis) |
 
 Règles pour rester compatible :
 - Une **seule base de code WebExtensions** en Manifest V3, API `browser.*` (promesses) ; pas d'appel direct à `chrome.*`.
@@ -55,7 +55,10 @@ Règles pour rester compatible :
 - Le script d'arrière-plan doit être **sans état** (pas de variables globales durables) pour tourner aussi bien en event page qu'en service worker.
 - Permissions d'hôte demandées explicitement (sur Firefox MV3, l'utilisateur doit les accorder) → écran d'accueil qui guide l'utilisateur.
 - Éviter les API non portables (`chrome.offscreen`, `declarativeNetRequest` avancé, `sidePanel`…) ; pour le panneau de la fiche annonce, injection dans la page plutôt que `sidePanel` / `sidebar_action`.
-- Tests automatisés : `web-ext lint` + lancement Firefox via `web-ext` ; Playwright sur Chromium pour Chrome.
+- **Tests automatisés pour chaque navigateur**, lancés en CI (GitHub Actions) à chaque push :
+  - Tests unitaires (Vitest) : scoring, parsing des annonces, géocodage — indépendants du navigateur.
+  - Tests E2E par navigateur : charger l'extension, ouvrir des **pages d'annonces enregistrées** (fixtures HTML des portails, pour ne pas dépendre des sites réels), vérifier les pastilles rouge/jaune/vert et le score, ouvrir la page de réglages avec la carte.
+  - Test de fumée périodique sur les vrais portails pour détecter quand un site change sa structure (→ adaptateur `to update`).
 
 Point dur : **géolocaliser l'annonce** (les portails floutent l'adresse). Pistes : coordonnées présentes dans la page (carte du portail), géocodage du texte (BAN), recoupement DPE ADEME (surface + étiquette + commune), et en dernier recours placement manuel par l'utilisateur sur la carte.
 
