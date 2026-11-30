@@ -10,8 +10,9 @@ export default defineConfig({
   manifestVersion: 3,
   // MapLibre weighs ~1 MB: fine for an extension, it is loaded locally.
   vite: () => ({ build: { chunkSizeWarningLimit: 1500 } }),
-  // Sources archive (for Mozilla review): never ship the raw portal pages saved for tests.
-  zip: { excludeSources: ['tests/fixtures/*/raw/**'] },
+  // Sources archive (for Mozilla review): WXT ignores .gitignore here, so exclude local-only
+  // material explicitly: raw portal pages saved for tests, design references.
+  zip: { excludeSources: ['tests/fixtures/*/raw/**', 'design-idea/**'] },
   manifest: ({ browser }) => ({
     name: 'Apapartri',
     // Store/add-ons manager description: follows the browser language (src/public/_locales).
