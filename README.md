@@ -35,7 +35,7 @@ npm run dev          # lance Firefox avec l'extension, rechargement à chaud
 | `npm run compile` | Vérification TypeScript |
 | `npm test` | Tests unitaires (Vitest) |
 | `npm run lint:ext` | Linter Mozilla `web-ext lint` (après `build`) |
-| `npm run test:e2e` | Tests E2E dans Firefox headless (`HEADLESS=0` pour voir le navigateur) |
+| `npm run test:e2e` | Tests E2E dans Firefox headless (`HEADLESS=0` pour voir le navigateur, `FIREFOX_BIN=…` pour choisir le binaire) |
 
 Installer à la main dans Firefox : `about:debugging#/runtime/this-firefox` → « Charger un module complémentaire temporaire » → choisir `.output/firefox-mv3/manifest.json`.
 

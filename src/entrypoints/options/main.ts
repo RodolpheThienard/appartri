@@ -30,8 +30,9 @@ async function init(): Promise<void> {
     const { lng, lat } = map.getCenter();
     void saveMapView({ center: [lng, lat], zoom: map.getZoom() });
   });
-  // Marqueur utilisé par les tests E2E.
+  // Marqueurs utilisés par les tests E2E.
   map.once('load', () => {
+    document.body.dataset.mapZoom = map.getZoom().toFixed(3);
     document.body.dataset.mapState = 'ready';
   });
 }

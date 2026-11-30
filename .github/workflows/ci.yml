@@ -24,20 +24,31 @@ jobs:
       - run: npm test
 
   firefox:
-    name: Firefox (build, lint, E2E)
+    name: Firefox ${{ matrix.firefox }} (build, lint, E2E)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # ESR = version minimale supportée (140) ; latest = ce qu'ont la plupart des utilisateurs.
+        firefox: [latest-esr, latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: browser-actions/setup-firefox@v1
+        id: setup-firefox
+        with:
+          firefox-version: ${{ matrix.firefox }}
       - run: npm ci
       - run: npm run build
       - run: npm run lint:ext
-      # Firefox et geckodriver sont préinstallés sur ubuntu-latest.
       - run: npm run test:e2e
+        env:
+          FIREFOX_BIN: ${{ steps.setup-firefox.outputs.firefox-path }}
       - uses: actions/upload-artifact@v4
+        if: matrix.firefox == 'latest'
         with:
           name: apapartri-firefox
           path: .output/*-firefox.zip
