@@ -78,7 +78,10 @@ describe('Extension on Firefox', () => {
       .setPreference('extensions.webextensions.uuids', JSON.stringify({ [GECKO_ID]: EXTENSION_UUID }))
       // Deterministic browser language: "auto" must resolve to English.
       .setPreference('intl.locale.requested', 'en-US')
-      .setPreference('intl.accept_languages', 'en-US');
+      .setPreference('intl.accept_languages', 'en-US')
+      // CI runners have no GPU: allow WebGL on the software renderer (MapLibre needs WebGL).
+      .setPreference('webgl.force-enabled', true)
+      .setPreference('webgl.disabled', false);
     if (process.env.HEADLESS !== '0') options.addArguments('-headless');
     if (process.env.FIREFOX_BIN) options.setBinary(process.env.FIREFOX_BIN);
 
@@ -107,7 +110,8 @@ describe('Extension on Firefox', () => {
 
   it('shows the IGN map on the settings page', async () => {
     // The tab may still be loading: wait for the map first.
-    expect(await waitForMap(driver)).toBe('ready');
+    const state = await waitForMap(driver);
+    expect(state, `map failed: ${await bodyData(driver, 'map-error')}`).toBe('ready');
     expect(await driver.getTitle()).toContain('Apapartri');
     await driver.findElement(By.css('#map canvas.maplibregl-canvas'));
     const attribution = await driver.findElement(By.css('.maplibregl-ctrl-attrib'));

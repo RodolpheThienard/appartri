@@ -70,6 +70,7 @@ function initMap(container: HTMLElement, view: MapView, locale: Locale): void {
     message.textContent = t(locale, 'options.mapError');
     container.replaceChildren(message);
     document.body.dataset.mapState = 'error';
+    document.body.dataset.mapError = String(error);
     console.error(error);
     return;
   }
