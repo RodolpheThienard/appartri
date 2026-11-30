@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-11-30
+
 ### Fixed
 - The sources archive (`*-sources.zip`, for Mozilla review) no longer includes the raw portal pages saved in `tests/fixtures/*/raw/`
 
@@ -78,7 +80,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.1.0...v0.2.0
