@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-30
+
 ### Changed
 - **Lighter content script** on SeLoger: embedded page data (up to hundreds of kB of JSON) is parsed once instead of on every page change; DOM changes are filtered (only result cards, embedded data, our badges or a new address matter, carousels / ads are ignored); work runs when the browser is idle; caches are bounded
 - Settings kept in development too: `npm run dev` reuses a persistent Firefox profile (`.dev-profile/`, git-ignored) and keeps the extension storage on reloads
@@ -130,7 +132,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.5.0...v0.6.0
