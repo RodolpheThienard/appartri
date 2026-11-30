@@ -7,7 +7,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 ## [Unreleased]
 
 ### Modifié
-- Cible navigateurs : Firefox et Chrome obligatoires, Safari si possible ; build multi-navigateurs avec WXT
+- Cible navigateurs : Firefox au MVP ; Chrome et Safari (si possible) en V2 ; build multi-navigateurs avec WXT
 - Stratégie de tests automatisés (unitaires + E2E) pour chaque navigateur, en CI
 
 ## [0.0.1] - 2026-11-30

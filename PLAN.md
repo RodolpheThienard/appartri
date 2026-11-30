@@ -8,7 +8,7 @@
 
 Hypothèses de départ (à valider) : marché **France**, location **et** achat.
 
-**Navigateurs** : **Firefox** et **Chrome** au minimum ; **Safari** si possible. Tous couverts par des tests automatisés. Voir §1 bis.
+**Navigateurs** : **Firefox** dès le MVP ; **Chrome** puis **Safari** (si possible) en V2. Chaque navigateur supporté est couvert par des tests automatisés. Voir §1 bis.
 
 Le suivi détaillé des features est dans [FEATURE.md](FEATURE.md).
 
@@ -43,13 +43,13 @@ Pourquoi l'extension : elle lit uniquement la page que l'utilisateur affiche lui
 
 ## 1 bis. Compatibilité navigateurs
 
-| Navigateur | Niveau | Tests automatisés | Distribution |
+| Navigateur | Phase | Tests automatisés | Distribution |
 |---|---|---|---|
-| **Firefox** | Obligatoire (navigateur utilisé au quotidien par le porteur du projet) | `web-ext lint` + E2E Selenium/geckodriver (extension chargée en temporaire) | addons.mozilla.org (gratuit, revue Mozilla) |
-| **Chrome** (et Chromium : Edge, Brave…) | Obligatoire | E2E Playwright (Chromium avec extension chargée) | Chrome Web Store (5 $ une fois) |
-| **Safari** (macOS, iOS) | Si possible | E2E `safaridriver` sur runner macOS (GitHub Actions) — chargement automatique d'une extension à investiguer | App Store, via une app conteneur Xcode (compte Apple Developer 99 $/an, Mac requis) |
+| **Firefox** | MVP (navigateur utilisé au quotidien par le porteur du projet) | `web-ext lint` + E2E Selenium/geckodriver (extension chargée en temporaire) | addons.mozilla.org (gratuit, revue Mozilla) |
+| **Chrome** (et Chromium : Edge, Brave…) | V2 (obligatoire) | E2E Playwright (Chromium avec extension chargée) | Chrome Web Store (5 $ une fois) |
+| **Safari** (macOS, iOS) | V2 (si possible) | E2E `safaridriver` sur runner macOS (GitHub Actions) — chargement automatique d'une extension à investiguer | App Store, via une app conteneur Xcode (compte Apple Developer 99 $/an, Mac requis) |
 
-Règles pour rester compatible :
+Même si seul Firefox est livré au MVP, le code est écrit dès le départ pour rester portable, afin que l'ajout de Chrome et Safari en V2 soit surtout une question de build et de tests :
 - Une **seule base de code WebExtensions** en Manifest V3, API `browser.*` (promesses) ; pas d'appel direct à `chrome.*`.
 - Framework de build multi-navigateurs : **WXT** (recommandé) — génère un manifeste par cible (Firefox : `background.scripts` + `browser_specific_settings.gecko.id` ; Chrome : `background.service_worker`) et prépare le projet Safari.
 - Le script d'arrière-plan doit être **sans état** (pas de variables globales durables) pour tourner aussi bien en event page qu'en service worker.
@@ -150,7 +150,7 @@ Point dur : **géolocaliser l'annonce** (les portails floutent l'adresse). Piste
 ## 6. Phases
 
 **MVP**
-- Extension MV3 Firefox + Chrome (build WXT), page d'options avec carte : lieux + temps de trajet max, zones dessinées
+- Extension MV3 Firefox (build WXT), page d'options avec carte : lieux + temps de trajet max, zones dessinées
 - Adaptateurs SeLoger + Leboncoin (listes + fiches)
 - Enrichissement : géocodage, DPE, DVF, Géorisques, bruit, trajets
 - Badge rouge/jaune/vert + score + détail au survol
@@ -162,7 +162,8 @@ Point dur : **géolocaliser l'annonce** (les portails floutent l'adresse). Piste
 - Extraction LLM du texte des annonces, profils multiples
 
 **V2**
-- Safari (si possible), backend de cache partagé
+- Chrome / Chromium, puis Safari (si possible), avec leurs tests E2E
+- Backend de cache partagé
 - Doublons multi-portails, historique de prix, détection d'arnaques
 - Recherche partagée (couple / colocation), suivi des visites
 
