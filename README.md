@@ -1,0 +1,47 @@
+# Apapartri
+
+![version](https://img.shields.io/badge/version-0.0.1-blue)
+
+Extension navigateur pour trouver un appartement selon des critères **que les portails immobiliers n'affichent pas** : bruit, ensoleillement, vrais temps de trajet, DPE réel, prix des ventes voisines, écoles, commerces, ambiance du quartier…
+
+## Principe
+
+1. **Paramétrage sur une carte** : vous placez vos lieux importants (travail, école…), dessinez les zones qui vous intéressent et choisissez vos critères, éliminatoires ou pondérés.
+2. **Notation des annonces** : sur SeLoger, Leboncoin, PAP, Bien'ici…, chaque annonce reçoit une pastille et un score sur 100.
+   - 🟢 correspond à vos attentes
+   - 🟡 correspond en partie, ou données incertaines
+   - 🔴 au moins un critère éliminatoire non respecté
+3. **Détail explicable** au survol : quels critères font monter ou baisser le score.
+
+Les données viennent principalement de sources publiques (BAN, ADEME, DVF, Géorisques, IGN, INSEE, OpenStreetMap…) et les réglages restent stockés localement dans le navigateur.
+
+## État du projet
+
+🚧 **Phase de conception** — aucune version installable pour l'instant.
+
+| Document | Contenu |
+|---|---|
+| [PLAN.md](PLAN.md) | Vision produit, architecture de l'extension, sources de données, phases |
+| [FEATURE.md](FEATURE.md) | Liste des features avec leur état (`todo`, `doing`, `done`, `to update`) |
+| [CHANGELOG.md](CHANGELOG.md) | Historique des versions |
+
+## Versionnage
+
+Le projet suit [SemVer](https://semver.org/lang/fr/) (`MAJEUR.MINEUR.CORRECTIF`). Version actuelle : **0.0.1** (fichier [`VERSION`](VERSION)).
+
+Pour publier une version :
+1. Mettre à jour `VERSION` (et plus tard `manifest.json` / `package.json`, qui devront rester alignés)
+2. Déplacer les entrées `[Unreleased]` du [CHANGELOG](CHANGELOG.md) sous la nouvelle version
+3. Commiter, puis créer le tag : `git tag vX.Y.Z && git push --tags`
+
+Tant que le projet est en `0.x`, l'API et le format des réglages peuvent changer sans préavis.
+
+## Stack envisagée
+
+- Extension Chrome Manifest V3 (Firefox ensuite)
+- Carte : MapLibre GL + tuiles OpenStreetMap / IGN
+- Données : API open data françaises, OpenStreetMap
+
+## Licence
+
+À définir.

@@ -86,7 +86,11 @@ Point dur : **géolocaliser l'annonce** (les portails floutent l'adresse). Piste
 
 **Vie quotidienne**
 - Temps de trajet réels vers les lieux de l'utilisateur
-- Fibre (ARCEP), écoles de secteur (IPS), commerces et santé (OSM)
+- Ambiance du quartier : calme ou animé (bruit + densité de bars / vie nocturne)
+- Écoles par niveau (maternelle, primaire, collège, lycée) : distance, secteur, IPS
+- Commerces catégorisés, dont supermarchés (taille, gamme de prix selon l'enseigne) et marchés (jours, horaires)
+- Activités autour : sport, culture, loisirs
+- Fibre (ARCEP), santé (OSM)
 - Délinquance à la commune (SSMSI), profil du quartier (INSEE IRIS)
 
 ---
@@ -132,7 +136,8 @@ Point dur : **géolocaliser l'annonce** (les portails floutent l'adresse). Piste
 
 **V1**
 - PAP, Bien'ici ; couches de données sur la carte ; heatmap de compatibilité
-- Ensoleillement, copropriété, fibre, écoles
+- Ensoleillement, copropriété, fibre, écoles par niveau
+- Ambiance du quartier, commerces catégorisés (supermarchés, marchés), activités
 - Extraction LLM du texte des annonces, profils multiples
 
 **V2**

@@ -87,13 +87,18 @@ Phase : **MVP**, **V1**, **V2**.
 | DATA-08 | Année de construction, hauteur du bâtiment | BDNB | V1 | todo |
 | DATA-09 | Copropriété (lots, procédures, travaux) | RNIC | V1 | todo |
 | DATA-10 | Fibre / débit | ARCEP | V1 | todo |
-| DATA-11 | Écoles de secteur et IPS | data.education.gouv.fr | V1 | todo |
+| DATA-11 | Écoles par niveau (maternelle, primaire, collège, lycée) : distance, secteur, IPS / résultats, public/privé | data.education.gouv.fr, carte scolaire | V1 | todo |
 | DATA-12 | Qualité de l'air | Atmo / Airparif | V1 | todo |
-| DATA-13 | Commerces, santé, espaces verts à proximité | OSM | V1 | todo |
+| DATA-13 | Santé (médecins, pharmacies) et espaces verts à proximité | OSM, annuaire santé | V1 | todo |
 | DATA-14 | Chantiers et permis de construire à venir | Sitadel, PLU | V2 | todo |
 | DATA-15 | Encadrement des loyers | Open data villes | V1 | todo |
 | DATA-16 | Délinquance commune, profil du quartier | SSMSI, INSEE | V2 | todo |
 | DATA-17 | Antennes relais | ANFR | V2 | todo |
+| DATA-18 | Ambiance du quartier calme / animé (bruit + densité de bars, restaurants, vie nocturne) | Cartes de bruit, OSM | V1 | todo |
+| DATA-19 | Activités autour (sport, culture, loisirs, parcs) | OSM, data.gouv (équipements sportifs) | V1 | todo |
+| DATA-20 | Commerces autour, catégorisés (alimentaire, boulangerie, restaurants, services…) | OSM | V1 | todo |
+| DATA-21 | Supermarchés : taille (hyper / super / proximité) et gamme de prix (hard-discount → premium, via l'enseigne) | OSM (`shop=supermarket`, `brand`) | V1 | todo |
+| DATA-22 | Marchés : distance, jours et horaires | OSM (`amenity=marketplace`), open data villes | V1 | todo |
 
 ## 6. Plus tard
 
