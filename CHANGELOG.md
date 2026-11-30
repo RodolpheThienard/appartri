@@ -17,6 +17,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 - Profile writes are serialized so concurrent updates cannot overwrite each other
 - E2E tests load the archive matching the current version
 
+### Fixed
+- CI Firefox E2E tests: the runners have no GPU, so the map (WebGL2) never rendered. Tests now run under Xvfb with Mesa software OpenGL; the map error message is reported when it fails
+- CI: the Firefox zip is uploaded as a build artifact (hidden `.output/` directory was skipped)
+
 ## [0.1.0] - 2026-11-30
 
 First working skeleton of the Firefox extension.
