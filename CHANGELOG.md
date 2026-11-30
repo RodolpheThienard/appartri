@@ -6,6 +6,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
+Premier squelette fonctionnel de l'extension Firefox.
+
 ### Ajouté
 - Squelette de l'extension WXT en Manifest V3, build Firefox (CORE-01, CORE-04)
 - Page de réglages plein écran avec carte MapLibre sur fond Plan IGN, vue mémorisée (MAP-01)
@@ -30,6 +34,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 - Suivi des features avec états (`FEATURE.md`), dont ambiance du quartier, activités, commerces catégorisés (supermarchés, marchés) et écoles par niveau
 - `README.md`, fichier `VERSION` et ce changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.0.2...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.0.2...v0.1.0
 [0.0.2]: https://github.com/RodolpheThienard/apapartri/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/RodolpheThienard/apapartri/releases/tag/v0.0.1

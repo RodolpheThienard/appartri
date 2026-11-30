@@ -1,6 +1,6 @@
 {
   "name": "apapartri",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "description": "Extension navigateur qui note les annonces immobilières selon des critères invisibles sur les portails.",
   "private": true,
   "type": "module",
