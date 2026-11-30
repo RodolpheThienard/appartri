@@ -1,0 +1,8 @@
+node_modules/
+.output/
+.wxt/
+web-ext-artifacts/
+*.zip
+*.log
+.env
+.env.*

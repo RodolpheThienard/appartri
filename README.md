@@ -17,7 +17,36 @@ Les données viennent principalement de sources publiques (BAN, ADEME, DVF, Géo
 
 ## État du projet
 
-🚧 **Phase de conception** — aucune version installable pour l'instant.
+🚧 **Squelette** — l'extension s'installe sur Firefox et affiche la carte de réglages ; aucune annonce n'est encore notée.
+
+## Développement
+
+Prérequis : Node.js 22+ (voir [`.nvmrc`](.nvmrc), `nvm use`), Firefox 140+.
+
+```bash
+npm install
+npm run dev          # lance Firefox avec l'extension, rechargement à chaud
+```
+
+| Commande | Rôle |
+|---|---|
+| `npm run build` | Build Firefox dans `.output/firefox-mv3` |
+| `npm run zip` | Archive installable `.output/apapartri-<version>-firefox.zip` |
+| `npm run compile` | Vérification TypeScript |
+| `npm test` | Tests unitaires (Vitest) |
+| `npm run lint:ext` | Linter Mozilla `web-ext lint` (après `build`) |
+| `npm run test:e2e` | Tests E2E dans Firefox headless (`HEADLESS=0` pour voir le navigateur) |
+
+Installer à la main dans Firefox : `about:debugging#/runtime/this-firefox` → « Charger un module complémentaire temporaire » → choisir `.output/firefox-mv3/manifest.json`.
+
+Arborescence :
+
+```
+src/entrypoints/   background + page de réglages (options/)
+src/lib/           logique métier (profil, stockage, style de carte)
+tests/unit/        tests Vitest
+tests/e2e/         tests Selenium par navigateur
+```
 
 | Document | Contenu |
 |---|---|
@@ -30,7 +59,7 @@ Les données viennent principalement de sources publiques (BAN, ADEME, DVF, Géo
 Le projet suit [SemVer](https://semver.org/lang/fr/) (`MAJEUR.MINEUR.CORRECTIF`). Version actuelle : **0.0.2** (fichier [`VERSION`](VERSION)).
 
 Pour publier une version :
-1. Mettre à jour `VERSION` (et plus tard `manifest.json` / `package.json`, qui devront rester alignés)
+1. Mettre à jour `VERSION` **et** `version` dans `package.json` (le `manifest.json` en est généré ; un test unitaire vérifie l'alignement)
 2. Déplacer les entrées `[Unreleased]` du [CHANGELOG](CHANGELOG.md) sous la nouvelle version
 3. Commiter, puis créer le tag : `git tag vX.Y.Z && git push --tags`
 
@@ -43,7 +72,7 @@ Tant que le projet est en `0.x`, l'API et le format des réglages peuvent change
   - **Chrome** / Chromium : V2
   - **Safari** : V2, si possible (nécessite macOS + Xcode)
 - Tests automatisés sur tous les navigateurs supportés : Vitest (unitaires), Selenium/geckodriver (Firefox), Playwright (Chrome), safaridriver (Safari), en CI GitHub Actions
-- Carte : MapLibre GL + tuiles OpenStreetMap / IGN
+- Carte : MapLibre GL + fond Plan IGN (Géoplateforme, sans clé)
 - Données : API open data françaises, OpenStreetMap
 
 ## Licence

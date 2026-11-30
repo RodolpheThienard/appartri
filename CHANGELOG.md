@@ -6,6 +6,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Unreleased]
 
+### Ajouté
+- Squelette de l'extension WXT en Manifest V3, build Firefox (CORE-01, CORE-04)
+- Page de réglages plein écran avec carte MapLibre sur fond Plan IGN, vue mémorisée (MAP-01)
+- Stockage local du profil avec validation des données (CORE-02, cache des enrichissements à venir)
+- Ouverture automatique des réglages à l'installation
+- Tests unitaires Vitest : profil, stockage, cohérence `VERSION` / `package.json` / CHANGELOG (CORE-08, à compléter avec scoring et parsing)
+- Tests E2E Firefox avec Selenium/geckodriver (CORE-10)
+- CI GitHub Actions : typecheck, tests unitaires, build, `web-ext lint`, E2E Firefox (CORE-13)
+
 ## [0.0.2] - 2026-11-30
 
 État de conception final avant le squelette de l'extension.

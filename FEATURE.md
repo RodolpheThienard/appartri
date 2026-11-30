@@ -19,18 +19,18 @@ Phase : **MVP**, **V1**, **V2**.
 
 | ID | Feature | Phase | État |
 |---|---|---|---|
-| CORE-01 | Squelette extension Manifest V3 multi-navigateurs avec WXT (arrière-plan, content scripts, page d'options) | MVP | todo |
-| CORE-02 | Stockage local du profil et du cache (`browser.storage` / IndexedDB) | MVP | todo |
+| CORE-01 | Squelette extension Manifest V3 multi-navigateurs avec WXT (arrière-plan, content scripts, page d'options) | MVP | done |
+| CORE-02 | Stockage local du profil et du cache (`browser.storage` / IndexedDB) | MVP | doing |
 | CORE-03 | Couche d'accès aux API avec cache et gestion des quotas | MVP | todo |
-| CORE-04 | Build et support **Firefox** | MVP | todo |
+| CORE-04 | Build et support **Firefox** | MVP | done |
 | CORE-05 | Backend de cache partagé / calculs lourds | V2 | todo |
 | CORE-06 | Build et support **Chrome** / Chromium (Edge, Brave…) | V2 | todo |
 | CORE-07 | Build et support **Safari** (macOS / iOS, app conteneur Xcode) — si possible | V2 | todo |
-| CORE-08 | Tests unitaires (Vitest) : scoring, parsing, géocodage | MVP | todo |
-| CORE-10 | Tests E2E **Firefox** (`web-ext lint` + Selenium/geckodriver) | MVP | todo |
+| CORE-08 | Tests unitaires (Vitest) : scoring, parsing, géocodage | MVP | doing |
+| CORE-10 | Tests E2E **Firefox** (`web-ext lint` + Selenium/geckodriver) | MVP | done |
 | CORE-11 | Tests E2E **Chrome** (Playwright + Chromium) | V2 | todo |
 | CORE-12 | Tests E2E **Safari** (`safaridriver` sur runner macOS) — si possible | V2 | todo |
-| CORE-13 | CI GitHub Actions : unitaires + E2E sur tous les navigateurs supportés à chaque push (Firefox au MVP, Chrome/Safari ajoutés en V2) | MVP | todo |
+| CORE-13 | CI GitHub Actions : unitaires + E2E sur tous les navigateurs supportés à chaque push (Firefox au MVP, Chrome/Safari ajoutés en V2) | MVP | done |
 | CORE-14 | Fixtures HTML des portails + test de fumée périodique sur les vrais sites | MVP | todo |
 | CORE-09 | Écran d'accueil : demande des permissions d'hôte (obligatoire sur Firefox MV3) | MVP | todo |
 
@@ -38,7 +38,7 @@ Phase : **MVP**, **V1**, **V2**.
 
 | ID | Feature | Phase | État |
 |---|---|---|---|
-| MAP-01 | Page d'options plein écran avec carte (MapLibre + tuiles OSM/IGN) | MVP | todo |
+| MAP-01 | Page d'options plein écran avec carte (MapLibre + tuiles OSM/IGN) | MVP | done |
 | MAP-02 | Placer « mes lieux » (travail, crèche…) avec mode de transport et temps max | MVP | todo |
 | MAP-03 | Affichage des isochrones autour de mes lieux | MVP | todo |
 | MAP-04 | Dessiner des zones « je veux » / « je ne veux pas » | MVP | todo |

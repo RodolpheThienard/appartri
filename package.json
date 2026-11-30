@@ -1,0 +1,33 @@
+{
+  "name": "apapartri",
+  "version": "0.0.2",
+  "description": "Extension navigateur qui note les annonces immobilières selon des critères invisibles sur les portails.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "wxt -b firefox",
+    "dev:chrome": "wxt -b chrome",
+    "build": "wxt build -b firefox",
+    "build:chrome": "wxt build -b chrome",
+    "zip": "wxt zip -b firefox",
+    "compile": "tsc --noEmit",
+    "lint:ext": "web-ext lint --source-dir .output/firefox-mv3",
+    "test": "vitest run",
+    "test:e2e": "npm run zip && vitest run --config vitest.e2e.config.ts",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "@types/selenium-webdriver": "^4.35.7",
+    "selenium-webdriver": "^4.54.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "web-ext": "^10.8.0",
+    "wxt": "^0.21.5"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.20.0"
+  }
+}
