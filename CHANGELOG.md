@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-30
+
 ### Added
 - **Leboncoin support**: badges on search results (and "similar listings") and on listing pages, real-estate ads only (rentals, sales, flatshares). Leboncoin gives no coordinates, so listings are placed at their district ("Paris 75007 · Quartier Invalides"), shown as approximate (SITE-02)
 - Leboncoin anonymized fixtures (generator script), unit tests on the real saved pages, E2E tests on Leboncoin pages served as www.leboncoin.fr
@@ -147,7 +149,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.0...v0.7.1
