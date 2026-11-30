@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
 ### Added
 - Places can be added by **typing an address** (French address search, Géoplateforme / IGN); the address is shown on the place card (MAP-02)
 - Areas can be a **radius around an address or a transit stop** (Île-de-France metro, bus, tram, RER/train stops from IDFM open data, plus metro/train stations elsewhere in France), wanted or avoided, radius editable; drawing areas on the map still works (MAP-10)
@@ -88,7 +90,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.2.0...v0.3.0
