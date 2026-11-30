@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
+English-first app with a user-selectable language; CI fully green.
+
 ### Added
 - Translation system: one JSON file per language in `src/locales/`, English and French (I18N-02)
 - Language selector in the settings page (Automatic / English / Français), saved in the profile and applied live (I18N-03)
@@ -49,7 +53,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.0.2...v0.1.0
 [0.0.2]: https://github.com/RodolpheThienard/apapartri/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/RodolpheThienard/apapartri/releases/tag/v0.0.1
