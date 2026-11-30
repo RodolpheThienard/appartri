@@ -68,7 +68,9 @@ Phases: **MVP**, **V1**, **V2**.
 | MAP-06 | Criteria list: deal-breaker or weighted (importance slider) | MVP | doing |
 | MAP-07 | Toggleable data layers (noise, risks, DVF prices, air, fiber, schools, green spaces) | V1 | todo |
 | MAP-08 | Compatibility heatmap (theoretical score per area) | V1 | todo |
-| MAP-09 | Multiple search profiles + JSON import/export | V1 | todo |
+| MAP-09 | Multiple search profiles (e.g. rental alone / purchase as a couple) | V1 | todo |
+| MAP-12 | Settings backup: export to / import from a JSON file (places, areas, thresholds, language) | MVP | done |
+| MAP-13 | Sync settings across devices (Firefox account, `storage.sync`) | V2 | todo |
 
 ## 3. Scoring on the portals
 

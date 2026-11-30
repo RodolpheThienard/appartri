@@ -158,6 +158,17 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
 .panel.places h2 { background: var(--teal); }
 .panel.zones h2 { background: var(--violet); }
 .panel.thresholds h2 { background: var(--yellow); }
+.panel.backup h2 { background: var(--orange); }
+.hint-text { margin: 0; color: var(--muted); font-size: 13px; }
+.backup-status {
+  margin: 0;
+  padding: 6px 10px;
+  font-weight: 700;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--teal) 30%, var(--surface));
+}
+.backup-status.error { background: color-mix(in srgb, var(--red) 30%, var(--surface)); }
 
 .section-label { margin: 14px 0 4px; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
 .inline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }

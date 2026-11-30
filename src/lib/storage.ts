@@ -36,6 +36,12 @@ function updateProfile(patch: Partial<Omit<Profile, 'schemaVersion'>>): Promise<
   return write;
 }
 
+/** Replaces the whole profile (settings import). */
+export function saveProfile(profile: Profile): Promise<void> {
+  const { schemaVersion: _schemaVersion, ...rest } = sanitizeProfile(profile);
+  return updateProfile(rest);
+}
+
 export function saveMapView(mapView: MapView): Promise<void> {
   return updateProfile({ mapView });
 }

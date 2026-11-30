@@ -93,6 +93,14 @@ Portal fixtures: save real pages from your browser into `tests/fixtures/<site>/r
 | [FEATURE.md](FEATURE.md) | Feature list with status (`todo`, `doing`, `done`, `to update`) |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 
+## Your settings
+
+Places, areas, badge thresholds, language and map position are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change.
+
+- **Permanent install**: kept across Firefox restarts and extension updates (same add-on ID), for that Firefox profile. **Uninstalling the extension deletes them.**
+- **Temporary install** (`about:debugging`, `npm run dev`): expect to lose them when Firefox closes; `npm run dev` also uses its own Firefox profile.
+- **Backup**: in the settings, **Export settings** writes `apapartri-settings-<date>.json`; **Import settings** restores it (after confirmation). Use it before reinstalling or to move to another computer. Imported files are validated: invalid entries are dropped, older formats are converted.
+
 ## Design
 
 Neo-brutalist style: cream background, thick ink borders, hard offset shadows, flat vibrant colors, [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (OFL, bundled via `@fontsource-variable/space-grotesk`). All colors are CSS tokens at the top of [src/entrypoints/options/style.css](src/entrypoints/options/style.css) (light and dark); the badge injected on portals ([src/lib/badge.ts](src/lib/badge.ts)) uses the same palette and always stays light. Local design references can go in `design-idea/` (git-ignored).

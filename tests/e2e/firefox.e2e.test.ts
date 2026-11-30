@@ -12,7 +12,8 @@
  * content script runs on them without touching the live site.
  */
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
@@ -22,12 +23,15 @@ import { Command } from 'selenium-webdriver/lib/command.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import en from '../../src/locales/en.json';
 import fr from '../../src/locales/fr.json';
+import { parseSettingsFile } from '../../src/lib/settings-file';
 import { GECKO_ID } from '../../wxt.config';
 
 const OUTPUT_DIR = resolve(import.meta.dirname, '../../.output');
 // Forced internal UUID, so the moz-extension:// URL is known in advance.
 const EXTENSION_UUID = randomUUID();
 const OPTIONS_URL = `moz-extension://${EXTENSION_UUID}/options.html`;
+// Firefox saves downloads (settings export) here without asking.
+const DOWNLOAD_DIR = mkdtempSync(resolve(tmpdir(), 'apapartri-e2e-'));
 
 /** The unpacked Firefox build (`npm run build`), checked to be the current version. */
 function findFirefoxBuild(): string {
@@ -142,7 +146,11 @@ describe('Extension on Firefox', () => {
       .setPreference('network.dns.localDomains', 'www.seloger.com')
       .setPreference('dom.security.https_first', false)
       .setPreference('dom.security.https_only_mode', false)
-      .setPreference('network.stricttransportsecurity.preloadlist', false);
+      .setPreference('network.stricttransportsecurity.preloadlist', false)
+      .setPreference('browser.download.folderList', 2)
+      .setPreference('browser.download.dir', DOWNLOAD_DIR)
+      .setPreference('browser.download.useDownloadDir', true)
+      .setPreference('browser.download.always_ask_before_handling_new_types', false);
     if (process.env.HEADLESS !== '0') options.addArguments('-headless');
     if (process.env.FIREFOX_BIN) options.setBinary(process.env.FIREFOX_BIN);
 
@@ -328,6 +336,66 @@ describe('Extension on Firefox', () => {
       await driver.findElement(By.css('#places-search-input')).sendKeys('10 rue de rivoli');
       const status = await driver.wait(until.elementLocated(By.css('#places-search .search-status:not([hidden])')), 10_000);
       expect(await status.getText()).toBe(fr['search.error']); // the UI is in French since the language test
+    });
+  });
+
+  describe('settings backup', () => {
+    const status = () => driver.findElement(By.css('#backup-status'));
+
+    beforeAll(async () => {
+      await driver.switchTo().window(optionsHandle);
+      await waitForMap(driver);
+    });
+
+    it('exports the settings to a JSON file', async () => {
+      const stored = await readStoredProfile(driver);
+      await driver.findElement(By.css('#export-settings')).click();
+      const exported = () => readdirSync(DOWNLOAD_DIR).filter((f) => /^apapartri-settings-.*\.json$/.test(f));
+      await driver.wait(async () => exported().length === 1, 10_000);
+      const result = parseSettingsFile(readFileSync(resolve(DOWNLOAD_DIR, exported()[0]!), 'utf8'));
+      if (!result.ok) throw new Error(`invalid export: ${result.error}`);
+      expect(result.profile.places).toEqual(stored.places);
+      expect(result.profile.zones).toEqual(stored.zones);
+      expect(await status().getText()).toContain(exported()[0]!);
+    });
+
+    it('rejects a file that is not Apapartri settings', async () => {
+      const path = resolve(DOWNLOAD_DIR, 'not-settings.json');
+      writeFileSync(path, '{"hello": "world"}');
+      await driver.findElement(By.css('#import-file')).sendKeys(path);
+      await driver.wait(async () => (await status().getAttribute('class'))?.includes('error'), 10_000);
+      expect(await status().getText()).toBe(fr['options.backup.errorInvalid']); // UI still in French here
+    });
+
+    it('imports a settings file after confirmation', async () => {
+      const path = resolve(DOWNLOAD_DIR, 'import.json');
+      writeFileSync(
+        path,
+        JSON.stringify({
+          app: 'apapartri',
+          type: 'settings',
+          version: '0.5.0',
+          profile: {
+            language: 'en',
+            places: [{ id: 'imp', name: 'Imported place', lngLat: [2.3, 48.86], maxDistanceKm: 4, dealBreaker: false, weight: 1 }],
+            zones: [],
+            thresholds: { green: 75, red: 35 },
+          },
+        }),
+      );
+      await driver.findElement(By.css('#import-file')).sendKeys(path);
+      const alert = await driver.wait(until.alertIsPresent(), 10_000);
+      expect(await alert.getText()).toBe(fr['options.backup.confirm']);
+      await alert.accept();
+      await driver.wait(async () => (await readStoredProfile(driver).catch(() => null))?.places?.[0]?.name === 'Imported place', 10_000);
+      await waitForMap(driver);
+      const profile = await readStoredProfile(driver);
+      expect(profile.places).toHaveLength(1);
+      expect(profile.zones).toEqual([]);
+      expect(profile.thresholds).toEqual({ green: 75, red: 35 });
+      // The page reloaded in the imported language and confirms the import.
+      await driver.wait(async () => (await status().getText().catch(() => '')) === en['options.backup.imported'], 10_000);
+      expect(await driver.findElements(By.css('#places-list .card'))).toHaveLength(1);
     });
   });
 

@@ -60,5 +60,15 @@
   "search.kind.tram": "Tram",
   "search.kind.rail": "Train / RER",
   "search.kind.cableway": "Câble",
-  "search.kind.station": "Gare"
+  "search.kind.station": "Gare",
+  "options.backup.title": "Sauvegarde",
+  "options.backup.hint": "Enregistrez vos lieux, zones et préférences dans un fichier, ou restaurez-les depuis un fichier.",
+  "options.backup.export": "Exporter les réglages",
+  "options.backup.import": "Importer des réglages",
+  "options.backup.confirm": "Remplacer vos réglages actuels par ceux de ce fichier ?",
+  "options.backup.exported": "Réglages exportés : {file}",
+  "options.backup.imported": "Réglages importés.",
+  "options.backup.errorInvalid": "Ce fichier n’est pas un fichier de réglages Apapartri.",
+  "options.backup.errorRead": "Impossible de lire ce fichier.",
+  "options.backup.errorTooLarge": "Ce fichier est trop volumineux."
 }

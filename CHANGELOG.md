@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Settings backup**: "Export settings" saves places, areas, thresholds and language to `apapartri-settings-<date>.json`; "Import settings" restores such a file after confirmation (invalid files are rejected, older formats repaired) (MAP-12)
+
 ## [0.5.0] - 2026-11-30
 
 ### Changed

@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { defaultProfile, type Profile } from '@/lib/profile';
+import { MAX_SETTINGS_FILE_BYTES, parseSettingsFile, serializeSettings, settingsFileName } from '@/lib/settings-file';
+
+const profile: Profile = {
+  ...defaultProfile(),
+  language: 'fr',
+  places: [{ id: 'w', name: 'Work', lngLat: [2.35, 48.85], maxDistanceKm: 3, dealBreaker: true, weight: 3, address: '20 Rue Monge, 75005 Paris' }],
+  zones: [
+    { id: 'c', name: 'Censier', kind: 'include', shape: { type: 'circle', center: [2.352, 48.84], radiusKm: 0.8 } },
+    { id: 'p', name: 'Area', kind: 'exclude', shape: { type: 'polygon', ring: [[2.36, 48.85], [2.37, 48.85], [2.365, 48.86]] } },
+  ],
+  thresholds: { green: 80, red: 30 },
+};
+
+describe('settings file', () => {
+  it('round-trips the whole profile', () => {
+    const text = serializeSettings(profile, '0.6.0', new Date('2026-12-01T10:00:00Z'));
+    expect(JSON.parse(text)).toMatchObject({ app: 'apapartri', type: 'settings', version: '0.6.0', exportedAt: '2026-12-01T10:00:00.000Z' });
+    expect(parseSettingsFile(text)).toEqual({ ok: true, profile, version: '0.6.0' });
+  });
+
+  it('names the file after the export date', () => {
+    expect(settingsFileName(new Date('2026-12-01T10:00:00Z'))).toBe('apapartri-settings-2026-12-01.json');
+  });
+
+  it('rejects files that are not Apapartri settings', () => {
+    expect(parseSettingsFile('not json')).toEqual({ ok: false, error: 'invalid-json' });
+    expect(parseSettingsFile('{"places": []}')).toEqual({ ok: false, error: 'not-apapartri' });
+    expect(parseSettingsFile('{"app":"other","type":"settings","profile":{}}')).toEqual({ ok: false, error: 'not-apapartri' });
+    expect(parseSettingsFile(' '.repeat(MAX_SETTINGS_FILE_BYTES + 1))).toEqual({ ok: false, error: 'too-large' });
+  });
+
+  it('repairs what it can and drops invalid entries', () => {
+    const text = JSON.stringify({
+      app: 'apapartri',
+      type: 'settings',
+      version: '0.3.0',
+      profile: {
+        language: 'klingon',
+        places: [profile.places[0], { id: 'bad', lngLat: [999, 0] }],
+        // v0.3 format: drawn area with a bare ring.
+        zones: [{ id: 'old', name: 'Old', kind: 'include', ring: [[2.3, 48.8], [2.4, 48.8], [2.35, 48.9]] }],
+        thresholds: { green: 10, red: 90 },
+      },
+    });
+    const result = parseSettingsFile(text);
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.profile.language).toBe('auto');
+    expect(result.profile.places.map((p) => p.id)).toEqual(['w']);
+    expect(result.profile.zones[0]?.shape.type).toBe('polygon');
+    expect(result.profile.thresholds).toEqual({ green: 10, red: 10 });
+  });
+});

@@ -60,5 +60,15 @@
   "search.kind.tram": "Tram",
   "search.kind.rail": "Train / RER",
   "search.kind.cableway": "Cable car",
-  "search.kind.station": "Station"
+  "search.kind.station": "Station",
+  "options.backup.title": "Backup",
+  "options.backup.hint": "Save your places, areas and preferences to a file, or restore them from one.",
+  "options.backup.export": "Export settings",
+  "options.backup.import": "Import settings",
+  "options.backup.confirm": "Replace your current settings with the ones from this file?",
+  "options.backup.exported": "Settings exported: {file}",
+  "options.backup.imported": "Settings imported.",
+  "options.backup.errorInvalid": "This file is not an Apapartri settings file.",
+  "options.backup.errorRead": "Could not read this file.",
+  "options.backup.errorTooLarge": "This file is too large."
 }

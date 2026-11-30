@@ -67,6 +67,16 @@
             <input id="threshold-red" type="number" min="0" max="100" step="1" />
           </label>
         </section>
+        <section class="panel backup">
+          <h2 data-i18n="options.backup.title"></h2>
+          <p class="hint-text" data-i18n="options.backup.hint"></p>
+          <div class="row">
+            <button id="export-settings" type="button" class="secondary" data-i18n="options.backup.export"></button>
+            <button id="import-settings" type="button" data-i18n="options.backup.import"></button>
+            <input id="import-file" type="file" accept="application/json,.json" hidden />
+          </div>
+          <p id="backup-status" class="backup-status" role="status" hidden></p>
+        </section>
       </aside>
       <div class="map-wrap">
         <main id="map" data-i18n-aria-label="options.mapLabel"></main>

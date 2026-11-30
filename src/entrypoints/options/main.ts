@@ -19,11 +19,13 @@ import { baseStyle } from '@/lib/map-style';
 import type { MapView } from '@/lib/profile';
 import { SELOGER_ORIGINS } from '@/lib/sites/seloger';
 import { loadProfile, saveLanguage, saveMapView } from '@/lib/storage';
+import { initBackup } from './backup';
 import { Editor } from './editor';
 
 setWorkerUrl(workerUrl);
 
 let editor: Editor | null = null;
+let currentLocale: Locale = 'en';
 
 function browserLanguages(): string[] {
   return [browser.i18n.getUILanguage(), ...navigator.languages];
@@ -31,6 +33,7 @@ function browserLanguages(): string[] {
 
 function applyLanguage(preference: LanguagePreference): Locale {
   const locale = resolveLocale(preference, browserLanguages());
+  currentLocale = locale;
   translatePage(document, locale);
   renderLanguageSelect(preference, locale);
   editor?.setLocale(locale);
@@ -120,6 +123,7 @@ async function init(): Promise<void> {
   initLanguageSelect();
   const locale = applyLanguage(profile.language);
   void initPermissionBanner();
+  initBackup(() => currentLocale);
 
   const container = document.getElementById('map');
   const map = container ? initMap(container, profile.mapView, locale) : null;
