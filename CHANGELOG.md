@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- New **neo-brutalist** look for the settings page and the listing badge: cream background, thick ink borders, hard offset shadows, flat vibrant colors (red, violet, teal, yellow, orange), Space Grotesk font bundled in the extension (no external request), light and dark themes; map areas and markers in the same style
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

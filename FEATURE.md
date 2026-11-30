@@ -35,6 +35,13 @@ Phases: **MVP**, **V1**, **V2**.
 | CORE-15 | Review the `data_collection_permissions` declaration before publishing on addons.mozilla.org (searches send the typed text to IGN / IDFM) | MVP | todo |
 | CORE-14 | Portal HTML fixtures (SeLoger listing pages done) + periodic smoke test on the real sites | MVP | doing |
 
+## 0b. Design
+
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| UI-01 | Neo-brutalist visual design (settings page, badge, map), light and dark | MVP | done |
+| UI-02 | Badge on result lists in the same style (with SCORE-02) | MVP | todo |
+
 ## 1. Languages (i18n)
 
 | ID | Feature | Phase | Status |

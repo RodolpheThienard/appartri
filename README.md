@@ -93,6 +93,10 @@ Portal fixtures: save real pages from your browser into `tests/fixtures/<site>/r
 | [FEATURE.md](FEATURE.md) | Feature list with status (`todo`, `doing`, `done`, `to update`) |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 
+## Design
+
+Neo-brutalist style: cream background, thick ink borders, hard offset shadows, flat vibrant colors, [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (OFL, bundled via `@fontsource-variable/space-grotesk`). All colors are CSS tokens at the top of [src/entrypoints/options/style.css](src/entrypoints/options/style.css) (light and dark); the badge injected on portals ([src/lib/badge.ts](src/lib/badge.ts)) uses the same palette and always stays light. Local design references can go in `design-idea/` (git-ignored).
+
 ## Translations
 
 All UI text lives in `src/locales/<code>.json` (English is the reference: `en.json`). In HTML, use `data-i18n="key"` (text) or `data-i18n-aria-label="key"`; in code, `t(locale, 'key')` from `src/lib/i18n.ts`.

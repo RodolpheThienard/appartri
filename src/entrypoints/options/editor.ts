@@ -168,22 +168,23 @@ export class Editor {
     const addLayers = () => {
       map.addSource(ZONES_SOURCE, { type: 'geojson', data: this.zonesGeoJson() });
       map.addSource(DRAFT_SOURCE, { type: 'geojson', data: this.draftGeoJson() });
-      const color = ['match', ['get', 'kind'], 'include', '#1f883d', '#cf222e'] as const;
-      map.addLayer({ id: 'zones-fill', type: 'fill', source: ZONES_SOURCE, paint: { 'fill-color': color as never, 'fill-opacity': 0.15 } });
-      map.addLayer({ id: 'zones-line', type: 'line', source: ZONES_SOURCE, paint: { 'line-color': color as never, 'line-width': 2 } });
+      // Same palette as the theme (style.css): teal = wanted, red = avoided.
+      const color = ['match', ['get', 'kind'], 'include', '#3cc8b4', '#ff6b6b'] as const;
+      map.addLayer({ id: 'zones-fill', type: 'fill', source: ZONES_SOURCE, paint: { 'fill-color': color as never, 'fill-opacity': 0.25 } });
+      map.addLayer({ id: 'zones-line', type: 'line', source: ZONES_SOURCE, paint: { 'line-color': '#141414', 'line-width': 2.5 } });
       map.addLayer({
         id: 'draft-line',
         type: 'line',
         source: DRAFT_SOURCE,
         filter: ['==', ['geometry-type'], 'LineString'],
-        paint: { 'line-color': '#0b57d0', 'line-width': 2, 'line-dasharray': [2, 2] },
+        paint: { 'line-color': '#141414', 'line-width': 2.5, 'line-dasharray': [2, 1.5] },
       });
       map.addLayer({
         id: 'draft-points',
         type: 'circle',
         source: DRAFT_SOURCE,
         filter: ['==', ['geometry-type'], 'Point'],
-        paint: { 'circle-radius': 4, 'circle-color': '#0b57d0', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 },
+        paint: { 'circle-radius': 5, 'circle-color': '#a28bf5', 'circle-stroke-color': '#141414', 'circle-stroke-width': 2.5 },
       });
     };
     if (map.isStyleLoaded()) addLayers();

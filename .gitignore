@@ -13,3 +13,6 @@ tests/fixtures/*/raw/
 tests/fixtures/seloger/*
 !tests/fixtures/seloger/detail-*.html
 !tests/fixtures/seloger/list-*.html
+
+# Local design references (not part of the project)
+design-idea/

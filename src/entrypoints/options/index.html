@@ -8,7 +8,12 @@
   </head>
   <body>
     <header class="topbar">
-      <h1>Apapartri</h1>
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>
+        </span>
+        <h1>Apapartri</h1>
+      </div>
       <p class="subtitle" data-i18n="options.subtitle"></p>
       <label class="language">
         <span data-i18n="options.language"></span>
@@ -21,13 +26,13 @@
           <p data-i18n="options.permissions.missing"></p>
           <button id="grant-permission" type="button" class="primary" data-i18n="options.permissions.grant"></button>
         </section>
-        <section class="panel">
+        <section class="panel places">
           <h2 data-i18n="options.places.title"></h2>
           <div id="places-search" class="search"></div>
-          <button id="add-place" type="button" data-i18n="options.places.add"></button>
+          <button id="add-place" type="button" class="accent" data-i18n="options.places.add"></button>
           <div id="places-list" class="list"></div>
         </section>
-        <section class="panel">
+        <section class="panel zones">
           <h2 data-i18n="options.zones.title"></h2>
           <p class="section-label" data-i18n="options.zones.aroundTitle"></p>
           <div class="row zone-options">
@@ -46,12 +51,12 @@
           <div id="zones-search" class="search"></div>
           <p class="section-label" data-i18n="options.zones.drawTitle"></p>
           <div class="row">
-            <button id="draw-include" type="button" data-i18n="options.zones.drawInclude"></button>
-            <button id="draw-exclude" type="button" data-i18n="options.zones.drawExclude"></button>
+            <button id="draw-include" type="button" class="accent" data-i18n="options.zones.drawInclude"></button>
+            <button id="draw-exclude" type="button" class="primary" data-i18n="options.zones.drawExclude"></button>
           </div>
           <div id="zones-list" class="list"></div>
         </section>
-        <section class="panel">
+        <section class="panel thresholds">
           <h2 data-i18n="options.thresholds.title"></h2>
           <label class="field">
             <span data-i18n="options.thresholds.green"></span>
@@ -67,7 +72,7 @@
         <main id="map" data-i18n-aria-label="options.mapLabel"></main>
         <div id="mode-hint" class="hint" hidden>
           <span id="mode-hint-text"></span>
-          <button id="mode-finish" type="button" class="primary" data-i18n="options.zones.finish"></button>
+          <button id="mode-finish" type="button" class="accent" data-i18n="options.zones.finish"></button>
           <button id="mode-cancel" type="button" data-i18n="common.cancel"></button>
         </div>
       </div>

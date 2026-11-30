@@ -1,3 +1,4 @@
+import '@fontsource-variable/space-grotesk';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
 import { Map, NavigationControl, ScaleControl, setWorkerUrl } from 'maplibre-gl';

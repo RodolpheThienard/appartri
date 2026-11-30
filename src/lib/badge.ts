@@ -34,33 +34,49 @@ export function describeReason(reason: Reason, locale: Locale): string {
   }
 }
 
+// Neo-brutalist, always light (it sits on the portal's own page): cream card, ink border,
+// hard shadow, colored square for the verdict.
 const STYLE = `
 :host { all: initial; }
 .badge {
   position: fixed; top: 88px; right: 16px; z-index: 2147483647;
-  font: 13px/1.35 system-ui, sans-serif; color: #1d1d1f;
-  background: #fff; border: 1px solid #d6d6dc; border-radius: 12px;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15); max-width: 320px;
+  font: 500 13px/1.4 'Space Grotesk', system-ui, sans-serif; color: #141414;
+  background: #fbf3e9; border: 2.5px solid #141414; border-radius: 12px;
+  box-shadow: 4px 4px 0 #141414; max-width: 340px;
+  transition: transform 80ms ease, box-shadow 80ms ease;
 }
-.head {
-  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-  cursor: default; user-select: none;
+.badge:hover, .badge:focus-within { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 #141414; }
+.badge:focus { outline: none; }
+.head { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; cursor: default; user-select: none; }
+.dot {
+  width: 26px; height: 26px; flex: none; border-radius: 7px;
+  background: var(--c); border: 2.5px solid #141414; box-shadow: 2px 2px 0 #141414;
 }
-.dot { width: 14px; height: 14px; border-radius: 50%; flex: none; background: var(--c); }
-.score { font-weight: 700; font-size: 15px; }
-.brand { color: #6b6b70; font-size: 12px; }
-.details { display: none; margin: 0; padding: 0 12px 10px 34px; }
+.score { font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+.brand {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 1px 7px; border: 2px solid #141414; border-radius: 999px; background: #ffd84d;
+}
+.details {
+  display: none; margin: 0 10px 10px; padding: 8px 10px 8px 26px;
+  background: #ffffff; border: 2px solid #141414; border-radius: 8px;
+}
 .badge:hover .details, .badge:focus-within .details { display: block; }
-.details li { margin: 2px 0; }
-.settings { margin: 0 12px 10px 34px; font: inherit; font-size: 12px; color: #0b57d0; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.details li { margin: 3px 0; }
+.settings {
+  margin: 0 10px 10px; font: inherit; font-size: 12px; font-weight: 700; color: #141414;
+  background: #a28bf5; border: 2px solid #141414; border-radius: 8px; padding: 4px 10px;
+  box-shadow: 2px 2px 0 #141414; cursor: pointer;
+}
+.settings:active { transform: translate(2px, 2px); box-shadow: none; }
 .badge:not(:hover):not(:focus-within) .settings { display: none; }
 `;
 
 const COLORS: Record<ScoreResult['color'], string> = {
-  green: '#1f883d',
-  yellow: '#d4a72c',
-  red: '#cf222e',
-  none: '#8c8c94',
+  green: '#43d17a',
+  yellow: '#ffd84d',
+  red: '#ff6b6b',
+  none: '#d9d2c5',
 };
 
 /** Creates or updates the floating badge. Returns the host element. */
