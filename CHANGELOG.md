@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-30
+
 ### Fixed
 - Search results stuck on "Location unknown": a failed geocoding request (network error, service busy) was treated as "district not found" for the whole page. Errors are now retried automatically (after 5 s, 20 s, 60 s); meanwhile the card shows a grey "Locating from the district…" badge, and a clear message if the service stays unreachable
 - District estimation finds more districts: when nothing matches the listed postcode (SeLoger sometimes lists a wrong one), the district is searched within its town and département before falling back to the town, then to the postcode's town
@@ -117,7 +119,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.4.0...v0.5.0
