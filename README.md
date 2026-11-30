@@ -97,9 +97,15 @@ Portal fixtures: save real pages from your browser into `tests/fixtures/<site>/r
 
 Places, areas, badge thresholds, language and map position are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change.
 
-- **Permanent install**: kept across Firefox restarts and extension updates (same add-on ID), for that Firefox profile. **Uninstalling the extension deletes them.**
-- **Temporary install** (`about:debugging`, `npm run dev`): expect to lose them when Firefox closes; `npm run dev` also uses its own Firefox profile.
+- **Updating**: install the new `.zip` **over** the installed extension (`about:addons` → ⚙️ → **Install Add-on From File…**, or **Reload** in `about:debugging`): same add-on ID, your settings are kept (covered by an E2E test). Older settings formats are converted automatically.
+- **Uninstalling the extension deletes them** (export them first, see Backup below).
+- **Temporary install** (`about:debugging`): Firefox removes the add-on and its storage when it closes, unless `extensions.webextensions.keepStorageOnUninstall` is `true` in `about:config`.
+- **`npm run dev`**: uses a persistent Firefox profile in `.dev-profile/` (git-ignored) with that preference set, so settings survive between dev sessions.
 - **Backup**: in the settings, **Export settings** writes `apapartri-settings-<date>.json`; **Import settings** restores it (after confirmation). Use it before reinstalling or to move to another computer. Imported files are validated: invalid entries are dropped, older formats are converted.
+
+## Performance
+
+The extension aims to stay invisible on CPU and memory: the settings page (with the map) only runs when open; on SeLoger, the content script parses the page's embedded data once, ignores page changes that do not touch result cards (carousels, ads), works when the browser is idle, and keeps its caches bounded (1,000 listing positions, 2,000 districts). Set `debug: true` in the extension storage to expose an update counter (`data-apapartri-updates` on `<html>`), used by the performance test.
 
 ## Design
 

@@ -24,6 +24,8 @@ export type Reason =
   | { type: 'location-pending' }
   /** Set by the search page when geocoding kept failing (not by scoreListing). */
   | { type: 'location-unavailable' }
+  /** What a search result's position was estimated from ("" when the card had nothing). */
+  | { type: 'location-basis'; label: string }
   | { type: 'location-approximate'; source: 'area' | 'district' }
   | { type: 'place'; name: string; distanceKm: number; maxDistanceKm: number; ok: boolean; dealBreaker: boolean }
   | { type: 'zone-inside'; name: string }

@@ -9,10 +9,21 @@ export default defineConfig({
   // MV3 everywhere (WXT builds Firefox as MV2 by default).
   manifestVersion: 3,
   // MapLibre weighs ~1 MB: fine for an extension, it is loaded locally.
-  vite: () => ({ build: { chunkSizeWarningLimit: 1500 } }),
+  vite: () => ({
+    build: { chunkSizeWarningLimit: 1500 },
+    // Dev server: only scan our sources (not the portal pages saved under tests/fixtures).
+    optimizeDeps: { entries: ['src/**/*.html'] },
+  }),
+  // `npm run dev`: reuse one Firefox profile between runs so your settings are kept, and keep
+  // the extension's storage when the dev build is reloaded or removed.
+  webExt: {
+    firefoxProfile: '.dev-profile/firefox',
+    keepProfileChanges: true,
+    firefoxPref: { 'extensions.webextensions.keepStorageOnUninstall': true },
+  },
   // Sources archive (for Mozilla review): WXT ignores .gitignore here, so exclude local-only
   // material explicitly: raw portal pages saved for tests, design references.
-  zip: { excludeSources: ['tests/fixtures/*/raw/**', 'design-idea/**'] },
+  zip: { excludeSources: ['tests/fixtures/*/raw/**', 'design-idea/**', '.dev-profile/**'] },
   manifest: ({ browser }) => ({
     name: 'Apapartri',
     // Store/add-ons manager description: follows the browser language (src/public/_locales).

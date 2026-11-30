@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:e2e": "npm run build && vitest run --config vitest.e2e.config.ts",
     "postinstall": "wxt prepare && git config core.hooksPath .githooks || true",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "predev": "node -e \"require('fs').mkdirSync('.dev-profile/firefox', { recursive: true })\""
   },
   "devDependencies": {
     "@types/selenium-webdriver": "^4.35.7",

@@ -73,5 +73,7 @@
   "options.backup.errorTooLarge": "This file is too large.",
   "badge.locationDistrict": "Position estimated from the district only: open the listing to get its exact location.",
   "badge.locationPending": "Locating from the district…",
-  "badge.locationUnavailable": "Could not locate this district (geocoding service unreachable). Reload the page to try again."
+  "badge.locationUnavailable": "Could not locate this district (geocoding service unreachable). Reload the page to try again.",
+  "badge.locationBasis": "Estimated from: {label}",
+  "badge.noLocationData": "No district, town or postcode found on this card."
 }

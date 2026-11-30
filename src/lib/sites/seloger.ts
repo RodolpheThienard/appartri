@@ -39,9 +39,23 @@ const asNumber = (v: unknown): number | undefined => {
 };
 const asString = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
+// Parsed embedded states, per document and script ID. A state is parsed again only when the
+// portal replaces the script's text node: the JSON can weigh hundreds of kB.
+const stateCache = new WeakMap<Document, Map<string, { node: Node | null; value: Json | null }>>();
+
 /** Reads embedded page state (`window["…"]=JSON.parse("…")`), or null if absent/unreadable. */
 export function readPageState(doc: Document, scriptId = STATE_SCRIPT_ID): Json | null {
-  const text = doc.getElementById(scriptId)?.textContent;
+  const node = doc.getElementById(scriptId)?.firstChild ?? null;
+  let cache = stateCache.get(doc);
+  const cached = cache?.get(scriptId);
+  if (cached && cached.node === node) return cached.value;
+  const value = parseState(node?.textContent);
+  if (!cache) stateCache.set(doc, (cache = new Map()));
+  cache.set(scriptId, { node, value });
+  return value;
+}
+
+function parseState(text: string | null | undefined): Json | null {
   if (!text) return null;
   // window["…"]=JSON.parse("<escaped JSON string>");
   const match = /JSON\.parse\(("(?:[^"\\]|\\.)*")\)/s.exec(text);
@@ -52,6 +66,30 @@ export function readPageState(doc: Document, scriptId = STATE_SCRIPT_ID): Json |
   } catch {
     return null;
   }
+}
+
+const SCRIPT_IDS = new Set([STATE_SCRIPT_ID, SEARCH_SCRIPT_ID]);
+const CARD_SELECTOR = `[data-testid^="${CARD_PREFIX}"]`;
+
+function touchesListings(node: Node, ownTags: readonly string[]): boolean {
+  if (node.nodeType !== 1) return false;
+  const element = node as Element;
+  if (ownTags.includes(element.localName)) return true;
+  if (element.localName === 'script') return SCRIPT_IDS.has(element.id);
+  return element.matches(CARD_SELECTOR) || element.querySelector(CARD_SELECTOR) !== null;
+}
+
+/**
+ * True when DOM changes may affect the listings: cards or embedded data added / replaced,
+ * or one of our badges removed by the portal. Everything else (carousels, ads, animations)
+ * is ignored, so the content script stays idle on busy pages.
+ */
+export function affectsListings(records: readonly MutationRecord[], ownTags: readonly string[] = []): boolean {
+  for (const record of records) {
+    for (const node of record.addedNodes) if (touchesListings(node, ownTags)) return true;
+    for (const node of record.removedNodes) if (touchesListings(node, ownTags)) return true;
+  }
+  return false;
 }
 
 function isLngLat(v: unknown): v is LngLat {
@@ -125,9 +163,21 @@ export function parseSelogerDetail(doc: Document): Listing | null {
 
 // ---- Search result pages -----------------------------------------------------
 
+const searchListingsCache = new WeakMap<object, Listing[]>();
+
 /** Listings embedded in a search page (first results only), without location. */
 export function parseSelogerSearchData(doc: Document): Listing[] {
-  const serp = get(readPageState(doc, SEARCH_SCRIPT_ID), 'data', 'classified-serp-data');
+  const state = readPageState(doc, SEARCH_SCRIPT_ID);
+  if (!state) return [];
+  const cached = searchListingsCache.get(state);
+  if (cached) return cached;
+  const listings = readSearchListings(state);
+  searchListingsCache.set(state, listings);
+  return listings;
+}
+
+function readSearchListings(state: Json): Listing[] {
+  const serp = get(state, 'data', 'classified-serp-data');
   const data = get(serp, 'classifiedsData');
   if (typeof data !== 'object' || data === null) return [];
   return Object.values(data as Json).flatMap((classified): Listing[] => {
@@ -178,13 +228,61 @@ const digits = (text: string | null | undefined): number | undefined => {
   return text && Number.isFinite(n) && n > 0 ? n : undefined;
 };
 
-/** Reads a result card's own markup (for results not in the embedded data). */
+/**
+ * Postcode of a Paris / Lyon / Marseille arrondissement written as a town name
+ * ("Paris 7ème arrondissement" → 75007, "Lyon 3e" → 69003, "Marseille 13ème" → 13013).
+ */
+export function arrondissementPostcode(city: string | undefined): string | undefined {
+  const match = /^(paris|lyon|marseille)\s+(\d{1,2})\s*(?:er|e|ème|eme|è)?\b/i.exec(city?.trim() ?? '');
+  if (!match) return undefined;
+  const n = Number(match[2]);
+  const town = match[1]!.toLowerCase();
+  if (town === 'paris' && n >= 1 && n <= 20) return `750${String(n).padStart(2, '0')}`;
+  if (town === 'lyon' && n >= 1 && n <= 9) return `6900${n}`;
+  if (town === 'marseille' && n >= 1 && n <= 16) return `130${String(n).padStart(2, '0')}`;
+  return undefined;
+}
+
+/** Town from the card link title: "Appartement à louer - Paris 7ème arrondissement - 2 500 € - …". */
+export function cityFromCardTitle(title: string | null | undefined): string | undefined {
+  const parts = (title ?? '').split(' - ').map((part) => part.trim());
+  const city = parts[1];
+  return city && !/€|\d+\s*m²/.test(city) ? city : undefined;
+}
+
+/** Town slug and postcode from a listing URL: ".../boulogne-billancourt-92/boulogne-billancourt-92100/ID". */
+export function locationFromListingUrl(url: string | undefined): Pick<Listing, 'city' | 'postalCode'> {
+  const match = /\/annonce\/[^/]+\/[^/]+\/[^/]+\/([a-z0-9-]+?)-(\d{5})\/[^/]+$/i.exec(url?.split(/[?#]/)[0] ?? '');
+  if (!match) return {};
+  const city = match[1]!.replace(/-/g, ' ');
+  // "paris-75000" is the whole city, not a real postcode.
+  return /^(75000|69000|13000)$/.test(match[2]!) ? { city } : { city, postalCode: match[2]! };
+}
+
+/**
+ * Reads a result card's own markup (results not in the embedded data, e.g. loaded later or
+ * after navigating from another page). Location, from most to least precise: the address line,
+ * the town in the link title, the town in the listing URL.
+ */
 export function parseSelogerCard(id: string, card: Element): Listing {
   const listing: Listing = { id };
-  const link = card.querySelector<HTMLAnchorElement>('a[data-testid="card-mfe-covering-link-testid"]');
+  const link = card.querySelector<HTMLAnchorElement>('a[data-testid="card-mfe-covering-link-testid"]') ?? card.querySelector<HTMLAnchorElement>('a[href*="/annonce/"]');
   if (link?.href) listing.url = link.href.split('?')[0]!;
   const address = card.querySelector('[data-testid="cardmfe-description-box-address"]')?.textContent;
   if (address) Object.assign(listing, parseCardAddress(address));
+  if (!listing.city) {
+    const fromTitle = cityFromCardTitle(link?.getAttribute('title'));
+    if (fromTitle) listing.city = fromTitle;
+  }
+  if (!listing.city || !listing.postalCode) {
+    const fromUrl = locationFromListingUrl(listing.url);
+    if (!listing.city && fromUrl.city) listing.city = fromUrl.city;
+    if (!listing.postalCode && fromUrl.postalCode) listing.postalCode = fromUrl.postalCode;
+  }
+  if (!listing.postalCode) {
+    const postalCode = arrondissementPostcode(listing.city);
+    if (postalCode) listing.postalCode = postalCode;
+  }
   const price = digits(card.querySelector('[data-testid="cardmfe-price-testid"]')?.textContent);
   if (price !== undefined) listing.price = price;
   const rooms = /(\d+)\s*pi[eè]ce/i.exec(card.querySelector('[data-testid="cardmfe-keyfacts-testid"]')?.textContent ?? '');

@@ -6,6 +6,8 @@ web-ext-artifacts/
 *.log
 .env
 .env.*
+# Persistent Firefox profile used by `npm run dev`
+.dev-profile/
 
 # Raw pages saved from the portals (third-party content, kept local).
 # Only the generated, anonymized fixtures are committed.

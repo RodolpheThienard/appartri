@@ -93,6 +93,8 @@ export function rememberListingLocation(id: string, location: NonNullable<Listin
   return write;
 }
 
+const MAX_GEOCODE_ENTRIES = 2000;
+
 const geocodeItem = storage.defineItem<Record<string, { point: DistrictPoint | null; at: number }>>('local:geocodeCache', {
   fallback: {},
 });
@@ -108,10 +110,22 @@ let pendingGeocode: Promise<void> = Promise.resolve();
 export function setCachedDistrict(key: string, point: DistrictPoint | null): Promise<void> {
   const write = pendingGeocode.then(async () => {
     const cache = (await geocodeItem.getValue()) ?? {};
-    // Drop expired entries while we are at it.
-    const fresh = Object.fromEntries(Object.entries(cache).filter(([, entry]) => isFresh(entry.at)));
-    await geocodeItem.setValue({ ...fresh, [key]: { point, at: Date.now() } });
+    // Drop expired entries, and keep the cache bounded (most recent first).
+    const fresh = Object.entries(cache)
+      .filter(([, entry]) => isFresh(entry.at))
+      .sort(([, a], [, b]) => b.at - a.at)
+      .slice(0, MAX_GEOCODE_ENTRIES - 1);
+    await geocodeItem.setValue({ ...Object.fromEntries(fresh), [key]: { point, at: Date.now() } });
   });
   pendingGeocode = write.catch(() => undefined);
   return write;
+}
+
+// ---- Debug ------------------------------------------------------------------------
+
+const debugItem = storage.defineItem<boolean>('local:debug', { fallback: false });
+
+/** Developer flag: content scripts expose counters on the page (used by performance tests). */
+export async function loadDebugFlag(): Promise<boolean> {
+  return (await debugItem.getValue()) === true;
 }

@@ -4,9 +4,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  affectsListings,
+  arrondissementPostcode,
+  cityFromCardTitle,
   findSelogerCards,
   geometryToLocation,
+  locationFromListingUrl,
   parseCardAddress,
+  parseSelogerCard,
   parseSelogerDetail,
   parseSelogerSearch,
 } from '@/lib/sites/seloger';
@@ -141,10 +146,103 @@ describe.skipIf(rawPages.length === 0)('real saved SeLoger pages', () => {
         expect(listing.id).toBeTruthy();
         expect(listing.postalCode).toMatch(/^\d{5}$/);
       }
-    } else {
+    } else if (doc.getElementById('__UFRN_LIFECYCLE_SERVERREQUEST__')?.textContent?.includes('app_cldp')) {
       const listing = parseSelogerDetail(doc);
       expect(listing?.id).toBeTruthy();
       expect(listing?.location).toBeDefined();
+    } else {
+      // Other pages (home page…): nothing to score, nothing to crash on.
+      expect(parseSelogerDetail(doc)).toBeNull();
+      expect(parseSelogerSearch(doc)).toEqual([]);
     }
+  });
+});
+
+describe('card fallbacks (results rendered without the address line)', () => {
+  const card = (html: string) => {
+    const doc = new DOMParser().parseFromString(`<div data-testid="classified-card-mfe-X1">${html}</div>`, 'text/html');
+    return doc.body.firstElementChild!;
+  };
+
+  it('takes the town from the link title and derives the arrondissement postcode', () => {
+    const listing = parseSelogerCard(
+      'X1',
+      card('<a data-testid="card-mfe-covering-link-testid" href="https://www.seloger.com/annonce/location/ile-de-france/paris-75/paris-75000/X1?x=1" title="Appartement à louer - Paris 7ème arrondissement - 2 500 € - 2 pièces, 43,1 m²"></a>'),
+    );
+    expect(listing).toMatchObject({ id: 'X1', city: 'Paris 7ème arrondissement', postalCode: '75007' });
+  });
+
+  it('takes town and postcode from the listing URL', () => {
+    const listing = parseSelogerCard(
+      'X1',
+      card('<a href="https://www.seloger.com/annonce/location/ile-de-france/hauts-de-seine-92/boulogne-billancourt-92100/X1"></a>'),
+    );
+    expect(listing).toMatchObject({ city: 'boulogne billancourt', postalCode: '92100' });
+  });
+
+  it('keeps the address line when present', () => {
+    const listing = parseSelogerCard(
+      'X1',
+      card('<a data-testid="card-mfe-covering-link-testid" href="/annonce/a/b/c/d-75000/X1" title="Studio - Paris 5ème arrondissement - 1 €"></a><div data-testid="cardmfe-description-box-address">Jardin des Plantes, Paris 5ème arrondissement (75005)</div>'),
+    );
+    expect(listing).toMatchObject({ district: 'Jardin des Plantes', postalCode: '75005' });
+  });
+
+  it('maps arrondissements to postcodes', () => {
+    expect(arrondissementPostcode('Paris 1er arrondissement')).toBe('75001');
+    expect(arrondissementPostcode('Paris 16ème')).toBe('75016');
+    expect(arrondissementPostcode('Lyon 3e')).toBe('69003');
+    expect(arrondissementPostcode('Marseille 13ème arrondissement')).toBe('13013');
+    expect(arrondissementPostcode('Paris 21ème')).toBeUndefined();
+    expect(arrondissementPostcode('Vincennes')).toBeUndefined();
+  });
+
+  it('reads the town in the link title only', () => {
+    expect(cityFromCardTitle('Appartement à louer - Neuilly-sur-Seine - 3 000 € - 3 pièces')).toBe('Neuilly-sur-Seine');
+    expect(cityFromCardTitle('Appartement - 3 000 € - 3 pièces')).toBeUndefined();
+    expect(locationFromListingUrl('https://www.seloger.com/annonce/location/ile-de-france/paris-75/paris-75000/X1')).toEqual({ city: 'paris' });
+  });
+});
+
+describe('DOM change filter (keeps the content script idle)', () => {
+  const recordsFor = (mutate: (root: HTMLElement) => void): Promise<MutationRecord[]> =>
+    new Promise((resolve) => {
+      const root = document.createElement('div');
+      document.body.append(root);
+      const observer = new MutationObserver((records) => {
+        observer.disconnect();
+        resolve(records);
+      });
+      observer.observe(root, { childList: true, subtree: true });
+      mutate(root);
+    });
+
+  it('ignores unrelated changes (carousels, ads)', async () => {
+    const records = await recordsFor((root) => root.append(document.createElement('img'), document.createElement('span')));
+    expect(affectsListings(records)).toBe(false);
+  });
+
+  it('reacts to new result cards, even nested', async () => {
+    const records = await recordsFor((root) => {
+      const page = document.createElement('section');
+      page.innerHTML = '<div><div data-testid="classified-card-mfe-NEW1"></div></div>';
+      root.append(page);
+    });
+    expect(affectsListings(records)).toBe(true);
+  });
+
+  it('reacts to replaced embedded data and to removed badges', async () => {
+    const script = await recordsFor((root) => {
+      const el = document.createElement('script');
+      el.id = '__UFRN_FETCHER__';
+      root.append(el);
+    });
+    expect(affectsListings(script)).toBe(true);
+    const removed = await recordsFor((root) => {
+      const badge = document.createElement('apapartri-card-badge');
+      root.append(badge);
+      badge.remove();
+    });
+    expect(affectsListings(removed, ['apapartri-card-badge'])).toBe(true);
   });
 });

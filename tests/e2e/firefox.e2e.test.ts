@@ -437,8 +437,9 @@ describe('Extension on Firefox', () => {
         places: [{ id: 'work', name: 'Work', lngLat: [2.3522, 48.8466], maxDistanceKm: 10, dealBreaker: false, weight: 2 }],
       });
       await driver.switchTo().window(listingHandle);
+      // The badge may already be yellow with the previous criteria: wait for the new score.
+      await driver.wait(async () => (await badge().getAttribute('data-score')) === '100', 10_000);
       await waitForBadge('yellow');
-      expect(await badge().getAttribute('data-score')).toBe('100');
     });
 
     it('updates the badge live when the criteria change', async () => {
@@ -551,6 +552,80 @@ describe('Extension on Firefox', () => {
       });
       await driver.switchTo().window(listingTab);
       await driver.wait(async () => (await cardBadge('TESTPOINT0001').getAttribute('data-color')) === 'red', 10_000);
+    });
+  });
+
+  describe('lightweight content script', () => {
+    beforeAll(async () => {
+      await driver.switchTo().window(optionsHandle);
+      // Developer flag: the content script exposes an update counter on <html>. Every district
+      // is pre-located, so no geocoding retry (timer) runs during the measurement.
+      const batignolles = districtKey({ district: 'Batignolles', postalCode: '75017' });
+      const result = await driver.executeAsyncScript(
+        `const [key, done] = arguments;
+         browser.storage.local.get('geocodeCache')
+           .then(({ geocodeCache }) => browser.storage.local.set({
+             debug: true,
+             geocodeCache: { ...geocodeCache, [key]: { point: { lngLat: [2.32, 48.885], level: 'district' }, at: Date.now() } },
+           }))
+           .then(() => done('ok'), (e) => done(String(e)));`,
+        batignolles,
+      );
+      expect(result).toBe('ok');
+      await driver.switchTo().newWindow('tab');
+      await driver.get(`${fixturesBase}/list-search.html`);
+      await driver.wait(async () => (await driver.findElements(By.css('apapartri-card-badge'))).length === 5, 10_000);
+    });
+
+    const updates = async () => Number(await driver.findElement(By.css('html')).getAttribute('data-apapartri-updates'));
+
+    it('does no work when the page changes elsewhere (carousels, ads…)', async () => {
+      await driver.sleep(1500); // let the first geocoding round settle
+      const before = await updates();
+      expect(before).toBeGreaterThan(0);
+      await driver.executeScript(`
+        const box = document.createElement('div');
+        document.body.append(box);
+        let i = 0;
+        const timer = setInterval(() => {
+          box.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'slide ' + i++ }));
+          if (i > 60) clearInterval(timer);
+        }, 50);`);
+      await driver.sleep(3500);
+      expect(await updates()).toBe(before);
+    });
+
+    it('scores new results added to the page (infinite scroll)', async () => {
+      const before = await updates();
+      await driver.executeScript(`
+        const card = document.querySelector('[data-testid="classified-card-mfe-TESTLIST0002"]').cloneNode(true);
+        card.dataset.testid = 'classified-card-mfe-TESTLIST0099';
+        card.querySelector('apapartri-card-badge')?.remove();
+        document.querySelector('main').append(card);`);
+      await driver.wait(async () => (await driver.findElements(By.css('apapartri-card-badge[data-listing-id="TESTLIST0099"]'))).length === 1, 10_000);
+      expect(await updates()).toBeGreaterThan(before);
+    });
+  });
+
+  describe('preferences across versions', () => {
+    it('keeps the settings when a new version is installed over the old one', async () => {
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, {
+        zones: [],
+        places: [{ id: 'kept', name: 'Kept', lngLat: [2.3522, 48.8466], maxDistanceKm: 3, dealBreaker: false, weight: 2 }],
+      });
+      const portalTab = (await driver.getAllWindowHandles()).find((h) => h !== optionsHandle)!;
+      await driver.switchTo().window(portalTab);
+      // Install the build again over the installed extension (what an update does).
+      // Extension pages (the settings tab) are closed by the reload.
+      await installFromDirectory(driver, findFirefoxBuild());
+      await driver.switchTo().newWindow('tab');
+      await driver.get(`${fixturesBase}/detail-point.html`);
+      // The place saved before the update still drives the badge (listing ~0.7 km away: green).
+      await driver.wait(async () => {
+        const badges = await driver.findElements(By.css('apapartri-badge'));
+        return badges.length === 1 && (await badges[0]!.getAttribute('data-color')) === 'green';
+      }, 10_000);
     });
   });
 });

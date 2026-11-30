@@ -6,6 +6,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Lighter content script** on SeLoger: embedded page data (up to hundreds of kB of JSON) is parsed once instead of on every page change; DOM changes are filtered (only result cards, embedded data, our badges or a new address matter, carousels / ads are ignored); work runs when the browser is idle; caches are bounded
+- Settings kept in development too: `npm run dev` reuses a persistent Firefox profile (`.dev-profile/`, git-ignored) and keeps the extension storage on reloads
+
+### Fixed
+- Search results rendered without an address line (e.g. after navigating from the home page) are now located from the town in the card title or in the listing URL, with the Paris / Lyon / Marseille arrondissement turned into a postcode, instead of "Location unknown"
+- The badge details of a search result now say what its position was estimated from (district, town, postcode), or that the card had no location data
+
+### Added
+- Tests: settings kept when a new version is installed over the old one, no work on unrelated page changes, results added by infinite scroll, card fallbacks
+
 ## [0.7.1] - 2026-11-30
 
 ### Fixed

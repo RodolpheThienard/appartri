@@ -21,6 +21,8 @@ export function describeReason(reason: Reason, locale: Locale): string {
       return t(locale, 'badge.locationPending');
     case 'location-unavailable':
       return t(locale, 'badge.locationUnavailable');
+    case 'location-basis':
+      return reason.label ? t(locale, 'badge.locationBasis', { label: reason.label }) : t(locale, 'badge.noLocationData');
     case 'location-approximate':
       return t(locale, reason.source === 'district' ? 'badge.locationDistrict' : 'badge.locationApproximate');
     case 'zone-inside':

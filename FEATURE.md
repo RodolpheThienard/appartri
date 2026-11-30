@@ -32,6 +32,8 @@ Phases: **MVP**, **V1**, **V2**.
 | CORE-11 | **Chrome** E2E tests (Playwright + Chromium) | V2 | todo |
 | CORE-12 | **Safari** E2E tests (`safaridriver` on a macOS runner) — if possible | V2 | todo |
 | CORE-13 | GitHub Actions CI: unit + E2E on every supported browser on each push (Firefox in the MVP, Chrome/Safari added in V2) | MVP | done |
+| CORE-16 | Lightweight content scripts: embedded data parsed once, filtered DOM observer, idle scheduling, bounded caches (perf E2E test) | MVP | done |
+| CORE-17 | Settings kept across versions: in-place updates keep storage (E2E test), format migrations, persistent dev profile | MVP | done |
 | CORE-15 | Review the `data_collection_permissions` declaration before publishing on addons.mozilla.org (searches send the typed text to IGN / IDFM) | MVP | todo |
 | CORE-14 | Portal HTML fixtures (SeLoger listing and search pages done) + periodic smoke test on the real sites | MVP | doing |
 
