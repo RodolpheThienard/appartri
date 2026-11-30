@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+First scored listings: SeLoger listing pages get a red / yellow / green badge from the places and areas set on the map.
+
 ### Added
 - First scored listings on **SeLoger**: a floating red / yellow / green badge with the score on listing pages, details on hover, updated live when the criteria change (SITE-01, SCORE-02, SCORE-03)
 - SeLoger adapter reading the listing data embedded in the page: id, price, surface, rooms, town, coordinates; areas instead of an address are marked approximate (SITE-01, GEO-01)
@@ -64,7 +68,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.0.2...v0.1.0
 [0.0.2]: https://github.com/RodolpheThienard/apapartri/compare/v0.0.1...v0.0.2

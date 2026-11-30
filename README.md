@@ -1,6 +1,6 @@
 # Apapartri
 
-![version](https://img.shields.io/badge/version-0.2.0-blue)
+![version](https://img.shields.io/badge/version-0.3.0-blue)
 
 Browser extension to find an apartment using criteria **that real-estate portals don't show**: noise, sunlight, real travel times, actual energy rating, nearby sale prices, schools, shops, neighborhood vibe…
 
@@ -75,7 +75,7 @@ The build fails if a language misses a key, and unit tests check every file.
 
 ## Versioning
 
-The project follows [SemVer](https://semver.org/) (`MAJOR.MINOR.PATCH`). Current version: **0.2.0** ([`VERSION`](VERSION) file).
+The project follows [SemVer](https://semver.org/) (`MAJOR.MINOR.PATCH`). Current version: **0.3.0** ([`VERSION`](VERSION) file).
 
 To release a version:
 1. Update `VERSION` **and** `version` in `package.json` (`manifest.json` is generated from it; a unit test checks they match)
