@@ -58,4 +58,6 @@ jobs:
         with:
           name: apapartri-firefox
           path: .output/*-firefox.zip
+          # .output/ is a hidden directory, skipped by default.
+          include-hidden-files: true
           if-no-files-found: error
