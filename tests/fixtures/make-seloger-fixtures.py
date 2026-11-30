@@ -94,7 +94,11 @@ serp_listings = [
     dict(cid="TESTLIST0002", district="Gros Caillou", city="Paris 7ème arrondissement", zip_code="75007", price=2500, surface=43.1, rooms=2, energy="E"),
     dict(cid="TESTLIST0003", district="Belleville", city="Paris 20ème arrondissement", zip_code="75020", price=1200, surface=30, rooms=2, energy="F"),
 ]
-markup_only = dict(cid="TESTLIST0004", district="Mouton Duvernet", city="Paris 14ème arrondissement", zip_code="75014", price=1800, rooms=3)
+markup_only = [
+    dict(cid="TESTLIST0004", district="Mouton Duvernet", city="Paris 14ème arrondissement", zip_code="75014", price=1800, rooms=3),
+    # District the E2E tests do not pre-locate: geocoding is unreachable there ("locating" badge).
+    dict(cid="TESTLIST0005", district="Batignolles", city="Paris 17ème arrondissement", zip_code="75017", price=1400, rooms=2),
+]
 
 serp = {"data": {"classified-serp-data": {
     "classifieds": [l["cid"] for l in serp_listings],
@@ -102,7 +106,7 @@ serp = {"data": {"classified-serp-data": {
 }}, "errors": {}}
 serp_literal = json.dumps(json.dumps(serp, ensure_ascii=False), ensure_ascii=False)
 cards = "\n".join(card(**{k: v for k, v in l.items() if k in ("cid", "district", "city", "zip_code", "price", "rooms")})
-                   for l in [*serp_listings, markup_only])
+                   for l in [*serp_listings, *markup_only])
 (OUT / "list-search.html").write_text(f"""<!DOCTYPE html>
 <html lang="fr">
 <head>

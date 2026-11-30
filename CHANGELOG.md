@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Fixed
+- Search results stuck on "Location unknown": a failed geocoding request (network error, service busy) was treated as "district not found" for the whole page. Errors are now retried automatically (after 5 s, 20 s, 60 s); meanwhile the card shows a grey "Locating from the district…" badge, and a clear message if the service stays unreachable
+- District estimation finds more districts: when nothing matches the listed postcode (SeLoger sometimes lists a wrong one), the district is searched within its town and département before falling back to the town, then to the postcode's town
+
+### Changed
+- District geocoding requests are paced (3 at a time) by the background script
+- E2E tests no longer reach the geocoding service (it resolves locally), so they never depend on the network
+
 ## [0.7.0] - 2026-11-30
 
 ### Added

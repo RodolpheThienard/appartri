@@ -20,6 +20,10 @@ export type BadgeColor = 'green' | 'yellow' | 'red' | 'none';
 export type Reason =
   | { type: 'no-criteria' }
   | { type: 'location-unknown' }
+  /** Set by the search page while the district is being geocoded (not by scoreListing). */
+  | { type: 'location-pending' }
+  /** Set by the search page when geocoding kept failing (not by scoreListing). */
+  | { type: 'location-unavailable' }
   | { type: 'location-approximate'; source: 'area' | 'district' }
   | { type: 'place'; name: string; distanceKm: number; maxDistanceKm: number; ok: boolean; dealBreaker: boolean }
   | { type: 'zone-inside'; name: string }

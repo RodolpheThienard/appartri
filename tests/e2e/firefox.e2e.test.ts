@@ -143,8 +143,9 @@ describe('Extension on Firefox', () => {
       // CI runners have no GPU: allow WebGL on the software renderer (MapLibre needs WebGL).
       .setPreference('webgl.force-enabled', true)
       .setPreference('webgl.disabled', false)
-      // Portal host names resolve to the local fixture server, over plain HTTP.
-      .setPreference('network.dns.localDomains', 'www.seloger.com')
+      // Portal host names resolve to the local fixture server, over plain HTTP. The geocoding
+      // service resolves locally too: unreachable, so the tests never depend on the network.
+      .setPreference('network.dns.localDomains', 'www.seloger.com,data.geopf.fr')
       .setPreference('dom.security.https_first', false)
       .setPreference('dom.security.https_only_mode', false)
       .setPreference('network.stricttransportsecurity.preloadlist', false)
@@ -483,14 +484,21 @@ describe('Extension on Firefox', () => {
       expect(result).toBe('ok');
       await driver.switchTo().newWindow('tab');
       await driver.get(`${fixturesBase}/list-search.html`);
-      await driver.wait(async () => (await driver.findElements(By.css('apapartri-card-badge'))).length === 4, 10_000);
+      await driver.wait(async () => (await driver.findElements(By.css('apapartri-card-badge'))).length === 5, 10_000);
+      // Badges show up at once ("locating"), then get their verdict once the district is placed.
+      await driver.wait(async () => {
+        for (const id of ['TESTPOINT0001', 'TESTLIST0002', 'TESTLIST0003', 'TESTLIST0004']) {
+          if ((await cardBadge(id).getAttribute('data-color')) === 'none') return false;
+        }
+        return true;
+      }, 10_000);
     });
 
     it('puts a badge on every result card', async () => {
       const ids = await Promise.all(
         (await driver.findElements(By.css('apapartri-card-badge'))).map((b) => b.getAttribute('data-listing-id')),
       );
-      expect(ids.sort()).toEqual(['TESTLIST0002', 'TESTLIST0003', 'TESTLIST0004', 'TESTPOINT0001']);
+      expect(ids.sort()).toEqual(['TESTLIST0002', 'TESTLIST0003', 'TESTLIST0004', 'TESTLIST0005', 'TESTPOINT0001']);
     });
 
     it('uses the exact position of a listing already opened', async () => {
@@ -515,13 +523,24 @@ describe('Extension on Firefox', () => {
       expect(await cardBadge('TESTLIST0003').getAttribute('data-score')).toBe('');
     });
 
+    it('shows a grey "locating" badge while the district cannot be geocoded yet', async () => {
+      // Batignolles is not pre-located and the geocoding service is unreachable here:
+      // the request fails and is retried later, the card keeps a neutral badge meanwhile.
+      expect(await cardBadge('TESTLIST0005').getAttribute('data-color')).toBe('none');
+      expect(await cardBadge('TESTLIST0005').getAttribute('data-score')).toBe('');
+      const text = await driver.executeScript(
+        'return document.querySelector(\'apapartri-card-badge[data-listing-id="TESTLIST0005"]\').shadowRoot.textContent',
+      );
+      expect(text).toContain(en['badge.locationPending']);
+    });
+
     it('does not re-render badges in a loop', async () => {
       const keys = async () =>
         Promise.all((await driver.findElements(By.css('apapartri-card-badge'))).map((b) => b.getAttribute('data-key')));
       const before = await keys();
       await driver.sleep(1500);
       expect(await keys()).toEqual(before);
-      expect(await driver.findElements(By.css('apapartri-card-badge'))).toHaveLength(4);
+      expect(await driver.findElements(By.css('apapartri-card-badge'))).toHaveLength(5);
     });
 
     it('updates the card badges when the criteria change', async () => {

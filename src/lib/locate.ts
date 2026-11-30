@@ -2,11 +2,13 @@
  * Locating listings that come without coordinates (search results).
  *
  * 1. Exact position remembered from a listing page the user already opened (`listingLocations`).
- * 2. Otherwise the district center, geocoded with the Géoplateforme (IGN): "district + postcode"
- *    among points of interest (IGN "quartier") and streets, keeping only the right postcode;
- *    if the district is unknown, the town / arrondissement center.
+ * 2. Otherwise the district center, geocoded with the Géoplateforme (IGN), first match wins:
+ *    a. "district + postcode", among points of interest (IGN "quartier") and streets of that postcode;
+ *    b. "district + town", same département (the portal's postcode is sometimes wrong);
+ *    c. the town / arrondissement center; d. the postcode's town.
  *
- * Geocoding runs in the background script (one request per district, cached for 90 days).
+ * Geocoding runs in the background script: throttled, cached for 90 days, and network errors
+ * are reported as such (not as "not found") so callers can retry.
  * Pure helpers are exported for unit tests.
  */
 import { isValidLngLat, type LngLat } from './geo';
@@ -51,14 +53,30 @@ function featurePoint(feature: unknown): LngLat | undefined {
   return isValidLngLat(coordinates) ? [coordinates[0], coordinates[1]] : undefined;
 }
 
-/** Best district point in a Géoplateforme `index=poi,address` response. */
-export function pickDistrictPoint(json: unknown, postalCode?: string): LngLat | undefined {
+/** Département of a French postcode ("75010" → "75", "97411" → "974"). */
+export function departmentOf(postalCode: string | undefined): string | undefined {
+  if (!postalCode || !/^\d{5}$/.test(postalCode)) return undefined;
+  return postalCode.startsWith('97') || postalCode.startsWith('98') ? postalCode.slice(0, 3) : postalCode.slice(0, 2);
+}
+
+/**
+ * Best district point in a Géoplateforme `index=poi,address` response, restricted to a postcode
+ * (or, failing that, to a département). An IGN "quartier" wins over streets and other places.
+ */
+export function pickDistrictPoint(
+  json: unknown,
+  filter: string | { postalCode?: string; department?: string } = {},
+): LngLat | undefined {
+  const { postalCode, department } = typeof filter === 'string' ? { postalCode: filter, department: undefined } : filter;
   const features = asRecord(json)?.features;
   if (!Array.isArray(features)) return undefined;
   const candidates = features.filter((feature) => {
     const props = asRecord(asRecord(feature)?.properties);
     if (!props || typeof props.score !== 'number' || props.score < MIN_SCORE) return false;
-    return !postalCode || featurePostcodes(props).includes(postalCode);
+    const postcodes = featurePostcodes(props);
+    if (postalCode) return postcodes.includes(postalCode);
+    if (department) return postcodes.some((code) => departmentOf(code) === department);
+    return true;
   });
   const isQuarter = (feature: unknown) => {
     const category = asRecord(asRecord(feature)?.properties)?.category;
@@ -85,26 +103,110 @@ async function getJson(url: URL, fetchImpl: typeof fetch): Promise<unknown> {
   return response.json();
 }
 
+function searchUrl(params: Record<string, string>): URL {
+  const url = new URL(GEOCODING_URL);
+  url.search = new URLSearchParams(params).toString();
+  return url;
+}
+
 /** Geocodes a district (network). Null when nothing matches; throws on network errors. */
 export async function geocodeDistrict(query: DistrictQuery, fetchImpl: typeof fetch = fetch): Promise<DistrictPoint | null> {
-  const district = query.district?.replace(/[-–]/g, ' ').trim();
+  const district = query.district?.replace(/[-–]/g, ' ').replace(/\s+/g, ' ').trim();
+  const city = query.city?.trim();
+  const { postalCode } = query;
+  const department = departmentOf(postalCode);
+
   if (district) {
-    const url = new URL(GEOCODING_URL);
-    url.search = new URLSearchParams({
-      q: [district, query.postalCode].filter(Boolean).join(' '),
-      index: 'poi,address',
-      limit: '5',
-    }).toString();
-    const point = pickDistrictPoint(await getJson(url, fetchImpl), query.postalCode);
-    if (point) return { lngLat: point, level: 'district' };
+    // a. District within its postcode.
+    if (postalCode) {
+      const json = await getJson(searchUrl({ q: `${district} ${postalCode}`, index: 'poi,address', limit: '5' }), fetchImpl);
+      const point = pickDistrictPoint(json, { postalCode });
+      if (point) return { lngLat: point, level: 'district' };
+    }
+    // b. District within its town, same département (portal postcodes are sometimes wrong).
+    if (city) {
+      const json = await getJson(searchUrl({ q: `${district} ${city}`, index: 'poi,address', limit: '5' }), fetchImpl);
+      const point = pickDistrictPoint(json, { department });
+      if (point) return { lngLat: point, level: 'district' };
+    }
   }
-  const town = query.city?.trim() || query.postalCode;
-  if (!town) return null;
-  const url = new URL(GEOCODING_URL);
-  url.search = new URLSearchParams({ q: town, index: 'address', type: 'municipality', limit: '3' }).toString();
-  if (query.postalCode) url.searchParams.set('postcode', query.postalCode);
-  const point = pickTownPoint(await getJson(url, fetchImpl), query.postalCode);
-  return point ? { lngLat: point, level: 'town' } : null;
+  // c. Town / arrondissement center.
+  if (city) {
+    const params: Record<string, string> = { q: city, index: 'address', type: 'municipality', limit: '3' };
+    if (postalCode) params.postcode = postalCode;
+    const point = pickTownPoint(await getJson(searchUrl(params), fetchImpl), postalCode);
+    if (point) return { lngLat: point, level: 'town' };
+  }
+  // d. Town of the postcode.
+  if (postalCode) {
+    const json = await getJson(searchUrl({ q: postalCode, index: 'address', type: 'municipality', limit: '3' }), fetchImpl);
+    const point = pickTownPoint(json, postalCode);
+    if (point) return { lngLat: point, level: 'town' };
+  }
+  return null;
+}
+
+// ---- Background locator: cache + throttling -----------------------------------------
+
+export type LocateResult = { status: 'found'; point: DistrictPoint } | { status: 'not-found' } | { status: 'error' };
+
+export interface LocatorDeps {
+  getCached: (key: string) => Promise<DistrictPoint | null | undefined>;
+  setCached: (key: string, point: DistrictPoint | null) => Promise<void>;
+  geocode: (query: DistrictQuery) => Promise<DistrictPoint | null>;
+  /** Simultaneous geocoding requests (be gentle with the public service). */
+  maxConcurrent?: number;
+}
+
+/**
+ * District locator used by the background script: cached answers first, then geocoding with
+ * at most `maxConcurrent` districts at a time; one request per district even when asked twice.
+ * Network errors are not cached and come back as `error` so the page can retry later.
+ */
+export function createDistrictLocator(deps: LocatorDeps): (query: DistrictQuery) => Promise<LocateResult> {
+  const maxConcurrent = deps.maxConcurrent ?? 3;
+  const inFlight = new Map<string, Promise<LocateResult>>();
+  const waiting: (() => void)[] = [];
+  let active = 0;
+
+  const slot = async () => {
+    if (active >= maxConcurrent) await new Promise<void>((resolve) => waiting.push(resolve));
+    active++;
+  };
+  const release = () => {
+    active--;
+    waiting.shift()?.();
+  };
+
+  const run = async (key: string, query: DistrictQuery): Promise<LocateResult> => {
+    await slot();
+    try {
+      const point = await deps.geocode(query);
+      await deps.setCached(key, point);
+      return point ? { status: 'found', point } : { status: 'not-found' };
+    } catch {
+      return { status: 'error' };
+    } finally {
+      release();
+    }
+  };
+
+  return async (query) => {
+    const key = districtKey(query);
+    const cached = await deps.getCached(key);
+    if (cached !== undefined) return cached ? { status: 'found', point: cached } : { status: 'not-found' };
+    let request = inFlight.get(key);
+    if (!request) {
+      request = run(key, query).finally(() => inFlight.delete(key));
+      inFlight.set(key, request);
+    }
+    return request;
+  };
+}
+
+/** Delay before retrying a district after a network error (attempt starts at 1), or null to give up. */
+export function retryDelayMs(attempt: number): number | null {
+  return [5_000, 20_000, 60_000][attempt - 1] ?? null;
 }
 
 // ---- Caches (pure parts) ---------------------------------------------------------

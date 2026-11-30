@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   MAX_REMEMBERED_LISTINGS,
+  createDistrictLocator,
+  departmentOf,
   districtKey,
   geocodeDistrict,
   isFresh,
@@ -10,6 +12,8 @@ import {
   pickTownPoint,
   rememberLocation,
   resolveListingLocation,
+  retryDelayMs,
+  type DistrictPoint,
   type RememberedLocation,
 } from '@/lib/locate';
 
@@ -37,7 +41,7 @@ describe('district geocoding', () => {
     expect(point?.[1]).toBeCloseTo(48.83, 1);
   });
 
-  it('queries the district first, then the town', async () => {
+  it('tries district + postcode, district + town, then the town', async () => {
     const fetchMock = vi.fn(async (url: URL) =>
       new Response(JSON.stringify(url.searchParams.get('type') === 'municipality' ? fixture('geopf-municipality-75014.json') : { features: [] })),
     );
@@ -46,10 +50,47 @@ describe('district geocoding', () => {
       fetchMock as unknown as typeof fetch,
     );
     expect(result?.level).toBe('town');
-    const [first, second] = fetchMock.mock.calls.map(([url]) => url as URL);
-    expect(first?.searchParams.get('q')).toBe('Mouton Duvernet 75014');
-    expect(first?.searchParams.get('index')).toBe('poi,address');
-    expect(second?.searchParams.get('postcode')).toBe('75014');
+    const urls = fetchMock.mock.calls.map(([url]) => url as URL);
+    expect(urls.map((u) => u.searchParams.get('q'))).toEqual([
+      'Mouton Duvernet 75014',
+      'Mouton Duvernet Paris 14ème arrondissement',
+      'Paris 14ème arrondissement',
+    ]);
+    expect(urls[0]?.searchParams.get('index')).toBe('poi,address');
+    expect(urls[2]?.searchParams.get('postcode')).toBe('75014');
+  });
+
+  it('finds a district listed with a wrong postcode through its town (same département)', async () => {
+    // Real case: "Saint Vincent de Paul-Lariboisière" (10e) listed by the portal under 75015.
+    const fetchMock = vi.fn(async (url: URL) => {
+      const q = url.searchParams.get('q') ?? '';
+      const body = q.endsWith('75015')
+        ? fixture('geopf-district-lariboisiere-wrong-postcode.json')
+        : fixture('geopf-district-lariboisiere-by-town.json');
+      return new Response(JSON.stringify(body));
+    });
+    const result = await geocodeDistrict(
+      { district: 'Saint Vincent de Paul-Lariboisière', city: 'Paris 10ème arrondissement', postalCode: '75015' },
+      fetchMock as unknown as typeof fetch,
+    );
+    expect(result?.level).toBe('district');
+    // The IGN "quartier" Saint-Vincent de Paul (10e).
+    expect(result?.lngLat[0]).toBeCloseTo(2.3593, 3);
+    expect(result?.lngLat[1]).toBeCloseTo(48.8816, 3);
+  });
+
+  it('falls back to the postcode town when there is no town name', async () => {
+    const fetchMock = vi.fn(async (_url: URL) => new Response(JSON.stringify(fixture('geopf-municipality-75014.json'))));
+    const result = await geocodeDistrict({ postalCode: '75014' }, fetchMock as unknown as typeof fetch);
+    expect(result?.level).toBe('town');
+    expect(fetchMock.mock.calls[0]![0].searchParams.get('q')).toBe('75014');
+  });
+
+  it('extracts the département of a postcode', () => {
+    expect(departmentOf('75010')).toBe('75');
+    expect(departmentOf('97411')).toBe('974');
+    expect(departmentOf('2A004')).toBeUndefined();
+    expect(departmentOf(undefined)).toBeUndefined();
   });
 
   it('builds stable cache keys', () => {
@@ -86,5 +127,65 @@ describe('remembered locations', () => {
     const day = 24 * 3600 * 1000;
     expect(isFresh(0, 89 * day)).toBe(true);
     expect(isFresh(0, 91 * day)).toBe(false);
+  });
+});
+
+describe('district locator (background)', () => {
+  const point: DistrictPoint = { lngLat: [2.3, 48.85], level: 'district' };
+
+  const setup = (geocode: (q: unknown) => Promise<DistrictPoint | null>, maxConcurrent = 2) => {
+    const cache = new Map<string, DistrictPoint | null>();
+    const locate = createDistrictLocator({
+      getCached: async (key) => (cache.has(key) ? cache.get(key) : undefined),
+      setCached: async (key, value) => void cache.set(key, value),
+      geocode: geocode as never,
+      maxConcurrent,
+    });
+    return { locate, cache };
+  };
+
+  it('answers from the cache, including "not found"', async () => {
+    const geocode = vi.fn(async () => point);
+    const { locate, cache } = setup(geocode);
+    cache.set(districtKey({ district: 'A', postalCode: '75001' }), null);
+    expect(await locate({ district: 'A', postalCode: '75001' })).toEqual({ status: 'not-found' });
+    expect(await locate({ district: 'B', postalCode: '75001' })).toEqual({ status: 'found', point });
+    expect(await locate({ district: 'B', postalCode: '75001' })).toEqual({ status: 'found', point });
+    expect(geocode).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends one request per district even when asked twice at once', async () => {
+    const geocode = vi.fn(async () => point);
+    const { locate } = setup(geocode);
+    await Promise.all([locate({ district: 'C' }), locate({ district: 'C' })]);
+    expect(geocode).toHaveBeenCalledTimes(1);
+  });
+
+  it('limits simultaneous requests', async () => {
+    let active = 0;
+    let peak = 0;
+    const geocode = vi.fn(async () => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      active--;
+      return point;
+    });
+    const { locate } = setup(geocode, 2);
+    await Promise.all(Array.from({ length: 8 }, (_, i) => locate({ district: `D${i}` })));
+    expect(geocode).toHaveBeenCalledTimes(8);
+    expect(peak).toBe(2);
+  });
+
+  it('reports network errors without caching them', async () => {
+    const geocode = vi.fn().mockRejectedValueOnce(new Error('HTTP 429')).mockResolvedValueOnce(point);
+    const { locate, cache } = setup(geocode);
+    expect(await locate({ district: 'E' })).toEqual({ status: 'error' });
+    expect(cache.size).toBe(0);
+    expect(await locate({ district: 'E' })).toEqual({ status: 'found', point });
+  });
+
+  it('retries a few times, then gives up', () => {
+    expect([1, 2, 3, 4].map(retryDelayMs)).toEqual([5_000, 20_000, 60_000, null]);
   });
 });

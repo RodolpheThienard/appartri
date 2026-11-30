@@ -73,7 +73,7 @@ describe('SeLoger search results page', () => {
   const doc = () => loadDocument(resolve(fixturesDir, 'list-search.html'));
 
   it('finds every result card', () => {
-    expect([...findSelogerCards(doc()).keys()]).toEqual(['TESTPOINT0001', 'TESTLIST0002', 'TESTLIST0003', 'TESTLIST0004']);
+    expect([...findSelogerCards(doc()).keys()]).toEqual(['TESTPOINT0001', 'TESTLIST0002', 'TESTLIST0003', 'TESTLIST0004', 'TESTLIST0005']);
   });
 
   it('reads embedded listings, without coordinates', () => {
@@ -93,7 +93,7 @@ describe('SeLoger search results page', () => {
   });
 
   it('reads cards missing from the embedded data from their markup', () => {
-    const last = parseSelogerSearch(doc()).at(-1)!;
+    const last = parseSelogerSearch(doc()).at(-2)!;
     expect(last.card.dataset.testid).toBe('classified-card-mfe-TESTLIST0004');
     expect(last.listing).toEqual({
       id: 'TESTLIST0004',

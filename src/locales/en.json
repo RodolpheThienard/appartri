@@ -71,5 +71,7 @@
   "options.backup.errorInvalid": "This file is not an Apapartri settings file.",
   "options.backup.errorRead": "Could not read this file.",
   "options.backup.errorTooLarge": "This file is too large.",
-  "badge.locationDistrict": "Position estimated from the district only: open the listing to get its exact location."
+  "badge.locationDistrict": "Position estimated from the district only: open the listing to get its exact location.",
+  "badge.locationPending": "Locating from the district…",
+  "badge.locationUnavailable": "Could not locate this district (geocoding service unreachable). Reload the page to try again."
 }

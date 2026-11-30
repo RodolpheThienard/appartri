@@ -1,9 +1,9 @@
 /** Messages between content scripts and the background script. */
-import type { DistrictPoint, DistrictQuery } from './locate';
+import type { DistrictQuery, LocateResult } from './locate';
 
 export type Message = { type: 'open-options' } | { type: 'locate-district'; query: DistrictQuery };
 
-export type LocateDistrictResponse = DistrictPoint | null;
+export type LocateDistrictResponse = LocateResult;
 
 export function isMessage(value: unknown): value is Message {
   if (typeof value !== 'object' || value === null) return false;

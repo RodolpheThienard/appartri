@@ -105,7 +105,7 @@ Phases: **MVP**, **V1**, **V2**.
 | GEO-02 | Geocode the text with BAN | MVP | todo |
 | GEO-03 | Cross-match ADEME energy ratings (surface + label + town) to refine the address | V1 | todo |
 | GEO-04 | Manual placement of the listing on the map by the user | MVP | todo |
-| GEO-05 | Search results (no coordinates on the portal): exact position remembered from listing pages already opened, otherwise the district center (IGN geocoding, cached 90 days), shown as approximate | MVP | done |
+| GEO-05 | Search results (no coordinates on the portal): exact position remembered from listing pages already opened, otherwise the district center (IGN geocoding: district + postcode, district + town, town, postcode; cached 90 days, paced, retried on errors), shown as approximate | MVP | done |
 
 ## 6. Criteria / enrichment
 
