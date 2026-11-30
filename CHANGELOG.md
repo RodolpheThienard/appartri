@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- Places can be added by **typing an address** (French address search, Géoplateforme / IGN); the address is shown on the place card (MAP-02)
+- Areas can be a **radius around an address or a transit stop** (Île-de-France metro, bus, tram, RER/train stops from IDFM open data, plus metro/train stations elsewhere in France), wanted or avoided, radius editable; drawing areas on the map still works (MAP-10)
+- Unit tests on real API responses (tests/fixtures/api/) and E2E tests for both searches, with the APIs answered from those fixtures
+
+### Fixed
+- Distance and radius fields accept both "0.8" and "0,8": a number typed with a dot in the French UI was silently replaced by the default
+
 ## [0.3.2] - 2026-11-30
 
 ### Fixed

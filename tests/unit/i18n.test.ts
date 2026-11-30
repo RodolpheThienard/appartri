@@ -2,7 +2,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LOCALE, LANGUAGE_NAMES, LOCALES, resolveLocale, t, translatePage } from '@/lib/i18n';
+import {
+  DEFAULT_LOCALE,
+  LANGUAGE_NAMES,
+  LOCALES,
+  formatDecimal,
+  parseDecimal,
+  resolveLocale,
+  t,
+  translatePage,
+} from '@/lib/i18n';
 
 // Paths (not URLs): the happy-dom environment replaces the global URL class.
 const localesDir = resolve(import.meta.dirname, '../../src/locales');
@@ -58,5 +67,32 @@ describe('translatePage', () => {
     expect(document.documentElement.lang).toBe('fr');
     expect(document.querySelector('p')?.textContent).toBe(t('fr', 'options.subtitle'));
     expect(document.querySelector('main')?.getAttribute('aria-label')).toBe(t('fr', 'options.mapLabel'));
+  });
+});
+
+describe('decimals typed by the user', () => {
+  it('accepts a dot or a comma', () => {
+    expect(parseDecimal('0.8')).toBe(0.8);
+    expect(parseDecimal('0,8')).toBe(0.8);
+    expect(parseDecimal(' 12 ')).toBe(12);
+    expect(parseDecimal(',5')).toBe(0.5);
+    expect(parseDecimal('3.')).toBe(3);
+  });
+
+  it('rejects anything else', () => {
+    for (const bad of ['', 'abc', '1,2,3', '1.2.3', '1e3', '--1']) expect(parseDecimal(bad)).toBeNull();
+  });
+
+  it('formats in the interface language', () => {
+    expect(formatDecimal('fr', 0.8)).toBe('0,8');
+    expect(formatDecimal('en', 0.8)).toBe('0.8');
+    expect(formatDecimal('fr', 1500)).toBe('1500');
+  });
+});
+
+describe('placeholders', () => {
+  it('replaces named placeholders and keeps unknown ones', () => {
+    expect(t('en', 'options.places.defaultName', { n: 2 })).toBe('Place 2');
+    expect(t('en', 'badge.placeOk', { name: 'Work' })).toContain('{distance}');
   });
 });

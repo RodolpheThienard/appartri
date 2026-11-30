@@ -6,7 +6,7 @@ Browser extension to find an apartment using criteria **that real-estate portals
 
 ## How it works
 
-1. **Settings on a map**: you place your key locations (work, school…), draw the areas you care about and pick your criteria, either deal-breakers or weighted.
+1. **Settings on a map**: you add your key locations (work, school…) by address or on the map, set areas as a radius around an address or a metro / bus / tram stop, or draw them, and pick your criteria, either deal-breakers or weighted.
 2. **Listing scores**: on SeLoger, Leboncoin, PAP, Bien'ici…, each listing gets a colored dot and a score out of 100.
    - 🟢 matches your expectations
    - 🟡 partial match, or uncertain data

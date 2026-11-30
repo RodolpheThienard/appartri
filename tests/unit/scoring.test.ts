@@ -30,7 +30,13 @@ const parisSquare: LngLat[] = [
   [2.42, 48.9],
   [2.25, 48.9],
 ];
-const zone = (kind: Zone['kind'], name = 'Paris'): Zone => ({ id: name, name, kind, ring: parisSquare });
+const zone = (kind: Zone['kind'], name = 'Paris'): Zone => ({ id: name, name, kind, shape: { type: 'polygon', ring: parisSquare } });
+const circle = (kind: Zone['kind'], center: LngLat, radiusKm: number, name = 'Stop'): Zone => ({
+  id: name,
+  name,
+  kind,
+  shape: { type: 'circle', center, radiusKm },
+});
 
 const criteria = (places: Place[] = [], zones: Zone[] = []) => ({ places, zones, thresholds: DEFAULT_THRESHOLDS });
 
@@ -124,5 +130,15 @@ describe('scoreListing', () => {
     expect(result.score).toBe(100);
     expect(result.color).toBe('yellow');
     expect(result.reasons[0]).toEqual({ type: 'location-approximate' });
+  });
+
+  it('supports radius areas around an address or a stop', () => {
+    const near: LngLat = [PARIS_CENTER[0], PARIS_CENTER[1] + 0.5 / 111.2]; // ~0.5 km north
+    expect(scoreListing(listingAt(near), criteria([], [circle('include', PARIS_CENTER, 1)]))).toMatchObject({
+      color: 'green',
+      reasons: [{ type: 'zone-inside', name: 'Stop' }],
+    });
+    expect(scoreListing(listingAt(near), criteria([], [circle('include', PARIS_CENTER, 0.3)])).color).toBe('red');
+    expect(scoreListing(listingAt(near), criteria([place()], [circle('exclude', PARIS_CENTER, 1)])).color).toBe('red');
   });
 });

@@ -23,16 +23,33 @@
         </section>
         <section class="panel">
           <h2 data-i18n="options.places.title"></h2>
+          <div id="places-search" class="search"></div>
+          <button id="add-place" type="button" data-i18n="options.places.add"></button>
           <div id="places-list" class="list"></div>
-          <button id="add-place" type="button" class="primary" data-i18n="options.places.add"></button>
         </section>
         <section class="panel">
           <h2 data-i18n="options.zones.title"></h2>
-          <div id="zones-list" class="list"></div>
+          <p class="section-label" data-i18n="options.zones.aroundTitle"></p>
+          <div class="row zone-options">
+            <label class="inline">
+              <span data-i18n="options.zones.kind"></span>
+              <select id="zone-kind">
+                <option value="include" data-i18n="options.zones.include"></option>
+                <option value="exclude" data-i18n="options.zones.exclude"></option>
+              </select>
+            </label>
+            <label class="inline">
+              <span data-i18n="options.zones.radius"></span>
+              <input id="zone-radius" type="text" inputmode="decimal" value="1" />
+            </label>
+          </div>
+          <div id="zones-search" class="search"></div>
+          <p class="section-label" data-i18n="options.zones.drawTitle"></p>
           <div class="row">
             <button id="draw-include" type="button" data-i18n="options.zones.drawInclude"></button>
             <button id="draw-exclude" type="button" data-i18n="options.zones.drawExclude"></button>
           </div>
+          <div id="zones-list" class="list"></div>
         </section>
         <section class="panel">
           <h2 data-i18n="options.thresholds.title"></h2>

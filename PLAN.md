@@ -75,8 +75,8 @@ Hard part: **geolocating the listing** (portals blur the address). Options: coor
 
 ## 2. Map-based settings
 
-- **My places**: drop points (work, daycare, family…) with a max travel time and a mode (public transport, bike, car, walking) → **isochrones** shown.
-- **Areas**: draw "I want" / "I don't want" polygons, or select neighborhoods / towns / districts.
+- **My places**: type an address or drop points (work, daycare, family…) with a max travel time and a mode (public transport, bike, car, walking) → **isochrones** shown.
+- **Areas**: a radius around an address or a metro / bus / tram stop, "I want" / "I don't want" polygons drawn on the map, or (later) neighborhoods / towns / districts.
 - **Data layers** to visualize before searching: noise, risks, DVF price per m², air quality, fiber, schools, green spaces.
 - **Criteria**: each one is either a **deal-breaker** (e.g. "no ground floor", "< 35 min from the office") or **weighted** (importance slider).
 - **Compatibility map**: heatmap of the theoretical score per area, to know where to search.
@@ -141,6 +141,8 @@ Hard part: **geolocating the listing** (portals blur the address). Options: coor
 | Noise | Strategic noise maps, Bruitparif (Paris region) | Open data / WMS |
 | Air | Fédération Atmo, Airparif | API |
 | Public transport | transport.data.gouv.fr (GTFS), IDFM PRIM | Open data / API |
+| Transit stop search (areas around a stop) | IDFM open data `arrets` (Île-de-France), Géoplateforme POI (stations elsewhere) | Open API, used |
+| Address search (places, areas) | Géoplateforme geocoding (IGN / BAN) | Open API, used |
 | Routing / isochrones | Navitia, OpenTripPlanner, Valhalla (self-hosted) | API / self-host |
 | Points of interest | OpenStreetMap (Overpass) | Open |
 | Fiber | ARCEP | Open data |

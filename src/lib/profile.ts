@@ -1,5 +1,5 @@
 /** User search profile, stored locally in the browser. */
-import { isValidLngLat, type LngLat } from './geo';
+import { circleRing, isValidLngLat, type LngLat } from './geo';
 import { isLanguagePreference, type LanguagePreference } from './i18n';
 
 export interface MapView {
@@ -18,15 +18,22 @@ export interface Place {
   dealBreaker: boolean;
   /** Importance in the score: 1 (low) to 3 (high). */
   weight: 1 | 2 | 3;
+  /** Address picked from the search, if the place was not dropped on the map. */
+  address?: string;
 }
 
-/** An area drawn on the map: listings must be inside an "include" area and outside every "exclude" one. */
+/** Shape of an area: drawn on the map, or a radius around an address / a transit stop. */
+export type ZoneShape =
+  /** Polygon ring, at least 3 points, first point not repeated. */
+  | { type: 'polygon'; ring: LngLat[] }
+  | { type: 'circle'; center: LngLat; radiusKm: number };
+
+/** An area: listings must be inside an "include" area and outside every "exclude" one. */
 export interface Zone {
   id: string;
   name: string;
   kind: 'include' | 'exclude';
-  /** Polygon ring, at least 3 points, first point not repeated. */
-  ring: LngLat[];
+  shape: ZoneShape;
 }
 
 /** Badge thresholds on the 0–100 score. */
@@ -50,6 +57,8 @@ export interface Profile {
 export const DEFAULT_MAP_VIEW: MapView = { center: [2.3522, 48.8566], zoom: 11 };
 export const DEFAULT_THRESHOLDS: Thresholds = { green: 70, red: 40 };
 export const DEFAULT_MAX_DISTANCE_KM = 5;
+export const DEFAULT_ZONE_RADIUS_KM = 1;
+export const MAX_ZONE_RADIUS_KM = 50;
 
 export const MIN_ZOOM = 0;
 export const MAX_ZOOM = 19;
@@ -114,19 +123,38 @@ export function sanitizePlace(input: unknown, index = 0): Place | null {
       : DEFAULT_MAX_DISTANCE_KM,
     dealBreaker: p.dealBreaker === true,
     weight,
+    ...(typeof p.address === 'string' && p.address.trim() ? { address: p.address.trim().slice(0, 200) } : {}),
   };
+}
+
+function sanitizeShape(input: unknown): ZoneShape | null {
+  const s = asRecord(input);
+  if (!s) return null;
+  if (s.type === 'polygon' && Array.isArray(s.ring) && s.ring.length >= 3 && s.ring.every(isValidLngLat)) {
+    return { type: 'polygon', ring: s.ring.map(([lng, lat]: LngLat): LngLat => [lng, lat]) };
+  }
+  if (s.type === 'circle' && isValidLngLat(s.center) && isFiniteNumber(s.radiusKm)) {
+    return {
+      type: 'circle',
+      center: [s.center[0], s.center[1]],
+      radiusKm: clamp(s.radiusKm, 0.05, MAX_ZONE_RADIUS_KM),
+    };
+  }
+  return null;
 }
 
 export function sanitizeZone(input: unknown, index = 0): Zone | null {
   const z = asRecord(input);
   if (!z || typeof z.id !== 'string' || (z.kind !== 'include' && z.kind !== 'exclude')) return null;
-  if (!Array.isArray(z.ring) || z.ring.length < 3 || !z.ring.every(isValidLngLat)) return null;
-  return {
-    id: z.id,
-    name: sanitizeName(z.name, `#${index + 1}`),
-    kind: z.kind,
-    ring: z.ring.map(([lng, lat]: LngLat): LngLat => [lng, lat]),
-  };
+  // Profiles from v0.3 stored drawn areas as a bare `ring`.
+  const shape = sanitizeShape(z.shape ?? { type: 'polygon', ring: z.ring });
+  if (!shape) return null;
+  return { id: z.id, name: sanitizeName(z.name, `#${index + 1}`), kind: z.kind, shape };
+}
+
+/** Points of the zone outline (circles approximated), for map display. */
+export function zoneOutline(zone: Zone): LngLat[] {
+  return zone.shape.type === 'polygon' ? zone.shape.ring : circleRing(zone.shape.center, zone.shape.radiusKm);
 }
 
 export function sanitizeThresholds(input: unknown): Thresholds {

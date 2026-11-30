@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
-import { Builder, By, type WebDriver } from 'selenium-webdriver';
+import { Builder, By, Key, until, type WebDriver } from 'selenium-webdriver';
 import firefox from 'selenium-webdriver/firefox.js';
 import { Command } from 'selenium-webdriver/lib/command.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -257,8 +257,78 @@ describe('Extension on Firefox', () => {
     await driver.wait(async () => (await readStoredProfile(driver))?.zones?.length === 1, 10_000);
     const zone = (await readStoredProfile(driver)).zones[0];
     expect(zone.kind).toBe('include');
-    expect(zone.ring).toHaveLength(3);
+    expect(zone.shape.type).toBe('polygon');
+    expect(zone.shape.ring).toHaveLength(3);
     expect(await driver.findElements(By.css('#zones-list .card.include'))).toHaveLength(1);
+  });
+
+  describe('search (geocoding APIs answered from tests/fixtures/api)', () => {
+    const api = (name: string) =>
+      JSON.parse(readFileSync(resolve(import.meta.dirname, '../fixtures/api', name), 'utf8'));
+
+    beforeAll(async () => {
+      await driver.switchTo().window(optionsHandle);
+      await waitForMap(driver);
+      // Replace fetch in the settings page: no dependency on the live APIs.
+      await driver.executeScript(
+        `const responses = arguments[0];
+         window.fetch = async (url) => {
+           const href = String(url);
+           const key = href.includes('iledefrance-mobilites') ? 'idfm'
+             : href.includes('index=poi') ? 'poi'
+             : href.includes('geocodage') ? 'address' : null;
+           window.__apapartriFetches = (window.__apapartriFetches || 0) + 1;
+           return new Response(JSON.stringify(key ? responses[key] : {}), { status: key ? 200 : 500 });
+         };`,
+        {
+          address: api('geopf-address-rue-monge.json'),
+          poi: api('geopf-poi-gare-de-lyon.json'),
+          idfm: api('idfm-stops-censier.json'),
+        },
+      );
+    });
+
+    it('adds a place from an address search', async () => {
+      const before = (await readStoredProfile(driver))?.places?.length ?? 0;
+      await driver.findElement(By.css('#places-search-input')).sendKeys('20 rue monge');
+      const first = await driver.wait(until.elementLocated(By.css('#places-search .search-result')), 10_000);
+      expect(await driver.executeScript('return window.__apapartriFetches')).toBeGreaterThan(0);
+      expect(await first.getText()).toContain('20 Rue Monge');
+      await first.click();
+      await driver.wait(async () => (await readStoredProfile(driver))?.places?.length === before + 1, 10_000);
+      const place = (await readStoredProfile(driver)).places.at(-1);
+      expect(place).toMatchObject({ name: '20 Rue Monge', address: '20 Rue Monge, 75005 Paris' });
+      expect(place.lngLat[0]).toBeCloseTo(2.35, 2);
+      expect(await driver.findElement(By.css('#places-search-input')).getAttribute('value')).toBe('');
+    });
+
+    it('adds a radius area around a transit stop', async () => {
+      const before = (await readStoredProfile(driver))?.zones?.length ?? 0;
+      await driver.findElement(By.css('#zone-kind option[value="exclude"]')).click();
+      const radius = await driver.findElement(By.css('#zone-radius'));
+      // The UI is in French here: type the radius the French way.
+      // Select the current value, then type over it (a chord and text in one sendKeys don't combine).
+      await radius.sendKeys(Key.chord(Key.CONTROL, 'a'));
+      await radius.sendKeys('0,8', Key.TAB);
+      expect(await radius.getAttribute('value')).toBe('0,8');
+      await driver.findElement(By.css('#zones-search-input')).sendKeys('censier');
+      const first = await driver.wait(until.elementLocated(By.css('#zones-search .search-result')), 10_000);
+      expect(await first.getText()).toContain('Censier - Daubenton');
+      await first.click();
+      await driver.wait(async () => (await readStoredProfile(driver))?.zones?.length === before + 1, 10_000);
+      const zone = (await readStoredProfile(driver)).zones.at(-1);
+      expect(zone.kind).toBe('exclude');
+      expect(zone.name).toMatch(/^Censier - Daubenton \(/);
+      expect(zone.shape).toMatchObject({ type: 'circle', radiusKm: 0.8 });
+      expect(await driver.findElements(By.css('#zones-list .card[data-shape="circle"]'))).toHaveLength(1);
+    });
+
+    it('reports a search failure', async () => {
+      await driver.executeScript('window.fetch = async () => { throw new TypeError("offline"); };');
+      await driver.findElement(By.css('#places-search-input')).sendKeys('10 rue de rivoli');
+      const status = await driver.wait(until.elementLocated(By.css('#places-search .search-status:not([hidden])')), 10_000);
+      expect(await status.getText()).toBe(fr['search.error']); // the UI is in French since the language test
+    });
   });
 
   describe('on SeLoger listing pages', () => {

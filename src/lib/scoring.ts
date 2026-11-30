@@ -6,13 +6,14 @@
  * - Each place contributes a sub-score: 1 within its max distance, then linearly down to 0
  *   at twice the max distance. Sub-scores are averaged with the place weights.
  * - A place marked as deal-breaker makes the listing red when it is beyond the max distance.
- * - If the user drew "include" areas, the listing must be inside one of them (deal-breaker).
+ * - If the user set "include" areas (drawn, or a radius around an address/stop), the listing
+ *   must be inside one of them (deal-breaker).
  * - A listing inside an "exclude" area is red (deal-breaker).
  * - Unknown location → yellow, no score. Approximate location never shows green (yellow instead).
  */
-import { distanceKm, isPointInPolygon } from './geo';
+import { distanceKm, isPointInPolygon, type LngLat } from './geo';
 import type { Listing } from './listing';
-import type { Profile } from './profile';
+import type { Profile, Zone } from './profile';
 
 export type BadgeColor = 'green' | 'yellow' | 'red' | 'none';
 
@@ -33,6 +34,12 @@ export interface ScoreResult {
 }
 
 type Criteria = Pick<Profile, 'places' | 'zones' | 'thresholds'>;
+
+export function isInZone(point: LngLat, zone: Zone): boolean {
+  return zone.shape.type === 'polygon'
+    ? isPointInPolygon(point, zone.shape.ring)
+    : distanceKm(point, zone.shape.center) <= zone.shape.radiusKm;
+}
 
 export function placeSubScore(distance: number, max: number): number {
   if (distance <= max) return 1;
@@ -55,7 +62,7 @@ export function scoreListing(listing: Listing, criteria: Criteria): ScoreResult 
   // Areas: hard filters.
   const includeZones = zones.filter((z) => z.kind === 'include');
   if (includeZones.length > 0) {
-    const inside = includeZones.find((z) => isPointInPolygon(point, z.ring));
+    const inside = includeZones.find((z) => isInZone(point, z));
     if (inside) reasons.push({ type: 'zone-inside', name: inside.name });
     else {
       reasons.push({ type: 'zone-outside-all' });
@@ -63,7 +70,7 @@ export function scoreListing(listing: Listing, criteria: Criteria): ScoreResult 
     }
   }
   for (const zone of zones.filter((z) => z.kind === 'exclude')) {
-    if (isPointInPolygon(point, zone.ring)) {
+    if (isInZone(point, zone)) {
       reasons.push({ type: 'zone-excluded', name: zone.name });
       dealBreakerFailed = true;
     }

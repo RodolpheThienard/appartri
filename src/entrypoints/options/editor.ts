@@ -1,20 +1,28 @@
 /**
  * Settings editor: places, areas and badge thresholds, edited in the sidebar and on the map.
  * Every change is saved to the profile immediately (content scripts pick it up live).
+ *
+ * - Places: searched by address, or dropped on the map.
+ * - Areas: a radius around an address / a transit stop, or a polygon drawn on the map.
  */
 import { Marker, type GeoJSONSource, type Map, type MapMouseEvent } from 'maplibre-gl';
 import { distanceKm, type LngLat } from '@/lib/geo';
-import { t, type Locale, type MessageKey } from '@/lib/i18n';
+import { formatDecimal, parseDecimal, t, type Locale, type MessageKey } from '@/lib/i18n';
 import {
   DEFAULT_MAX_DISTANCE_KM,
+  DEFAULT_ZONE_RADIUS_KM,
   MAX_DISTANCE_LIMIT_KM,
+  MAX_ZONE_RADIUS_KM,
   newId,
   sanitizeThresholds,
+  zoneOutline,
   type Place,
   type Profile,
   type Zone,
 } from '@/lib/profile';
+import { searchAddresses, searchAddressesAndStops, type SearchResult } from '@/lib/search';
 import { savePlaces, saveThresholds, saveZones } from '@/lib/storage';
+import { SearchBox } from './search-box';
 
 type Mode = { kind: 'idle' } | { kind: 'add-place' } | { kind: 'draw'; zoneKind: Zone['kind']; points: LngLat[] };
 
@@ -35,10 +43,12 @@ function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 export class Editor {
   private mode: Mode = { kind: 'idle' };
   private markers = new globalThis.Map<string, Marker>();
+  private searchBoxes: SearchBox[] = [];
 
   constructor(
     private profile: Profile,
@@ -54,6 +64,12 @@ export class Editor {
       if (event.key === 'Escape') this.setMode({ kind: 'idle' });
     });
 
+    const radius = $<HTMLInputElement>('zone-radius');
+    radius.value = formatDecimal(locale, DEFAULT_ZONE_RADIUS_KM);
+    radius.addEventListener('change', () => {
+      radius.value = formatDecimal(this.locale, this.newZoneRadius());
+    });
+
     const green = $<HTMLInputElement>('threshold-green');
     const red = $<HTMLInputElement>('threshold-red');
     const onThresholdChange = () => {
@@ -65,13 +81,85 @@ export class Editor {
     green.addEventListener('change', onThresholdChange);
     red.addEventListener('change', onThresholdChange);
 
+    this.mountSearchBoxes();
     if (map) this.bindMap(map);
     this.render();
   }
 
   setLocale(locale: Locale): void {
+    const radius = $<HTMLInputElement>('zone-radius');
+    const typed = parseDecimal(radius.value);
     this.locale = locale;
+    if (typed !== null) radius.value = formatDecimal(locale, typed);
     this.render();
+  }
+
+  // ---- Search -------------------------------------------------------------
+
+  private mountSearchBoxes(): void {
+    const texts = () => ({
+      searching: t(this.locale, 'search.searching'),
+      noResult: t(this.locale, 'search.noResult'),
+      error: t(this.locale, 'search.error'),
+    });
+    const kindLabel = (kind: SearchResult['kind']) => t(this.locale, `search.kind.${kind}` as MessageKey);
+    const near = (): LngLat | undefined => {
+      const center = this.map?.getCenter();
+      return center ? [center.lng, center.lat] : undefined;
+    };
+
+    this.searchBoxes = [
+      new SearchBox($('places-search'), {
+        id: 'places-search-input',
+        placeholder: () => t(this.locale, 'options.places.searchPlaceholder'),
+        search: (query, signal) => searchAddresses(query, near(), signal),
+        onPick: (result) => this.addPlaceFromSearch(result),
+        texts,
+        kindLabel,
+      }),
+      new SearchBox($('zones-search'), {
+        id: 'zones-search-input',
+        placeholder: () => t(this.locale, 'options.zones.searchPlaceholder'),
+        search: (query, signal) => searchAddressesAndStops(query, near(), signal),
+        onPick: (result) => this.addZoneFromSearch(result),
+        texts,
+        kindLabel,
+      }),
+    ];
+  }
+
+  private addPlaceFromSearch(result: SearchResult): void {
+    const place: Place = {
+      id: newId(),
+      name: result.name,
+      lngLat: result.lngLat,
+      maxDistanceKm: DEFAULT_MAX_DISTANCE_KM,
+      dealBreaker: false,
+      weight: 2,
+      address: [result.name, result.detail].filter(Boolean).join(', '),
+    };
+    this.setPlaces([...this.profile.places, place]);
+    this.map?.flyTo({ center: result.lngLat, zoom: Math.max(this.map.getZoom(), 13) });
+  }
+
+  /** Radius typed for the next area ("0.8" or "0,8"), clamped; default if unreadable. */
+  private newZoneRadius(): number {
+    const typed = parseDecimal($<HTMLInputElement>('zone-radius').value);
+    return clamp(typed ?? DEFAULT_ZONE_RADIUS_KM, 0.1, MAX_ZONE_RADIUS_KM);
+  }
+
+  private addZoneFromSearch(result: SearchResult): void {
+    const kind = $<HTMLSelectElement>('zone-kind').value === 'exclude' ? 'exclude' : 'include';
+    const radiusKm = this.newZoneRadius();
+    const kindLabel = result.kind === 'address' ? '' : ` (${t(this.locale, `search.kind.${result.kind}` as MessageKey)})`;
+    const zone: Zone = {
+      id: newId(),
+      name: `${result.name}${kindLabel}`,
+      kind,
+      shape: { type: 'circle', center: result.lngLat, radiusKm },
+    };
+    this.setZones([...this.profile.zones, zone]);
+    this.map?.flyTo({ center: result.lngLat, zoom: Math.max(this.map.getZoom(), 13) });
   }
 
   // ---- Map ----------------------------------------------------------------
@@ -131,16 +219,14 @@ export class Editor {
   private finishDrawing(): void {
     if (this.mode.kind !== 'draw') return;
     // A double-click also fires two clicks: drop consecutive near-duplicate points.
-    const points = this.mode.points.filter(
-      (p, i, all) => i === 0 || distanceKm(p, all[i - 1]!) > 0.001,
-    );
+    const points = this.mode.points.filter((p, i, all) => i === 0 || distanceKm(p, all[i - 1]!) > 0.001);
     if (points.length >= 3) {
       const n = this.profile.zones.length + 1;
       const zone: Zone = {
         id: newId(),
         name: t(this.locale, 'options.zones.defaultName', { n }),
         kind: this.mode.zoneKind,
-        ring: points,
+        shape: { type: 'polygon', ring: points },
       };
       this.setZones([...this.profile.zones, zone]);
     }
@@ -169,11 +255,14 @@ export class Editor {
   private zonesGeoJson(): GeoJSON.FeatureCollection {
     return {
       type: 'FeatureCollection',
-      features: this.profile.zones.map((zone) => ({
-        type: 'Feature',
-        properties: { kind: zone.kind, name: zone.name },
-        geometry: { type: 'Polygon', coordinates: [[...zone.ring, zone.ring[0]!]] },
-      })),
+      features: this.profile.zones.map((zone) => {
+        const ring = zoneOutline(zone);
+        return {
+          type: 'Feature',
+          properties: { kind: zone.kind, name: zone.name },
+          geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]!]] },
+        };
+      }),
     };
   }
 
@@ -215,7 +304,14 @@ export class Editor {
         marker = new Marker({ element, draggable: true }).setLngLat(place.lngLat).addTo(this.map);
         marker.on('dragend', () => {
           const { lng, lat } = marker!.getLngLat();
-          this.setPlaces(this.profile.places.map((p) => (p.id === place.id ? { ...p, lngLat: [lng, lat] } : p)), false);
+          // A moved marker no longer matches the searched address.
+          this.setPlaces(
+            this.profile.places.map((p) => {
+              if (p.id !== place.id) return p;
+              const { address: _address, ...rest } = p;
+              return { ...rest, lngLat: [lng, lat] };
+            }),
+          );
         });
         this.markers.set(place.id, marker);
       }
@@ -244,11 +340,16 @@ export class Editor {
     this.setPlaces(this.profile.places.map((p) => (p.id === id ? { ...p, ...patch } : p)), false);
   }
 
+  private updateZone(id: string, update: (zone: Zone) => Zone): void {
+    this.setZones(this.profile.zones.map((z) => (z.id === id ? update(z) : z)), false);
+  }
+
   // ---- Sidebar ------------------------------------------------------------
 
   render(): void {
     this.renderPlaces();
     this.renderZones();
+    for (const box of this.searchBoxes) box.refresh();
     $<HTMLInputElement>('threshold-green').value = String(this.profile.thresholds.green);
     $<HTMLInputElement>('threshold-red').value = String(this.profile.thresholds.red);
     this.setMode(this.mode);
@@ -267,10 +368,10 @@ export class Editor {
         const name = el('input', { type: 'text', value: place.name, maxLength: 80 });
         name.addEventListener('change', () => this.updatePlace(place.id, { name: name.value.trim() || place.name }));
 
-        const max = el('input', { type: 'number', min: '0.1', max: String(MAX_DISTANCE_LIMIT_KM), step: '0.5', value: String(place.maxDistanceKm) });
+        const max = el('input', { type: 'text', inputMode: 'decimal', value: formatDecimal(this.locale, place.maxDistanceKm) });
         max.addEventListener('change', () => {
-          const value = Math.min(MAX_DISTANCE_LIMIT_KM, Math.max(0.1, Number(max.value) || DEFAULT_MAX_DISTANCE_KM));
-          max.value = String(value);
+          const value = clamp(parseDecimal(max.value) ?? place.maxDistanceKm, 0.1, MAX_DISTANCE_LIMIT_KM);
+          max.value = formatDecimal(this.locale, value);
           this.updatePlace(place.id, { maxDistanceKm: value });
         });
 
@@ -290,6 +391,7 @@ export class Editor {
           'div',
           { className: 'card', dataset: { placeId: place.id } },
           el('label', { className: 'full' }, tr('options.places.name'), name),
+          ...(place.address ? [el('p', { className: 'address' }, place.address)] : []),
           el('label', {}, tr('options.places.maxDistance'), max),
           el('label', {}, tr('options.places.weight'), weight),
           el('div', { className: 'actions' }, el('label', { className: 'check' }, dealBreaker, tr('options.places.dealBreaker')), remove),
@@ -308,16 +410,28 @@ export class Editor {
     list.replaceChildren(
       ...this.profile.zones.map((zone) => {
         const name = el('input', { type: 'text', value: zone.name, maxLength: 80 });
-        name.addEventListener('change', () =>
-          this.setZones(this.profile.zones.map((z) => (z.id === zone.id ? { ...z, name: name.value.trim() || zone.name } : z)), false),
-        );
+        name.addEventListener('change', () => this.updateZone(zone.id, (z) => ({ ...z, name: name.value.trim() || zone.name })));
+
+        const fields: HTMLElement[] = [];
+        if (zone.shape.type === 'circle') {
+          const current = zone.shape.radiusKm;
+          const radius = el('input', { type: 'text', inputMode: 'decimal', value: formatDecimal(this.locale, current) });
+          radius.addEventListener('change', () => {
+            const value = clamp(parseDecimal(radius.value) ?? current, 0.1, MAX_ZONE_RADIUS_KM);
+            radius.value = formatDecimal(this.locale, value);
+            this.updateZone(zone.id, (z) => (z.shape.type === 'circle' ? { ...z, shape: { ...z.shape, radiusKm: value } } : z));
+          });
+          fields.push(el('label', {}, tr('options.zones.radius'), radius));
+        }
+
         const remove = el('button', { type: 'button', className: 'danger', textContent: tr('common.delete') });
         remove.addEventListener('click', () => this.setZones(this.profile.zones.filter((z) => z.id !== zone.id)));
         const tag = el('span', { className: 'tag' }, tr(zone.kind === 'include' ? 'options.zones.include' : 'options.zones.exclude'));
         return el(
           'div',
-          { className: `card ${zone.kind}`, dataset: { zoneId: zone.id } },
+          { className: `card ${zone.kind}`, dataset: { zoneId: zone.id, shape: zone.shape.type } },
           el('label', { className: 'full' }, tr('options.places.name'), name),
+          ...fields,
           el('div', { className: 'actions' }, tag, remove),
         );
       }),

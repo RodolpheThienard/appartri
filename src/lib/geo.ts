@@ -36,3 +36,15 @@ export function isValidLngLat(value: unknown): value is LngLat {
     Math.abs(value[1]) <= 90
   );
 }
+
+/** Approximates a circle as a polygon ring (for map display). */
+export function circleRing([lng, lat]: LngLat, radiusKm: number, steps = 64): LngLat[] {
+  const ring: LngLat[] = [];
+  const dLat = (radiusKm / 6371.0088) * (180 / Math.PI);
+  const dLng = dLat / Math.cos((lat * Math.PI) / 180);
+  for (let i = 0; i < steps; i++) {
+    const angle = (i / steps) * 2 * Math.PI;
+    ring.push([lng + dLng * Math.cos(angle), lat + dLat * Math.sin(angle)]);
+  }
+  return ring;
+}

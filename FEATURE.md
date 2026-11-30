@@ -32,6 +32,7 @@ Phases: **MVP**, **V1**, **V2**.
 | CORE-11 | **Chrome** E2E tests (Playwright + Chromium) | V2 | todo |
 | CORE-12 | **Safari** E2E tests (`safaridriver` on a macOS runner) — if possible | V2 | todo |
 | CORE-13 | GitHub Actions CI: unit + E2E on every supported browser on each push (Firefox in the MVP, Chrome/Safari added in V2) | MVP | done |
+| CORE-15 | Review the `data_collection_permissions` declaration before publishing on addons.mozilla.org (searches send the typed text to IGN / IDFM) | MVP | todo |
 | CORE-14 | Portal HTML fixtures (SeLoger listing pages done) + periodic smoke test on the real sites | MVP | doing |
 
 ## 1. Languages (i18n)
@@ -51,9 +52,11 @@ Phases: **MVP**, **V1**, **V2**.
 | ID | Feature | Phase | Status |
 |---|---|---|---|
 | MAP-01 | Full-screen options page with a map (MapLibre + IGN tiles) | MVP | done |
-| MAP-02 | Drop "my places" (work, daycare…) with a max distance (straight line for now; transport mode and travel time come with DATA-01) | MVP | done |
+| MAP-02 | "My places" (work, daycare…) from an address search or dropped on the map, with a max distance (straight line for now; transport mode and travel time come with DATA-01) | MVP | done |
 | MAP-03 | Show isochrones around my places | MVP | todo |
-| MAP-04 | Draw "I want" / "I don't want" areas | MVP | done |
+| MAP-04 | Draw "I want" / "I don't want" areas on the map | MVP | done |
+| MAP-10 | Wanted / avoided area as a radius around an address or a transit stop (metro, bus, tram, RER/train) | MVP | done |
+| MAP-11 | Transit stop search outside Île-de-France (bus stops of other networks, e.g. via the national GTFS data) | V1 | todo |
 | MAP-05 | Select neighborhoods / towns / districts | V1 | todo |
 | MAP-06 | Criteria list: deal-breaker or weighted (importance slider) | MVP | doing |
 | MAP-07 | Toggleable data layers (noise, risks, DVF prices, air, fiber, schools, green spaces) | V1 | todo |

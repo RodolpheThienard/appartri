@@ -67,3 +67,16 @@ export function translatePage(doc: Document, locale: Locale): void {
     el.setAttribute('aria-label', t(locale, el.dataset.i18nAriaLabel as MessageKey));
   });
 }
+
+/** Parses a decimal typed by the user, accepting "0.8" and "0,8" whatever the language. */
+export function parseDecimal(value: string): number | null {
+  const normalized = value.trim().replace(/\s/g, '').replace(',', '.');
+  if (!/^-?\d*\.?\d+$|^-?\d+\.$/.test(normalized)) return null;
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Formats a decimal for an input field ("0,8" in French), without thousands separators. */
+export function formatDecimal(locale: Locale, value: number): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false }).format(value);
+}
