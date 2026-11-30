@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-30
+
 ### Added
 - **Section menu** at the top of the settings sidebar (stays visible while scrolling): one chip per section to open / close it; opening scrolls to the section (UI-03)
 - **Collapsible sections**: click a section header (My places, My areas, Badge colors, Backup…) to open or close it; closed sections are remembered, also across versions
@@ -137,7 +139,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.6.0...v0.7.0
