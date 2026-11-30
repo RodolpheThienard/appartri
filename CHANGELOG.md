@@ -6,6 +6,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), ver
 
 ## [Unreleased]
 
+### Modifié
+- Cible navigateurs : Firefox (référence) et Chrome obligatoires, Safari si possible ; build multi-navigateurs avec WXT
+
 ## [0.0.1] - 2026-11-30
 
 ### Ajouté

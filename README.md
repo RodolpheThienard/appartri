@@ -38,7 +38,10 @@ Tant que le projet est en `0.x`, l'API et le format des réglages peuvent change
 
 ## Stack envisagée
 
-- Extension Chrome Manifest V3 (Firefox ensuite)
+- Extension WebExtensions Manifest V3, build multi-navigateurs avec WXT
+  - **Firefox** : navigateur de référence (validation manuelle)
+  - **Chrome** / Chromium : supporté (tests automatisés)
+  - **Safari** : si possible (nécessite macOS + Xcode)
 - Carte : MapLibre GL + tuiles OpenStreetMap / IGN
 - Données : API open data françaises, OpenStreetMap
 

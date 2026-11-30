@@ -19,11 +19,15 @@ Phase : **MVP**, **V1**, **V2**.
 
 | ID | Feature | Phase | État |
 |---|---|---|---|
-| CORE-01 | Squelette extension Chrome Manifest V3 (service worker, content scripts, page d'options) | MVP | todo |
-| CORE-02 | Stockage local du profil et du cache (`chrome.storage` / IndexedDB) | MVP | todo |
+| CORE-01 | Squelette extension Manifest V3 multi-navigateurs avec WXT (arrière-plan, content scripts, page d'options) | MVP | todo |
+| CORE-02 | Stockage local du profil et du cache (`browser.storage` / IndexedDB) | MVP | todo |
 | CORE-03 | Couche d'accès aux API avec cache et gestion des quotas | MVP | todo |
-| CORE-04 | Support Firefox | V2 | todo |
+| CORE-04 | Build et support **Firefox** (navigateur de référence, validation manuelle) | MVP | todo |
 | CORE-05 | Backend de cache partagé / calculs lourds | V2 | todo |
+| CORE-06 | Build et support **Chrome** / Chromium (Edge, Brave…) | MVP | todo |
+| CORE-07 | Build et support **Safari** (macOS / iOS, app conteneur Xcode) — si possible | V2 | todo |
+| CORE-08 | Tests automatisés multi-navigateurs (`web-ext lint`/`run` pour Firefox, Playwright pour Chromium) | MVP | todo |
+| CORE-09 | Écran d'accueil : demande des permissions d'hôte (obligatoire sur Firefox MV3) | MVP | todo |
 
 ## 1. Paramétrage par la carte
 

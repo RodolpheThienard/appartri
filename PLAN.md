@@ -6,7 +6,9 @@
 1. L'utilisateur paramètre ses critères **sur une carte** (lieux importants, zones, couches de données).
 2. Sur les sites d'annonces, l'extension colore chaque annonce **rouge / jaune / vert** et affiche un **score** de correspondance.
 
-Hypothèses de départ (à valider) : marché **France**, location **et** achat, Chrome/Chromium d'abord (Manifest V3), Firefox ensuite.
+Hypothèses de départ (à valider) : marché **France**, location **et** achat.
+
+**Navigateurs** : **Firefox** (navigateur de référence, validation manuelle) et **Chrome** au minimum ; **Safari** si possible. Voir §1 bis.
 
 Le suivi détaillé des features est dans [FEATURE.md](FEATURE.md).
 
@@ -22,7 +24,7 @@ Le suivi détaillé des features est dans [FEATURE.md](FEATURE.md).
 └────────────┬─────────────┘        │  - badge couleur + score │
              │ profil de critères   └────────────┬─────────────┘
              ▼                                   │ annonce extraite
-      chrome.storage ◄───────── service worker ◄─┘
+     browser.storage ◄───────── background ◄─────┘
                                  │  - géolocalise l'annonce
                                  │  - interroge les API publiques
                                  │  - calcule le score
@@ -34,10 +36,26 @@ Le suivi détaillé des features est dans [FEATURE.md](FEATURE.md).
 
 - **Page de paramétrage (carte)** : page d'options de l'extension, plein écran. Carte MapLibre + tuiles OSM.
 - **Content scripts** par portail : un adaptateur par site (sélecteurs DOM des listes et des fiches annonces).
-- **Service worker** : enrichissement, scoring, cache. Les données restent locales (`chrome.storage` / IndexedDB) — pas de compte utilisateur nécessaire au départ.
+- **Script d'arrière-plan** (event page sur Firefox, service worker sur Chrome/Safari) : enrichissement, scoring, cache. Les données restent locales (`browser.storage` / IndexedDB) — pas de compte utilisateur nécessaire au départ.
 - **Backend optionnel** (plus tard) : cache partagé des enrichissements, calculs lourds (ensoleillement, isochrones), proxy pour les API à clé.
 
 Pourquoi l'extension : elle lit uniquement la page que l'utilisateur affiche lui-même, sans scraping serveur. C'est l'approche la plus sûre juridiquement vis-à-vis des CGU des portails (à faire valider malgré tout).
+
+## 1 bis. Compatibilité navigateurs
+
+| Navigateur | Niveau | Validation | Distribution |
+|---|---|---|---|
+| **Firefox** | Obligatoire, référence | Manuelle (par toi) + tests auto | addons.mozilla.org (gratuit, revue Mozilla) |
+| **Chrome** (et Chromium : Edge, Brave…) | Obligatoire | Tests automatisés uniquement | Chrome Web Store (5 $ une fois) |
+| **Safari** (macOS, iOS) | Si possible | Tests auto si macOS dispo | App Store, via une app conteneur Xcode (compte Apple Developer 99 $/an, Mac requis) |
+
+Règles pour rester compatible :
+- Une **seule base de code WebExtensions** en Manifest V3, API `browser.*` (promesses) ; pas d'appel direct à `chrome.*`.
+- Framework de build multi-navigateurs : **WXT** (recommandé) — génère un manifeste par cible (Firefox : `background.scripts` + `browser_specific_settings.gecko.id` ; Chrome : `background.service_worker`) et prépare le projet Safari.
+- Le script d'arrière-plan doit être **sans état** (pas de variables globales durables) pour tourner aussi bien en event page qu'en service worker.
+- Permissions d'hôte demandées explicitement (sur Firefox MV3, l'utilisateur doit les accorder) → écran d'accueil qui guide l'utilisateur.
+- Éviter les API non portables (`chrome.offscreen`, `declarativeNetRequest` avancé, `sidePanel`…) ; pour le panneau de la fiche annonce, injection dans la page plutôt que `sidePanel` / `sidebar_action`.
+- Tests automatisés : `web-ext lint` + lancement Firefox via `web-ext` ; Playwright sur Chromium pour Chrome.
 
 Point dur : **géolocaliser l'annonce** (les portails floutent l'adresse). Pistes : coordonnées présentes dans la page (carte du portail), géocodage du texte (BAN), recoupement DPE ADEME (surface + étiquette + commune), et en dernier recours placement manuel par l'utilisateur sur la carte.
 
@@ -129,7 +147,7 @@ Point dur : **géolocaliser l'annonce** (les portails floutent l'adresse). Piste
 ## 6. Phases
 
 **MVP**
-- Extension Chrome MV3, page d'options avec carte : lieux + temps de trajet max, zones dessinées
+- Extension MV3 Firefox + Chrome (build WXT), page d'options avec carte : lieux + temps de trajet max, zones dessinées
 - Adaptateurs SeLoger + Leboncoin (listes + fiches)
 - Enrichissement : géocodage, DPE, DVF, Géorisques, bruit, trajets
 - Badge rouge/jaune/vert + score + détail au survol
@@ -141,7 +159,7 @@ Point dur : **géolocaliser l'annonce** (les portails floutent l'adresse). Piste
 - Extraction LLM du texte des annonces, profils multiples
 
 **V2**
-- Firefox, backend de cache partagé
+- Safari (si possible), backend de cache partagé
 - Doublons multi-portails, historique de prix, détection d'arnaques
 - Recherche partagée (couple / colocation), suivi des visites
 
