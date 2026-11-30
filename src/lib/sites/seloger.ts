@@ -298,3 +298,10 @@ export function parseSelogerSearch(doc: Document): { listing: Listing; card: HTM
     card,
   }));
 }
+
+export const selogerAdapter = {
+  name: 'seloger',
+  parseDetail: parseSelogerDetail,
+  parseSearch: parseSelogerSearch,
+  affectsListings,
+} satisfies import('./types').SiteAdapter;

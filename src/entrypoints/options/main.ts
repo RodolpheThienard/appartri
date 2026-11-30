@@ -17,7 +17,7 @@ import {
 } from '@/lib/i18n';
 import { baseStyle } from '@/lib/map-style';
 import type { MapView } from '@/lib/profile';
-import { SELOGER_ORIGINS } from '@/lib/sites/seloger';
+import { SITE_ORIGINS } from '@/lib/sites';
 import { loadProfile, saveLanguage, saveMapView } from '@/lib/storage';
 import { initBackup } from './backup';
 import { Editor } from './editor';
@@ -75,13 +75,13 @@ async function initPermissionBanner(): Promise<void> {
   const button = document.getElementById('grant-permission');
   if (!banner || !button) return;
   const refresh = async () => {
-    const granted = await browser.permissions.contains({ origins: SELOGER_ORIGINS });
+    const granted = await browser.permissions.contains({ origins: SITE_ORIGINS });
     banner.hidden = granted;
     document.body.dataset.sitePermission = granted ? 'granted' : 'missing';
   };
   // permissions.request must run directly in the click handler (user gesture).
   button.addEventListener('click', () => {
-    void browser.permissions.request({ origins: SELOGER_ORIGINS }).then(refresh);
+    void browser.permissions.request({ origins: SITE_ORIGINS }).then(refresh);
   });
   browser.permissions.onAdded.addListener(() => void refresh());
   browser.permissions.onRemoved.addListener(() => void refresh());

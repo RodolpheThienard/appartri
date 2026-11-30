@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Leboncoin support**: badges on search results (and "similar listings") and on listing pages, real-estate ads only (rentals, sales, flatshares). Leboncoin gives no coordinates, so listings are placed at their district ("Paris 75007 · Quartier Invalides"), shown as approximate (SITE-02)
+- Leboncoin anonymized fixtures (generator script), unit tests on the real saved pages, E2E tests on Leboncoin pages served as www.leboncoin.fr
+
+### Changed
+- One content-script engine shared by every portal, with a small adapter per site (`src/lib/sites/`); listing pages without coordinates are now located from their district too
+- The site access banner covers every supported portal (SeLoger, Leboncoin): after updating, click "Allow access" in the settings if Leboncoin badges do not show
+
 ## [0.9.0] - 2026-11-30
 
 ### Added
