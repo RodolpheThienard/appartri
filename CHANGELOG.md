@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Fixed
+- The sources archive (`*-sources.zip`, for Mozilla review) no longer includes the raw portal pages saved in `tests/fixtures/*/raw/`
+
 ## [0.3.1] - 2026-11-30
 
 ### Added
