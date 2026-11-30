@@ -6,6 +6,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Badges on SeLoger search results**: every result card gets a compact red / yellow / green badge with its score, details on hover (SCORE-02, UI-02)
+- Search results carry no coordinates: a result uses the exact position remembered from its listing page if you opened it, otherwise its district center (IGN geocoding in the background, cached 90 days), shown as approximate so never green (GEO-05)
+- Results loaded later (scroll, pagination) are read from the card markup when they are not in the page's embedded data
+- Listing data now includes district and energy class (DPE letter) for upcoming criteria
+- Anonymized search results fixture, unit tests on district geocoding (real IGN responses) and search parsing, E2E tests on result badges
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

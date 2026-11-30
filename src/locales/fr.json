@@ -70,5 +70,6 @@
   "options.backup.imported": "Réglages importés.",
   "options.backup.errorInvalid": "Ce fichier n’est pas un fichier de réglages Apapartri.",
   "options.backup.errorRead": "Impossible de lire ce fichier.",
-  "options.backup.errorTooLarge": "Ce fichier est trop volumineux."
+  "options.backup.errorTooLarge": "Ce fichier est trop volumineux.",
+  "badge.locationDistrict": "Position estimée d’après le quartier : ouvrez l’annonce pour obtenir sa position exacte."
 }

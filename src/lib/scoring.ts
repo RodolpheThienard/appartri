@@ -20,7 +20,7 @@ export type BadgeColor = 'green' | 'yellow' | 'red' | 'none';
 export type Reason =
   | { type: 'no-criteria' }
   | { type: 'location-unknown' }
-  | { type: 'location-approximate' }
+  | { type: 'location-approximate'; source: 'area' | 'district' }
   | { type: 'place'; name: string; distanceKm: number; maxDistanceKm: number; ok: boolean; dealBreaker: boolean }
   | { type: 'zone-inside'; name: string }
   | { type: 'zone-outside-all' }
@@ -104,7 +104,7 @@ export function scoreListing(listing: Listing, criteria: Criteria): ScoreResult 
   else color = 'yellow';
 
   if (listing.location.approximate) {
-    reasons.unshift({ type: 'location-approximate' });
+    reasons.unshift({ type: 'location-approximate', source: listing.location.source === 'district' ? 'district' : 'area' });
     if (color === 'green') color = 'yellow';
   }
 

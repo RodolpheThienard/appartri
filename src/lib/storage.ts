@@ -1,5 +1,7 @@
 import { storage } from 'wxt/utils/storage';
 import type { LanguagePreference } from './i18n';
+import type { Listing } from './listing';
+import { isFresh, rememberLocation, type DistrictPoint, type RememberedLocation } from './locate';
 import {
   defaultProfile,
   sanitizeProfile,
@@ -60,4 +62,56 @@ export function saveZones(zones: Zone[]): Promise<void> {
 
 export function saveThresholds(thresholds: Thresholds): Promise<void> {
   return updateProfile({ thresholds });
+}
+
+// ---- Caches (not part of the settings, not exported in backups) ----------------
+
+const rememberedItem = storage.defineItem<Record<string, RememberedLocation>>('local:listingLocations', {
+  fallback: {},
+});
+
+/** Exact positions read on listing pages, by listing ID (used to place search results). */
+export async function loadRememberedLocations(): Promise<Record<string, RememberedLocation>> {
+  const value = await rememberedItem.getValue();
+  return typeof value === 'object' && value !== null ? value : {};
+}
+
+export function watchRememberedLocations(callback: (value: Record<string, RememberedLocation>) => void): () => void {
+  return rememberedItem.watch((value) => callback(value ?? {}));
+}
+
+let pendingRemember: Promise<void> = Promise.resolve();
+
+export function rememberListingLocation(id: string, location: NonNullable<Listing['location']>): Promise<void> {
+  const write = pendingRemember.then(async () => {
+    const current = await loadRememberedLocations();
+    const known = current[id];
+    if (known && known.lngLat[0] === location.lngLat[0] && known.lngLat[1] === location.lngLat[1]) return;
+    await rememberedItem.setValue(rememberLocation(current, id, location));
+  });
+  pendingRemember = write.catch(() => undefined);
+  return write;
+}
+
+const geocodeItem = storage.defineItem<Record<string, { point: DistrictPoint | null; at: number }>>('local:geocodeCache', {
+  fallback: {},
+});
+
+/** Cached district geocoding: undefined when unknown or expired. */
+export async function getCachedDistrict(key: string): Promise<DistrictPoint | null | undefined> {
+  const entry = (await geocodeItem.getValue())?.[key];
+  return entry && isFresh(entry.at) ? entry.point : undefined;
+}
+
+let pendingGeocode: Promise<void> = Promise.resolve();
+
+export function setCachedDistrict(key: string, point: DistrictPoint | null): Promise<void> {
+  const write = pendingGeocode.then(async () => {
+    const cache = (await geocodeItem.getValue()) ?? {};
+    // Drop expired entries while we are at it.
+    const fresh = Object.fromEntries(Object.entries(cache).filter(([, entry]) => isFresh(entry.at)));
+    await geocodeItem.setValue({ ...fresh, [key]: { point, at: Date.now() } });
+  });
+  pendingGeocode = write.catch(() => undefined);
+  return write;
 }

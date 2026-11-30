@@ -70,5 +70,6 @@
   "options.backup.imported": "Settings imported.",
   "options.backup.errorInvalid": "This file is not an Apapartri settings file.",
   "options.backup.errorRead": "Could not read this file.",
-  "options.backup.errorTooLarge": "This file is too large."
+  "options.backup.errorTooLarge": "This file is too large.",
+  "badge.locationDistrict": "Position estimated from the district only: open the listing to get its exact location."
 }

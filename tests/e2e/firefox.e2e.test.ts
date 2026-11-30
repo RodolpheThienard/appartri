@@ -23,6 +23,7 @@ import { Command } from 'selenium-webdriver/lib/command.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import en from '../../src/locales/en.json';
 import fr from '../../src/locales/fr.json';
+import { districtKey } from '../../src/lib/locate';
 import { parseSettingsFile } from '../../src/lib/settings-file';
 import { GECKO_ID } from '../../wxt.config';
 
@@ -455,6 +456,82 @@ describe('Extension on Firefox', () => {
       await driver.get(`${fixturesBase}/missing.html`);
       await driver.sleep(1000);
       expect(await driver.findElements(By.css('apapartri-badge'))).toHaveLength(0);
+    });
+  });
+
+  describe('on SeLoger search results', () => {
+    const cardBadge = (id: string) => driver.findElement(By.css(`apapartri-card-badge[data-listing-id="${id}"]`));
+
+    beforeAll(async () => {
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, {
+        zones: [],
+        places: [{ id: 'work', name: 'Work', lngLat: [2.3522, 48.8466], maxDistanceKm: 3, dealBreaker: false, weight: 2 }],
+        thresholds: { green: 70, red: 40 },
+      });
+      // District positions answered in advance (the background would ask the IGN geocoder).
+      const at = Date.now();
+      const cache = {
+        [districtKey({ district: 'Gros Caillou', postalCode: '75007' })]: { point: { lngLat: [2.3018, 48.8574], level: 'district' }, at },
+        [districtKey({ district: 'Mouton Duvernet', postalCode: '75014' })]: { point: { lngLat: [2.3296, 48.8312], level: 'district' }, at },
+        [districtKey({ district: 'Belleville', postalCode: '75020' })]: { point: null, at },
+      };
+      const result = await driver.executeAsyncScript(
+        'const [cache, done] = arguments; browser.storage.local.set({ geocodeCache: cache }).then(() => done("ok"), (e) => done(String(e)));',
+        cache,
+      );
+      expect(result).toBe('ok');
+      await driver.switchTo().newWindow('tab');
+      await driver.get(`${fixturesBase}/list-search.html`);
+      await driver.wait(async () => (await driver.findElements(By.css('apapartri-card-badge'))).length === 4, 10_000);
+    });
+
+    it('puts a badge on every result card', async () => {
+      const ids = await Promise.all(
+        (await driver.findElements(By.css('apapartri-card-badge'))).map((b) => b.getAttribute('data-listing-id')),
+      );
+      expect(ids.sort()).toEqual(['TESTLIST0002', 'TESTLIST0003', 'TESTLIST0004', 'TESTPOINT0001']);
+    });
+
+    it('uses the exact position of a listing already opened', async () => {
+      // detail-point.html was opened in the tests above: its point was remembered.
+      expect(await cardBadge('TESTPOINT0001').getAttribute('data-color')).toBe('green');
+      expect(await cardBadge('TESTPOINT0001').getAttribute('data-score')).toBe('100');
+    });
+
+    it('places other results at their district, never green', async () => {
+      for (const id of ['TESTLIST0002', 'TESTLIST0004']) {
+        expect(await cardBadge(id).getAttribute('data-color')).toBe('yellow');
+        expect(Number(await cardBadge(id).getAttribute('data-score'))).toBeGreaterThan(0);
+      }
+      const text = await driver.executeScript(
+        'return document.querySelector(\'apapartri-card-badge[data-listing-id="TESTLIST0004"]\').shadowRoot.textContent',
+      );
+      expect(text).toContain(en['badge.locationDistrict']);
+    });
+
+    it('scores a result as unknown when its district cannot be located', async () => {
+      expect(await cardBadge('TESTLIST0003').getAttribute('data-color')).toBe('yellow');
+      expect(await cardBadge('TESTLIST0003').getAttribute('data-score')).toBe('');
+    });
+
+    it('does not re-render badges in a loop', async () => {
+      const keys = async () =>
+        Promise.all((await driver.findElements(By.css('apapartri-card-badge'))).map((b) => b.getAttribute('data-key')));
+      const before = await keys();
+      await driver.sleep(1500);
+      expect(await keys()).toEqual(before);
+      expect(await driver.findElements(By.css('apapartri-card-badge'))).toHaveLength(4);
+    });
+
+    it('updates the card badges when the criteria change', async () => {
+      const listingTab = await driver.getWindowHandle();
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, {
+        places: [{ id: 'work', name: 'Work', lngLat: [2.3522, 48.8466], maxDistanceKm: 0.3, dealBreaker: true, weight: 2 }],
+      });
+      await driver.switchTo().window(listingTab);
+      await driver.wait(async () => (await cardBadge('TESTPOINT0001').getAttribute('data-color')) === 'red', 10_000);
     });
   });
 });

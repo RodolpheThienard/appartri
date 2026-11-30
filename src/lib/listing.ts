@@ -1,5 +1,13 @@
 import type { LngLat } from './geo';
 
+/**
+ * Where a listing's position comes from, from most to least precise:
+ * - `address`: the portal publishes the exact point;
+ * - `area`: the portal only gives an area (address hidden): we use its center;
+ * - `district`: only the district / town is known (search results): geocoded district center.
+ */
+export type LocationSource = 'address' | 'area' | 'district';
+
 /** A listing as read from a portal page by a site adapter. */
 export interface Listing {
   /** Portal-specific stable ID. */
@@ -14,9 +22,13 @@ export interface Listing {
   /** Town / district text as shown on the portal. */
   city?: string;
   postalCode?: string;
+  district?: string;
+  /** Energy performance class (DPE letter A–G), when the portal gives it. */
+  energyClass?: string;
   location?: {
     lngLat: LngLat;
-    /** True when the portal only gives an area (blurred address, town center…). */
+    /** True unless the exact address is known. */
     approximate: boolean;
+    source: LocationSource;
   };
 }

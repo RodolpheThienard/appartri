@@ -18,9 +18,9 @@ const place = (overrides: Partial<Place> = {}): Place => ({
   ...overrides,
 });
 
-const listingAt = (lngLat?: LngLat, approximate = false): Listing => ({
+const listingAt = (lngLat?: LngLat, approximate = false, source?: 'area' | 'district'): Listing => ({
   id: 'l1',
-  ...(lngLat ? { location: { lngLat, approximate } } : {}),
+  ...(lngLat ? { location: { lngLat, approximate, source: source ?? (approximate ? 'area' : 'address') } } : {}),
 });
 
 // A square around central Paris.
@@ -129,7 +129,7 @@ describe('scoreListing', () => {
     const result = scoreListing(listingAt(PARIS_CENTER, true), criteria([place()]));
     expect(result.score).toBe(100);
     expect(result.color).toBe('yellow');
-    expect(result.reasons[0]).toEqual({ type: 'location-approximate' });
+    expect(result.reasons[0]).toEqual({ type: 'location-approximate', source: 'area' });
   });
 
   it('supports radius areas around an address or a stop', () => {
@@ -140,5 +140,11 @@ describe('scoreListing', () => {
     });
     expect(scoreListing(listingAt(near), criteria([], [circle('include', PARIS_CENTER, 0.3)])).color).toBe('red');
     expect(scoreListing(listingAt(near), criteria([place()], [circle('exclude', PARIS_CENTER, 1)])).color).toBe('red');
+  });
+
+  it('says when the location only comes from the district', () => {
+    const result = scoreListing(listingAt(PARIS_CENTER, true, 'district'), criteria([place()]));
+    expect(result.color).toBe('yellow');
+    expect(result.reasons[0]).toEqual({ type: 'location-approximate', source: 'district' });
   });
 });

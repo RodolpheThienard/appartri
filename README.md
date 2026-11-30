@@ -19,7 +19,7 @@ The app is in **English** by default; the language can be changed in the setting
 
 ## Project status
 
-🚧 **First scored listings** — on Firefox, set your places and areas on the map; SeLoger listing pages then show a red / yellow / green badge with a score. Result lists and real travel times / public data come next.
+🚧 **SeLoger scored** — on Firefox, set your places and areas on the map; SeLoger search results and listing pages then show red / yellow / green badges with a score. Search results are placed at their district until you open the listing (exact position). Real travel times and public data come next.
 
 ## Development
 

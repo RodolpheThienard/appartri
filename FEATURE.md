@@ -33,14 +33,14 @@ Phases: **MVP**, **V1**, **V2**.
 | CORE-12 | **Safari** E2E tests (`safaridriver` on a macOS runner) — if possible | V2 | todo |
 | CORE-13 | GitHub Actions CI: unit + E2E on every supported browser on each push (Firefox in the MVP, Chrome/Safari added in V2) | MVP | done |
 | CORE-15 | Review the `data_collection_permissions` declaration before publishing on addons.mozilla.org (searches send the typed text to IGN / IDFM) | MVP | todo |
-| CORE-14 | Portal HTML fixtures (SeLoger listing pages done) + periodic smoke test on the real sites | MVP | doing |
+| CORE-14 | Portal HTML fixtures (SeLoger listing and search pages done) + periodic smoke test on the real sites | MVP | doing |
 
 ## 0b. Design
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
 | UI-01 | Neo-brutalist visual design (settings page, badge, map), light and dark | MVP | done |
-| UI-02 | Badge on result lists in the same style (with SCORE-02) | MVP | todo |
+| UI-02 | Badge on result lists in the same style (with SCORE-02) | MVP | done |
 
 ## 1. Languages (i18n)
 
@@ -77,7 +77,7 @@ Phases: **MVP**, **V1**, **V2**.
 | ID | Feature | Phase | Status |
 |---|---|---|---|
 | SCORE-01 | Scoring engine (deal-breaker + weighted criteria, score /100) | MVP | done |
-| SCORE-02 | Red / yellow / green badge + score on each listing (listing pages done; result lists next) | MVP | doing |
+| SCORE-02 | Red / yellow / green badge + score on each listing: listing pages (floating) and search result cards | MVP | done |
 | SCORE-03 | Explainable score breakdown on hover | MVP | done |
 | SCORE-04 | Adjustable red/yellow/green thresholds | MVP | done |
 | SCORE-05 | Full side panel on the listing page (mini-map, data, points to check) | V1 | todo |
@@ -88,7 +88,7 @@ Phases: **MVP**, **V1**, **V2**.
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| SITE-01 | SeLoger (listing page done, from the embedded JSON; result list next) | MVP | doing |
+| SITE-01 | SeLoger: listing pages and search results (embedded JSON, card markup for results loaded later) | MVP | done |
 | SITE-02 | Leboncoin (list + listing page) | MVP | todo |
 | SITE-03 | PAP | V1 | todo |
 | SITE-04 | Bien'ici | V1 | todo |
@@ -105,6 +105,7 @@ Phases: **MVP**, **V1**, **V2**.
 | GEO-02 | Geocode the text with BAN | MVP | todo |
 | GEO-03 | Cross-match ADEME energy ratings (surface + label + town) to refine the address | V1 | todo |
 | GEO-04 | Manual placement of the listing on the map by the user | MVP | todo |
+| GEO-05 | Search results (no coordinates on the portal): exact position remembered from listing pages already opened, otherwise the district center (IGN geocoding, cached 90 days), shown as approximate | MVP | done |
 
 ## 6. Criteria / enrichment
 
