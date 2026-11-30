@@ -26,56 +26,85 @@
           <p data-i18n="options.permissions.missing"></p>
           <button id="grant-permission" type="button" class="primary" data-i18n="options.permissions.grant"></button>
         </section>
-        <section class="panel places">
-          <h2 data-i18n="options.places.title"></h2>
-          <div id="places-search" class="search"></div>
-          <button id="add-place" type="button" class="accent" data-i18n="options.places.add"></button>
-          <div id="places-list" class="list"></div>
+        <nav id="section-menu" class="section-menu" data-i18n-aria-label="options.menu.label"></nav>
+        <section class="panel places" id="section-places" data-section="places" data-title-key="options.places.title">
+          <h2>
+            <button type="button" class="section-toggle" aria-expanded="true" aria-controls="section-places-body">
+              <span class="section-title" data-i18n="options.places.title"></span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+          <div class="section-body" id="section-places-body">
+            <div id="places-search" class="search"></div>
+            <button id="add-place" type="button" class="accent" data-i18n="options.places.add"></button>
+            <div id="places-list" class="list"></div>
+          </div>
         </section>
-        <section class="panel zones">
-          <h2 data-i18n="options.zones.title"></h2>
-          <p class="section-label" data-i18n="options.zones.aroundTitle"></p>
-          <div class="row zone-options">
-            <label class="inline">
-              <span data-i18n="options.zones.kind"></span>
-              <select id="zone-kind">
-                <option value="include" data-i18n="options.zones.include"></option>
-                <option value="exclude" data-i18n="options.zones.exclude"></option>
-              </select>
+        <section class="panel zones" id="section-zones" data-section="zones" data-title-key="options.zones.title">
+          <h2>
+            <button type="button" class="section-toggle" aria-expanded="true" aria-controls="section-zones-body">
+              <span class="section-title" data-i18n="options.zones.title"></span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+          <div class="section-body" id="section-zones-body">
+            <p class="section-label" data-i18n="options.zones.aroundTitle"></p>
+            <div class="row zone-options">
+              <label class="inline">
+                <span data-i18n="options.zones.kind"></span>
+                <select id="zone-kind">
+                  <option value="include" data-i18n="options.zones.include"></option>
+                  <option value="exclude" data-i18n="options.zones.exclude"></option>
+                </select>
+              </label>
+              <label class="inline">
+                <span data-i18n="options.zones.radius"></span>
+                <input id="zone-radius" type="text" inputmode="decimal" value="1" />
+              </label>
+            </div>
+            <div id="zones-search" class="search"></div>
+            <p class="section-label" data-i18n="options.zones.drawTitle"></p>
+            <div class="row">
+              <button id="draw-include" type="button" class="accent" data-i18n="options.zones.drawInclude"></button>
+              <button id="draw-exclude" type="button" class="primary" data-i18n="options.zones.drawExclude"></button>
+            </div>
+            <div id="zones-list" class="list"></div>
+          </div>
+        </section>
+        <section class="panel thresholds" id="section-thresholds" data-section="thresholds" data-title-key="options.thresholds.title">
+          <h2>
+            <button type="button" class="section-toggle" aria-expanded="true" aria-controls="section-thresholds-body">
+              <span class="section-title" data-i18n="options.thresholds.title"></span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+          <div class="section-body" id="section-thresholds-body">
+            <label class="field">
+              <span data-i18n="options.thresholds.green"></span>
+              <input id="threshold-green" type="number" min="1" max="100" step="1" />
             </label>
-            <label class="inline">
-              <span data-i18n="options.zones.radius"></span>
-              <input id="zone-radius" type="text" inputmode="decimal" value="1" />
+            <label class="field">
+              <span data-i18n="options.thresholds.red"></span>
+              <input id="threshold-red" type="number" min="0" max="100" step="1" />
             </label>
           </div>
-          <div id="zones-search" class="search"></div>
-          <p class="section-label" data-i18n="options.zones.drawTitle"></p>
-          <div class="row">
-            <button id="draw-include" type="button" class="accent" data-i18n="options.zones.drawInclude"></button>
-            <button id="draw-exclude" type="button" class="primary" data-i18n="options.zones.drawExclude"></button>
-          </div>
-          <div id="zones-list" class="list"></div>
         </section>
-        <section class="panel thresholds">
-          <h2 data-i18n="options.thresholds.title"></h2>
-          <label class="field">
-            <span data-i18n="options.thresholds.green"></span>
-            <input id="threshold-green" type="number" min="1" max="100" step="1" />
-          </label>
-          <label class="field">
-            <span data-i18n="options.thresholds.red"></span>
-            <input id="threshold-red" type="number" min="0" max="100" step="1" />
-          </label>
-        </section>
-        <section class="panel backup">
-          <h2 data-i18n="options.backup.title"></h2>
-          <p class="hint-text" data-i18n="options.backup.hint"></p>
-          <div class="row">
-            <button id="export-settings" type="button" class="secondary" data-i18n="options.backup.export"></button>
-            <button id="import-settings" type="button" data-i18n="options.backup.import"></button>
-            <input id="import-file" type="file" accept="application/json,.json" hidden />
+        <section class="panel backup" id="section-backup" data-section="backup" data-title-key="options.backup.title">
+          <h2>
+            <button type="button" class="section-toggle" aria-expanded="true" aria-controls="section-backup-body">
+              <span class="section-title" data-i18n="options.backup.title"></span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+          <div class="section-body" id="section-backup-body">
+            <p class="hint-text" data-i18n="options.backup.hint"></p>
+            <div class="row">
+              <button id="export-settings" type="button" class="secondary" data-i18n="options.backup.export"></button>
+              <button id="import-settings" type="button" data-i18n="options.backup.import"></button>
+              <input id="import-file" type="file" accept="application/json,.json" hidden />
+            </div>
+            <p id="backup-status" class="backup-status" role="status" hidden></p>
           </div>
-          <p id="backup-status" class="backup-status" role="status" hidden></p>
         </section>
       </aside>
       <div class="map-wrap">

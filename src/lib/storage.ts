@@ -129,3 +129,18 @@ const debugItem = storage.defineItem<boolean>('local:debug', { fallback: false }
 export async function loadDebugFlag(): Promise<boolean> {
   return (await debugItem.getValue()) === true;
 }
+
+// ---- Settings page layout (interface preference, kept across versions) ---------------
+
+const uiItem = storage.defineItem<{ collapsed: string[] }>('local:ui', { fallback: { collapsed: [] } });
+
+/** Sections of the settings page the user closed. */
+export async function loadCollapsedSections(): Promise<string[]> {
+  const value = await uiItem.getValue();
+  const collapsed = Array.isArray(value?.collapsed) ? value.collapsed : [];
+  return collapsed.filter((name): name is string => typeof name === 'string' && /^[a-z0-9-]{1,40}$/.test(name));
+}
+
+export function saveCollapsedSections(collapsed: string[]): Promise<void> {
+  return uiItem.setValue({ collapsed: [...new Set(collapsed)].sort() });
+}

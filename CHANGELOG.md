@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Section menu** at the top of the settings sidebar (stays visible while scrolling): one chip per section to open / close it; opening scrolls to the section (UI-03)
+- **Collapsible sections**: click a section header (My places, My areas, Badge colors, Backup…) to open or close it; closed sections are remembered, also across versions
+- Any future section declared with `data-section` gets its menu entry and open / close behavior automatically
+
 ## [0.8.0] - 2026-11-30
 
 ### Changed

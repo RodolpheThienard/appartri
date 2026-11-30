@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { defaultProfile } from '@/lib/profile';
-import { loadProfile, saveLanguage, saveMapView } from '@/lib/storage';
+import { loadCollapsedSections, loadProfile, saveCollapsedSections, saveLanguage, saveMapView } from '@/lib/storage';
 
 describe('profile storage', () => {
   beforeEach(() => {
@@ -32,5 +32,24 @@ describe('profile storage', () => {
   it('repairs a corrupted profile', async () => {
     await fakeBrowser.storage.local.set({ profile: { mapView: { center: 'oops' } } });
     expect(await loadProfile()).toEqual(defaultProfile());
+  });
+});
+
+describe('settings page layout', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('remembers the closed sections, without duplicates', async () => {
+    expect(await loadCollapsedSections()).toEqual([]);
+    await saveCollapsedSections(['zones', 'places', 'zones']);
+    expect(await loadCollapsedSections()).toEqual(['places', 'zones']);
+  });
+
+  it('ignores corrupted values', async () => {
+    await fakeBrowser.storage.local.set({ ui: { collapsed: ['places', 42, '<script>', null] } });
+    expect(await loadCollapsedSections()).toEqual(['places']);
+    await fakeBrowser.storage.local.set({ ui: 'oops' });
+    expect(await loadCollapsedSections()).toEqual([]);
   });
 });

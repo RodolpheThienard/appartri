@@ -43,6 +43,7 @@ Phases: **MVP**, **V1**, **V2**.
 |---|---|---|---|
 | UI-01 | Neo-brutalist visual design (settings page, badge, map), light and dark | MVP | done |
 | UI-02 | Badge on result lists in the same style (with SCORE-02) | MVP | done |
+| UI-03 | Settings sidebar: section menu + collapsible sections (open / closed state remembered); new sections join the menu automatically | MVP | done |
 
 ## 1. Languages (i18n)
 

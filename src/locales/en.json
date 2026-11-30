@@ -75,5 +75,6 @@
   "badge.locationPending": "Locating from the district…",
   "badge.locationUnavailable": "Could not locate this district (geocoding service unreachable). Reload the page to try again.",
   "badge.locationBasis": "Estimated from: {label}",
-  "badge.noLocationData": "No district, town or postcode found on this card."
+  "badge.noLocationData": "No district, town or postcode found on this card.",
+  "options.menu.label": "Sections"
 }

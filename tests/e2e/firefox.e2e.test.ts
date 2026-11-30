@@ -232,6 +232,46 @@ describe('Extension on Firefox', () => {
     expect(await driver.getTitle()).toBe(fr['options.pageTitle']);
   });
 
+  describe('section menu', () => {
+    const body = (name: string) => driver.findElement(By.css(`#section-${name}-body`));
+    const chip = (name: string) => driver.findElement(By.css(`#section-menu .menu-chip[data-section="${name}"]`));
+
+    it('lists every section, all open by default', async () => {
+      await waitForMap(driver);
+      const chips = await driver.findElements(By.css('#section-menu .menu-chip'));
+      const names = await Promise.all(chips.map((c) => c.getAttribute('data-section')));
+      expect(names).toEqual(['places', 'zones', 'thresholds', 'backup']);
+      for (const c of chips) expect(await c.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('closes a section from its header and remembers it after a reload', async () => {
+      await driver.findElement(By.css('#section-zones .section-toggle')).click();
+      expect(await body('zones').isDisplayed()).toBe(false);
+      expect(await chip('zones').getAttribute('aria-pressed')).toBe('false');
+      await driver.wait(async () => {
+        const ui = await driver.executeAsyncScript('const d = arguments[0]; browser.storage.local.get("ui").then((r) => d(r.ui))');
+        return JSON.stringify(ui) === JSON.stringify({ collapsed: ['zones'] });
+      }, 10_000);
+      await reloadOptions(driver);
+      await driver.wait(async () => (await chip('zones').getAttribute('aria-pressed')) === 'false', 10_000);
+      expect(await body('zones').isDisplayed()).toBe(false);
+      expect(await body('places').isDisplayed()).toBe(true);
+    });
+
+    it('opens and closes sections from the menu', async () => {
+      await chip('zones').click();
+      expect(await body('zones').isDisplayed()).toBe(true);
+      await chip('backup').click();
+      expect(await body('backup').isDisplayed()).toBe(false);
+      await chip('backup').click();
+      expect(await body('backup').isDisplayed()).toBe(true);
+      // Leave every section open for the next tests.
+      for (const name of ['places', 'zones', 'thresholds', 'backup']) {
+        expect(await chip(name).getAttribute('aria-pressed')).toBe('true');
+      }
+    });
+  });
+
   it('reports the SeLoger site access state', async () => {
     await waitForMap(driver);
     const state = await bodyData(driver, 'site-permission');

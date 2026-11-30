@@ -75,5 +75,6 @@
   "badge.locationPending": "Localisation d’après le quartier…",
   "badge.locationUnavailable": "Impossible de localiser ce quartier (service de géocodage injoignable). Rechargez la page pour réessayer.",
   "badge.locationBasis": "Estimée d’après : {label}",
-  "badge.noLocationData": "Aucun quartier, ville ni code postal trouvé sur cette annonce."
+  "badge.noLocationData": "Aucun quartier, ville ni code postal trouvé sur cette annonce.",
+  "options.menu.label": "Sections"
 }

@@ -95,7 +95,7 @@ Portal fixtures: save real pages from your browser into `tests/fixtures/<site>/r
 
 ## Your settings
 
-Places, areas, badge thresholds, language and map position are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change.
+Places, areas, badge thresholds, language, map position and which settings sections are open are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change.
 
 - **Updating**: install the new `.zip` **over** the installed extension (`about:addons` → ⚙️ → **Install Add-on From File…**, or **Reload** in `about:debugging`): same add-on ID, your settings are kept (covered by an E2E test). Older settings formats are converted automatically.
 - **Uninstalling the extension deletes them** (export them first, see Backup below).
@@ -112,6 +112,8 @@ The extension aims to stay invisible on CPU and memory: the settings page (with 
 Neo-brutalist style: cream background, thick ink borders, hard offset shadows, flat vibrant colors, [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (OFL, bundled via `@fontsource-variable/space-grotesk`). All colors are CSS tokens at the top of [src/entrypoints/options/style.css](src/entrypoints/options/style.css) (light and dark); the badge injected on portals ([src/lib/badge.ts](src/lib/badge.ts)) uses the same palette and always stays light. Local design references can go in `design-idea/` (git-ignored).
 
 ## Translations
+
+Settings sections: each `<section class="panel <name>" data-section="<name>" data-title-key="<i18n key>">` in [index.html](src/entrypoints/options/index.html), with a `.section-toggle` header and a `.section-body`, is collapsible and gets its entry in the section menu automatically ([sections.ts](src/entrypoints/options/sections.ts)); give it a `--section-color` in the stylesheet.
 
 All UI text lives in `src/locales/<code>.json` (English is the reference: `en.json`). In HTML, use `data-i18n="key"` (text) or `data-i18n-aria-label="key"`; in code, `t(locale, 'key')` from `src/lib/i18n.ts`.
 

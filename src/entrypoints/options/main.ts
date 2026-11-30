@@ -21,6 +21,7 @@ import { SELOGER_ORIGINS } from '@/lib/sites/seloger';
 import { loadProfile, saveLanguage, saveMapView } from '@/lib/storage';
 import { initBackup } from './backup';
 import { Editor } from './editor';
+import { initSections } from './sections';
 
 setWorkerUrl(workerUrl);
 
@@ -123,6 +124,7 @@ async function init(): Promise<void> {
   initLanguageSelect();
   const locale = applyLanguage(profile.language);
   void initPermissionBanner();
+  void initSections(() => currentLocale);
   initBackup(() => currentLocale);
 
   const container = document.getElementById('map');
