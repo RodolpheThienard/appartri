@@ -1,18 +1,32 @@
 :root {
   --bg: #ffffff;
+  --panel: #f6f6f8;
   --fg: #1d1d1f;
   --muted: #6b6b70;
   --border: #e3e3e8;
+  --accent: #0b57d0;
+  --accent-fg: #ffffff;
+  --include: #1f883d;
+  --exclude: #cf222e;
+  --warn-bg: #fff4d6;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1c1c1e;
+    --panel: #2a2a2d;
     --fg: #f2f2f7;
     --muted: #a1a1a8;
     --border: #3a3a3c;
+    --accent: #7cacf8;
+    --accent-fg: #0b1d3a;
+    --include: #4ac26b;
+    --exclude: #ff7b72;
+    --warn-bg: #3d3214;
   }
 }
 * { box-sizing: border-box; }
+/* Elements with their own `display` must still honor the hidden attribute. */
+[hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body {
   display: flex;
@@ -20,6 +34,23 @@ body {
   background: var(--bg);
   color: var(--fg);
   font: 14px/1.4 system-ui, sans-serif;
+}
+button, input, select { font: inherit; color: inherit; }
+button {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button.danger { color: var(--exclude); }
+button[aria-pressed='true'] { outline: 2px solid var(--accent); }
+input, select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 6px;
 }
 .topbar {
   display: flex;
@@ -31,20 +62,76 @@ body {
 }
 .topbar h1 { margin: 0; font-size: 18px; }
 .subtitle { margin: 0; color: var(--muted); }
-.language {
+.language { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--muted); }
+.layout { flex: 1; min-height: 0; display: flex; }
+.sidebar {
+  width: 340px;
+  flex: none;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.panel h2 { margin: 0 0 8px; font-size: 15px; }
+.list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.empty { margin: 0; color: var(--muted); }
+.card {
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+  border-left: 4px solid var(--accent);
+}
+.card.include { border-left-color: var(--include); }
+.card.exclude { border-left-color: var(--exclude); }
+.card .full { grid-column: 1 / -1; }
+.card label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+.card label.check { flex-direction: row; align-items: center; gap: 6px; }
+.card input[type='text'] { width: 100%; }
+.card .actions { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+.tag { font-size: 12px; font-weight: 600; }
+.card.include .tag { color: var(--include); }
+.card.exclude .tag { color: var(--exclude); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.field { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.field input { width: 80px; }
+.banner { background: var(--warn-bg); border-radius: 8px; padding: 10px; }
+.banner p { margin: 0 0 8px; }
+.map-wrap { position: relative; flex: 1; min-width: 0; }
+#map { position: absolute; inset: 0; }
+.hint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  color: var(--muted);
-}
-.language select {
-  font: inherit;
-  color: var(--fg);
+  gap: 8px;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 4px 6px;
+  border-radius: 8px;
+  padding: 6px 10px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
 }
-#map { flex: 1; min-height: 0; }
 .map-error { padding: 24px; color: var(--muted); }
+.place-marker {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  cursor: grab;
+}
+@media (max-width: 720px) {
+  .layout { flex-direction: column; }
+  .sidebar { width: auto; max-height: 45vh; border-right: 0; border-bottom: 1px solid var(--border); }
+  .map-wrap { min-height: 55vh; }
+}

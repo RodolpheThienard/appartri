@@ -1,6 +1,14 @@
 import { storage } from 'wxt/utils/storage';
 import type { LanguagePreference } from './i18n';
-import { defaultProfile, sanitizeProfile, type MapView, type Profile } from './profile';
+import {
+  defaultProfile,
+  sanitizeProfile,
+  type MapView,
+  type Place,
+  type Profile,
+  type Thresholds,
+  type Zone,
+} from './profile';
 
 const profileItem = storage.defineItem<Profile>('local:profile', {
   fallback: defaultProfile(),
@@ -8,6 +16,11 @@ const profileItem = storage.defineItem<Profile>('local:profile', {
 
 export async function loadProfile(): Promise<Profile> {
   return sanitizeProfile(await profileItem.getValue());
+}
+
+/** Calls `callback` with the new profile whenever it changes (from any extension page). */
+export function watchProfile(callback: (profile: Profile) => void): () => void {
+  return profileItem.watch((value) => callback(sanitizeProfile(value)));
 }
 
 // Writes are chained so two concurrent updates (e.g. map move + language change)
@@ -29,4 +42,16 @@ export function saveMapView(mapView: MapView): Promise<void> {
 
 export function saveLanguage(language: LanguagePreference): Promise<void> {
   return updateProfile({ language });
+}
+
+export function savePlaces(places: Place[]): Promise<void> {
+  return updateProfile({ places });
+}
+
+export function saveZones(zones: Zone[]): Promise<void> {
+  return updateProfile({ zones });
+}
+
+export function saveThresholds(thresholds: Thresholds): Promise<void> {
+  return updateProfile({ thresholds });
 }

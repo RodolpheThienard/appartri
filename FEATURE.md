@@ -27,12 +27,12 @@ Phases: **MVP**, **V1**, **V2**.
 | CORE-06 | **Chrome** / Chromium build and support (Edge, Brave…) | V2 | todo |
 | CORE-07 | **Safari** build and support (macOS / iOS, Xcode container app) — if possible | V2 | todo |
 | CORE-08 | Unit tests (Vitest): scoring, parsing, geocoding, translations | MVP | doing |
-| CORE-09 | Onboarding screen: request host permissions (required on Firefox MV3) | MVP | todo |
+| CORE-09 | Site access: banner + button in the settings when SeLoger access is not granted | MVP | done |
 | CORE-10 | **Firefox** E2E tests (`web-ext lint` + Selenium/geckodriver, ESR and latest) | MVP | done |
 | CORE-11 | **Chrome** E2E tests (Playwright + Chromium) | V2 | todo |
 | CORE-12 | **Safari** E2E tests (`safaridriver` on a macOS runner) — if possible | V2 | todo |
 | CORE-13 | GitHub Actions CI: unit + E2E on every supported browser on each push (Firefox in the MVP, Chrome/Safari added in V2) | MVP | done |
-| CORE-14 | Portal HTML fixtures + periodic smoke test on the real sites | MVP | todo |
+| CORE-14 | Portal HTML fixtures (SeLoger listing pages done) + periodic smoke test on the real sites | MVP | doing |
 
 ## 1. Languages (i18n)
 
@@ -51,11 +51,11 @@ Phases: **MVP**, **V1**, **V2**.
 | ID | Feature | Phase | Status |
 |---|---|---|---|
 | MAP-01 | Full-screen options page with a map (MapLibre + IGN tiles) | MVP | done |
-| MAP-02 | Drop "my places" (work, daycare…) with transport mode and max time | MVP | todo |
+| MAP-02 | Drop "my places" (work, daycare…) with a max distance (straight line for now; transport mode and travel time come with DATA-01) | MVP | done |
 | MAP-03 | Show isochrones around my places | MVP | todo |
-| MAP-04 | Draw "I want" / "I don't want" areas | MVP | todo |
+| MAP-04 | Draw "I want" / "I don't want" areas | MVP | done |
 | MAP-05 | Select neighborhoods / towns / districts | V1 | todo |
-| MAP-06 | Criteria list: deal-breaker or weighted (importance slider) | MVP | todo |
+| MAP-06 | Criteria list: deal-breaker or weighted (importance slider) | MVP | doing |
 | MAP-07 | Toggleable data layers (noise, risks, DVF prices, air, fiber, schools, green spaces) | V1 | todo |
 | MAP-08 | Compatibility heatmap (theoretical score per area) | V1 | todo |
 | MAP-09 | Multiple search profiles + JSON import/export | V1 | todo |
@@ -64,19 +64,19 @@ Phases: **MVP**, **V1**, **V2**.
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| SCORE-01 | Scoring engine (deal-breaker + weighted criteria, score /100) | MVP | todo |
-| SCORE-02 | Red / yellow / green badge + score on each listing in the result lists | MVP | todo |
-| SCORE-03 | Explainable score breakdown on hover | MVP | todo |
-| SCORE-04 | Adjustable red/yellow/green thresholds | MVP | todo |
+| SCORE-01 | Scoring engine (deal-breaker + weighted criteria, score /100) | MVP | done |
+| SCORE-02 | Red / yellow / green badge + score on each listing (listing pages done; result lists next) | MVP | doing |
+| SCORE-03 | Explainable score breakdown on hover | MVP | done |
+| SCORE-04 | Adjustable red/yellow/green thresholds | MVP | done |
 | SCORE-05 | Full side panel on the listing page (mini-map, data, points to check) | V1 | todo |
 | SCORE-06 | Option to hide / grey out red listings | V1 | todo |
-| SCORE-07 | "Uncertain" yellow when data is missing or the address is approximate | MVP | todo |
+| SCORE-07 | "Uncertain" yellow when data is missing or the address is approximate | MVP | done |
 
 ## 4. Portal adapters
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| SITE-01 | SeLoger (list + listing page) | MVP | todo |
+| SITE-01 | SeLoger (listing page done, from the embedded JSON; result list next) | MVP | doing |
 | SITE-02 | Leboncoin (list + listing page) | MVP | todo |
 | SITE-03 | PAP | V1 | todo |
 | SITE-04 | Bien'ici | V1 | todo |
@@ -89,7 +89,7 @@ Phases: **MVP**, **V1**, **V2**.
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| GEO-01 | Read the coordinates present in the portal's page | MVP | todo |
+| GEO-01 | Read the coordinates present in the portal's page | MVP | done |
 | GEO-02 | Geocode the text with BAN | MVP | todo |
 | GEO-03 | Cross-match ADEME energy ratings (surface + label + town) to refine the address | V1 | todo |
 | GEO-04 | Manual placement of the listing on the map by the user | MVP | todo |

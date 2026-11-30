@@ -6,6 +6,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- First scored listings on **SeLoger**: a floating red / yellow / green badge with the score on listing pages, details on hover, updated live when the criteria change (SITE-01, SCORE-02, SCORE-03)
+- SeLoger adapter reading the listing data embedded in the page: id, price, surface, rooms, town, coordinates; areas instead of an address are marked approximate (SITE-01, GEO-01)
+- Scoring engine: places with a max distance, weight and deal-breaker flag; wanted / avoided areas; adjustable thresholds; approximate locations never show green (SCORE-01, SCORE-04, SCORE-07)
+- Settings editor: add places by clicking the map (draggable markers), draw wanted / avoided areas, set badge thresholds (MAP-02, MAP-04, MAP-06)
+- SeLoger site access banner in the settings when the permission is missing (CORE-09)
+- Anonymized SeLoger fixtures (generator script), unit tests for scoring and parsing, E2E tests for the editor and the badge on fixture pages served as www.seloger.com
+
+### Changed
+- E2E tests install the unpacked build (Firefox cannot load content scripts from an .xpi installed through WebDriver)
+
 ## [0.2.0] - 2026-11-30
 
 English-first app with a user-selectable language; CI fully green.

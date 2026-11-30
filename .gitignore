@@ -6,3 +6,10 @@ web-ext-artifacts/
 *.log
 .env
 .env.*
+
+# Raw pages saved from the portals (third-party content, kept local).
+# Only the generated, anonymized fixtures are committed.
+tests/fixtures/*/raw/
+tests/fixtures/seloger/*
+!tests/fixtures/seloger/detail-*.html
+!tests/fixtures/seloger/list-*.html

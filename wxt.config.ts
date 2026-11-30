@@ -16,6 +16,8 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'en',
     permissions: ['storage'],
+    // Portals the content scripts read. Optional on Firefox MV3: the settings page asks for it.
+    host_permissions: ['*://*.seloger.com/*'],
     ...(browser === 'firefox'
       ? {
           browser_specific_settings: {

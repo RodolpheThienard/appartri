@@ -16,12 +16,13 @@
     "compile": "tsc --noEmit",
     "lint:ext": "web-ext lint --source-dir .output/firefox-mv3",
     "test": "vitest run",
-    "test:e2e": "npm run zip && vitest run --config vitest.e2e.config.ts",
+    "test:e2e": "npm run build && vitest run --config vitest.e2e.config.ts",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
     "@types/selenium-webdriver": "^4.35.7",
     "happy-dom": "^21.0.4",
+    "jsdom": "^31.0.1",
     "selenium-webdriver": "^4.54.0",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",

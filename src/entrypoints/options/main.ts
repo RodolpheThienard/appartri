@@ -16,9 +16,13 @@ import {
 } from '@/lib/i18n';
 import { baseStyle } from '@/lib/map-style';
 import type { MapView } from '@/lib/profile';
+import { SELOGER_ORIGINS } from '@/lib/sites/seloger';
 import { loadProfile, saveLanguage, saveMapView } from '@/lib/storage';
+import { Editor } from './editor';
 
 setWorkerUrl(workerUrl);
+
+let editor: Editor | null = null;
 
 function browserLanguages(): string[] {
   return [browser.i18n.getUILanguage(), ...navigator.languages];
@@ -28,6 +32,7 @@ function applyLanguage(preference: LanguagePreference): Locale {
   const locale = resolveLocale(preference, browserLanguages());
   translatePage(document, locale);
   renderLanguageSelect(preference, locale);
+  editor?.setLocale(locale);
   return locale;
 }
 
@@ -59,7 +64,26 @@ function initLanguageSelect(): void {
   });
 }
 
-function initMap(container: HTMLElement, view: MapView, locale: Locale): void {
+/** Shows a banner until the user lets the extension read the portals (optional on Firefox MV3). */
+async function initPermissionBanner(): Promise<void> {
+  const banner = document.getElementById('permission-banner');
+  const button = document.getElementById('grant-permission');
+  if (!banner || !button) return;
+  const refresh = async () => {
+    const granted = await browser.permissions.contains({ origins: SELOGER_ORIGINS });
+    banner.hidden = granted;
+    document.body.dataset.sitePermission = granted ? 'granted' : 'missing';
+  };
+  // permissions.request must run directly in the click handler (user gesture).
+  button.addEventListener('click', () => {
+    void browser.permissions.request({ origins: SELOGER_ORIGINS }).then(refresh);
+  });
+  browser.permissions.onAdded.addListener(() => void refresh());
+  browser.permissions.onRemoved.addListener(() => void refresh());
+  await refresh();
+}
+
+function initMap(container: HTMLElement, view: MapView, locale: Locale): Map | null {
   let map: Map;
   try {
     map = new Map({ container, style: baseStyle, center: view.center, zoom: view.zoom });
@@ -72,7 +96,7 @@ function initMap(container: HTMLElement, view: MapView, locale: Locale): void {
     document.body.dataset.mapState = 'error';
     document.body.dataset.mapError = String(error);
     console.error(error);
-    return;
+    return null;
   }
 
   map.addControl(new NavigationControl(), 'top-right');
@@ -87,16 +111,18 @@ function initMap(container: HTMLElement, view: MapView, locale: Locale): void {
     document.body.dataset.mapZoom = map.getZoom().toFixed(3);
     document.body.dataset.mapState = 'ready';
   });
+  return map;
 }
 
 async function init(): Promise<void> {
   const profile = await loadProfile();
   initLanguageSelect();
   const locale = applyLanguage(profile.language);
+  void initPermissionBanner();
 
   const container = document.getElementById('map');
-  if (!container) return;
-  initMap(container, profile.mapView, locale);
+  const map = container ? initMap(container, profile.mapView, locale) : null;
+  editor = new Editor(profile, locale, map);
 }
 
 void init();

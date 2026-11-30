@@ -46,7 +46,8 @@ jobs:
       - name: Install software OpenGL and virtual display
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libegl1 libegl-mesa0
       - run: npm ci
-      - run: npm run build
+      # Builds .output/firefox-mv3 and the installable zip (uploaded below).
+      - run: npm run zip
       - run: npm run lint:ext
       - run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" npm run test:e2e
         env:

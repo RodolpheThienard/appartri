@@ -15,7 +15,46 @@
         <select id="language-select"></select>
       </label>
     </header>
-    <main id="map" data-i18n-aria-label="options.mapLabel"></main>
+    <div class="layout">
+      <aside class="sidebar">
+        <section id="permission-banner" class="banner" hidden>
+          <p data-i18n="options.permissions.missing"></p>
+          <button id="grant-permission" type="button" class="primary" data-i18n="options.permissions.grant"></button>
+        </section>
+        <section class="panel">
+          <h2 data-i18n="options.places.title"></h2>
+          <div id="places-list" class="list"></div>
+          <button id="add-place" type="button" class="primary" data-i18n="options.places.add"></button>
+        </section>
+        <section class="panel">
+          <h2 data-i18n="options.zones.title"></h2>
+          <div id="zones-list" class="list"></div>
+          <div class="row">
+            <button id="draw-include" type="button" data-i18n="options.zones.drawInclude"></button>
+            <button id="draw-exclude" type="button" data-i18n="options.zones.drawExclude"></button>
+          </div>
+        </section>
+        <section class="panel">
+          <h2 data-i18n="options.thresholds.title"></h2>
+          <label class="field">
+            <span data-i18n="options.thresholds.green"></span>
+            <input id="threshold-green" type="number" min="1" max="100" step="1" />
+          </label>
+          <label class="field">
+            <span data-i18n="options.thresholds.red"></span>
+            <input id="threshold-red" type="number" min="0" max="100" step="1" />
+          </label>
+        </section>
+      </aside>
+      <div class="map-wrap">
+        <main id="map" data-i18n-aria-label="options.mapLabel"></main>
+        <div id="mode-hint" class="hint" hidden>
+          <span id="mode-hint-text"></span>
+          <button id="mode-finish" type="button" class="primary" data-i18n="options.zones.finish"></button>
+          <button id="mode-cancel" type="button" data-i18n="common.cancel"></button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

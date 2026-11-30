@@ -40,8 +40,17 @@ export function resolveLocale(preference: LanguagePreference, browserLanguages: 
   return DEFAULT_LOCALE;
 }
 
-export function t(locale: Locale, key: MessageKey): string {
-  return (LOCALES[locale] as Messages)[key] ?? en[key];
+/** Translates `key`; `{name}` placeholders are replaced from `params`. */
+export function t(locale: Locale, key: MessageKey, params: Record<string, string | number> = {}): string {
+  const template = (LOCALES[locale] as Messages)[key] ?? en[key];
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in params ? String(params[name]) : match,
+  );
+}
+
+/** Formats a number for display in the given locale. */
+export function formatNumber(locale: Locale, value: number, maximumFractionDigits = 1): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value);
 }
 
 /**

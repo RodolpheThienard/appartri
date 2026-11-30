@@ -37,7 +37,7 @@ Detailed feature tracking lives in [FEATURE.md](FEATURE.md).
 ```
 
 - **Settings page (map)**: the extension's full-screen options page. MapLibre map on the IGN "Plan" base map.
-- **Content scripts** per portal: one adapter per site (DOM selectors for result lists and listing pages).
+- **Content scripts** per portal: one adapter per site. Prefer the data the portal embeds in the page (e.g. SeLoger's JSON state with coordinates) over DOM selectors, which change often.
 - **Background script** (event page on Firefox, service worker on Chrome/Safari): enrichment, scoring, cache. Data stays local (`browser.storage` / IndexedDB) — no user account needed at first.
 - **Optional backend** (later): shared enrichment cache, heavy computations (sunlight, isochrones), proxy for APIs that need a key.
 
