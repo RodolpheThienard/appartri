@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # ESR = version minimale supportée (140) ; latest = ce qu'ont la plupart des utilisateurs.
+        # ESR = minimum supported version (140); latest = what most users run.
         firefox: [latest-esr, latest]
     steps:
       - uses: actions/checkout@v4

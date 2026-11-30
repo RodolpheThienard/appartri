@@ -1,4 +1,5 @@
-/** Profil de recherche de l'utilisateur, stocké localement dans le navigateur. */
+/** User search profile, stored locally in the browser. */
+import { isLanguagePreference, type LanguagePreference } from './i18n';
 
 export interface MapView {
   /** [longitude, latitude] */
@@ -8,17 +9,22 @@ export interface MapView {
 
 export interface Profile {
   schemaVersion: 1;
+  language: LanguagePreference;
   mapView: MapView;
 }
 
-/** Paris par défaut. */
+/** Paris by default. */
 export const DEFAULT_MAP_VIEW: MapView = { center: [2.3522, 48.8566], zoom: 11 };
 
 export const MIN_ZOOM = 0;
 export const MAX_ZOOM = 19;
 
 export function defaultProfile(): Profile {
-  return { schemaVersion: 1, mapView: { ...DEFAULT_MAP_VIEW, center: [...DEFAULT_MAP_VIEW.center] } };
+  return {
+    schemaVersion: 1,
+    language: 'auto',
+    mapView: { ...DEFAULT_MAP_VIEW, center: [...DEFAULT_MAP_VIEW.center] },
+  };
 }
 
 function isFiniteNumber(v: unknown): v is number {
@@ -26,8 +32,8 @@ function isFiniteNumber(v: unknown): v is number {
 }
 
 /**
- * Valide une vue de carte venant du stockage (potentiellement corrompue ou d'un ancien format).
- * Retourne la vue par défaut si elle est inutilisable, sinon la vue bornée aux limites valides.
+ * Validates a map view read from storage (possibly corrupted or from an older format).
+ * Returns the default view when unusable, otherwise the view clamped to valid bounds.
  */
 export function sanitizeMapView(input: unknown): MapView {
   if (typeof input !== 'object' || input === null) return defaultProfile().mapView;
@@ -45,7 +51,12 @@ export function sanitizeMapView(input: unknown): MapView {
 
 export function sanitizeProfile(input: unknown): Profile {
   if (typeof input !== 'object' || input === null) return defaultProfile();
-  return { schemaVersion: 1, mapView: sanitizeMapView((input as { mapView?: unknown }).mapView) };
+  const { language, mapView } = input as { language?: unknown; mapView?: unknown };
+  return {
+    schemaVersion: 1,
+    language: isLanguagePreference(language) ? language : 'auto',
+    mapView: sanitizeMapView(mapView),
+  };
 }
 
 function clamp(v: number, min: number, max: number): number {

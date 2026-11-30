@@ -1,17 +1,21 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="manifest.open_in_tab" content="true" />
-    <title>Apapartri — Réglages</title>
+    <title data-i18n="options.pageTitle">Apapartri — Settings</title>
   </head>
   <body>
     <header class="topbar">
       <h1>Apapartri</h1>
-      <p class="subtitle">Placez vos lieux et vos zones de recherche sur la carte.</p>
+      <p class="subtitle" data-i18n="options.subtitle"></p>
+      <label class="language">
+        <span data-i18n="options.language"></span>
+        <select id="language-select"></select>
+      </label>
     </header>
-    <main id="map" aria-label="Carte de paramétrage"></main>
+    <main id="map" data-i18n-aria-label="options.mapLabel"></main>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

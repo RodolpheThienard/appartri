@@ -1,25 +1,27 @@
 import { defineConfig } from 'wxt';
 
-/** Identifiant Firefox de l'extension (doit rester stable : il sert aussi aux tests E2E). */
+/** Firefox add-on ID (must stay stable: the E2E tests rely on it too). */
 export const GECKO_ID = 'apapartri@rodolphethienard.github.io';
 
 export default defineConfig({
   srcDir: 'src',
-  // MV3 partout (WXT construit Firefox en MV2 par défaut).
+  publicDir: 'src/public',
+  // MV3 everywhere (WXT builds Firefox as MV2 by default).
   manifestVersion: 3,
-  // MapLibre pèse ~1 Mo : normal pour une extension, chargé localement.
+  // MapLibre weighs ~1 MB: fine for an extension, it is loaded locally.
   vite: () => ({ build: { chunkSizeWarningLimit: 1500 } }),
   manifest: ({ browser }) => ({
     name: 'Apapartri',
-    description:
-      'Note les annonces immobilières selon vos critères : trajets, bruit, ensoleillement, DPE, commerces…',
+    // Store/add-ons manager description: follows the browser language (src/public/_locales).
+    description: '__MSG_extDescription__',
+    default_locale: 'en',
     permissions: ['storage'],
     ...(browser === 'firefox'
       ? {
           browser_specific_settings: {
             gecko: {
               id: GECKO_ID,
-              // 140 = ESR actuelle, première version gérant data_collection_permissions.
+              // 140 = current ESR, first version supporting data_collection_permissions.
               strict_min_version: '140.0',
               data_collection_permissions: { required: ['none'] },
             },

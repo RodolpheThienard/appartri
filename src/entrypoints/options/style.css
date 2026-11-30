@@ -23,12 +23,28 @@ body {
 }
 .topbar {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--border);
 }
 .topbar h1 { margin: 0; font-size: 18px; }
 .subtitle { margin: 0; color: var(--muted); }
+.language {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--muted);
+}
+.language select {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
 #map { flex: 1; min-height: 0; }
 .map-error { padding: 24px; color: var(--muted); }

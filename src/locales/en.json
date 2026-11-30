@@ -1,0 +1,8 @@
+{
+  "options.pageTitle": "Apapartri — Settings",
+  "options.subtitle": "Place your key locations and search areas on the map.",
+  "options.mapLabel": "Settings map",
+  "options.mapError": "Unable to display the map (is WebGL available?).",
+  "options.language": "Language",
+  "options.languageAuto": "Automatic (browser language)"
+}

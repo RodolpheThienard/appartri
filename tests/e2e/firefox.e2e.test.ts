@@ -1,32 +1,36 @@
 /**
- * Tests E2E Firefox : charge l'extension construite (`npm run zip`) dans un Firefox headless
- * piloté par Selenium/geckodriver.
- * Variables d'environnement : FIREFOX_BIN (binaire Firefox), HEADLESS=0 pour voir le navigateur.
+ * Firefox E2E tests: loads the built extension (`npm run zip`) into a headless Firefox
+ * driven by Selenium/geckodriver.
+ * Environment variables: FIREFOX_BIN (Firefox binary), HEADLESS=0 to watch the browser.
  *
- * Les Firefox récents interdisent à WebDriver de naviguer vers une URL moz-extension://
- * (`driver.get` → UnsupportedOperationError). On réutilise donc l'onglet de réglages ouvert
- * par l'extension à l'installation, et on le recharge depuis la page elle-même.
+ * Recent Firefox versions forbid WebDriver from navigating to moz-extension:// URLs
+ * (`driver.get` → UnsupportedOperationError). So we reuse the settings tab the extension
+ * opens on install, and reload it from the page itself.
  */
 import { randomUUID } from 'node:crypto';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Builder, By, type WebDriver } from 'selenium-webdriver';
 import firefox from 'selenium-webdriver/firefox.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import en from '../../src/locales/en.json';
+import fr from '../../src/locales/fr.json';
 import { GECKO_ID } from '../../wxt.config';
 
 const OUTPUT_DIR = resolve(import.meta.dirname, '../../.output');
-// UUID interne imposé, pour connaître l'URL moz-extension:// à l'avance.
+// Forced internal UUID, so the moz-extension:// URL is known in advance.
 const EXTENSION_UUID = randomUUID();
 const OPTIONS_URL = `moz-extension://${EXTENSION_UUID}/options.html`;
 
 function findFirefoxZip(): string {
-  const zip = readdirSync(OUTPUT_DIR).find((f) => f.endsWith('-firefox.zip'));
-  if (!zip) throw new Error('Archive Firefox introuvable : lancer `npm run zip` avant les tests E2E.');
+  // Pick the archive of the current version: older ones may still sit in .output/.
+  const { version } = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../package.json'), 'utf8'));
+  const zip = readdirSync(OUTPUT_DIR).find((f) => f.endsWith(`-${version}-firefox.zip`));
+  if (!zip) throw new Error(`Firefox archive for ${version} not found: run \`npm run zip\` before the E2E tests.`);
   return resolve(OUTPUT_DIR, zip);
 }
 
-/** Cherche l'onglet de réglages parmi les onglets ouverts et bascule dessus. */
+/** Finds the settings tab among the open tabs and switches to it. */
 async function switchToOptionsTab(driver: WebDriver): Promise<boolean> {
   for (const handle of await driver.getAllWindowHandles()) {
     await driver.switchTo().window(handle);
@@ -44,16 +48,16 @@ async function waitForMap(driver: WebDriver): Promise<string | null> {
     try {
       return (await bodyData(driver, 'map-state')) !== null;
     } catch {
-      // Page en cours de rechargement : l'ancien <body> n'existe plus.
+      // Page is reloading: the old <body> is gone.
       return false;
     }
   }, 30_000);
   return bodyData(driver, 'map-state');
 }
 
-/** Recharge la page de réglages courante et attend la nouvelle carte. */
+/** Reloads the current settings page and waits for the new map. */
 async function reloadOptions(driver: WebDriver): Promise<void> {
-  // On efface le marqueur pour ne pas confondre l'ancien document avec le nouveau.
+  // Clear the marker so the old document is not mistaken for the new one.
   await driver.executeScript('delete document.body.dataset.mapState; location.reload();');
   await waitForMap(driver);
 }
@@ -65,20 +69,21 @@ async function readStoredProfile(driver: WebDriver): Promise<any> {
   `);
 }
 
-describe('Extension sur Firefox', () => {
+describe('Extension on Firefox', () => {
   let driver: WebDriver;
   let optionsTabOpened = false;
 
   beforeAll(async () => {
-    const options = new firefox.Options().setPreference(
-      'extensions.webextensions.uuids',
-      JSON.stringify({ [GECKO_ID]: EXTENSION_UUID }),
-    );
+    const options = new firefox.Options()
+      .setPreference('extensions.webextensions.uuids', JSON.stringify({ [GECKO_ID]: EXTENSION_UUID }))
+      // Deterministic browser language: "auto" must resolve to English.
+      .setPreference('intl.locale.requested', 'en-US')
+      .setPreference('intl.accept_languages', 'en-US');
     if (process.env.HEADLESS !== '0') options.addArguments('-headless');
     if (process.env.FIREFOX_BIN) options.setBinary(process.env.FIREFOX_BIN);
 
-    // Les Firefox récents refusent de piloter les pages moz-extension:// (contexte privilégié)
-    // sauf si geckodriver est lancé avec --allow-system-access.
+    // Recent Firefox versions refuse to drive moz-extension:// pages (privileged context)
+    // unless geckodriver runs with --allow-system-access.
     const service = new firefox.ServiceBuilder().addArguments('--allow-system-access');
     driver = await new Builder()
       .forBrowser('firefox')
@@ -86,7 +91,7 @@ describe('Extension sur Firefox', () => {
       .setFirefoxService(service)
       .build();
     await (driver as firefox.Driver).installAddon(findFirefoxZip(), true);
-    // Firefox réutilise parfois l'onglet vide de départ : on cherche dans tous les onglets.
+    // Firefox sometimes reuses the initial blank tab: search every tab.
     optionsTabOpened = await driver
       .wait(() => switchToOptionsTab(driver), 10_000)
       .then(() => true, () => false);
@@ -96,12 +101,12 @@ describe('Extension sur Firefox', () => {
     await driver?.quit();
   });
 
-  it("ouvre la page de réglages à l'installation", () => {
+  it('opens the settings page on install', () => {
     expect(optionsTabOpened).toBe(true);
   });
 
-  it('affiche la carte IGN dans la page de réglages', async () => {
-    // L'onglet peut encore être en cours de chargement : on attend la carte d'abord.
+  it('shows the IGN map on the settings page', async () => {
+    // The tab may still be loading: wait for the map first.
     expect(await waitForMap(driver)).toBe('ready');
     expect(await driver.getTitle()).toContain('Apapartri');
     await driver.findElement(By.css('#map canvas.maplibregl-canvas'));
@@ -109,7 +114,7 @@ describe('Extension sur Firefox', () => {
     expect(await attribution.getAttribute('textContent')).toContain('IGN');
   });
 
-  it('mémorise la vue de la carte entre deux ouvertures', async () => {
+  it('remembers the map view across reloads', async () => {
     await waitForMap(driver);
     const zoomBefore = Number(await bodyData(driver, 'map-zoom'));
 
@@ -121,7 +126,29 @@ describe('Extension sur Firefox', () => {
     const saved: number = (await readStoredProfile(driver)).mapView.zoom;
 
     await reloadOptions(driver);
-    // La carte rouverte démarre au zoom enregistré.
+    // The reopened map starts at the saved zoom.
     expect(Number(await bodyData(driver, 'map-zoom'))).toBeCloseTo(saved, 2);
+  });
+
+  it('is in English by default and switches language live, persisted across reloads', async () => {
+    const subtitle = () => driver.findElement(By.css('.subtitle')).getText();
+    const select = () => driver.findElement(By.css('#language-select'));
+
+    await waitForMap(driver);
+    expect(await select().getAttribute('value')).toBe('auto');
+    expect(await subtitle()).toBe(en['options.subtitle']);
+
+    await driver.findElement(By.css('#language-select option[value="fr"]')).click();
+    expect(await subtitle()).toBe(fr['options.subtitle']);
+    expect(await driver.findElement(By.css('html')).getAttribute('lang')).toBe('fr');
+    expect(await driver.findElement(By.css('#language-select option[value="auto"]')).getText()).toBe(
+      fr['options.languageAuto'],
+    );
+    await driver.wait(async () => (await readStoredProfile(driver))?.language === 'fr', 10_000);
+
+    await reloadOptions(driver);
+    expect(await select().getAttribute('value')).toBe('fr');
+    expect(await subtitle()).toBe(fr['options.subtitle']);
+    expect(await driver.getTitle()).toBe(fr['options.pageTitle']);
   });
 });

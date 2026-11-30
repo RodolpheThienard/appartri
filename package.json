@@ -1,7 +1,7 @@
 {
   "name": "apapartri",
   "version": "0.1.0",
-  "description": "Extension navigateur qui note les annonces immobilières selon des critères invisibles sur les portails.",
+  "description": "Browser extension that scores real-estate listings against criteria the portals do not show.",
   "private": true,
   "type": "module",
   "engines": {
@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@types/selenium-webdriver": "^4.35.7",
+    "happy-dom": "^21.0.4",
     "selenium-webdriver": "^4.54.0",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",

@@ -1,118 +1,130 @@
 # Features
 
-Suivi des features de l'extension. Voir [PLAN.md](PLAN.md) pour le contexte.
+Feature tracking for the extension. See [PLAN.md](PLAN.md) for context.
 
-**États** : `todo` · `doing` · `done` · `to update`
+**Statuses**: `todo` · `doing` · `done` · `to update`
 
-| État | Signification |
+| Status | Meaning |
 |---|---|
-| `todo` | Pas commencé |
-| `doing` | En cours |
-| `done` | Terminé |
-| `to update` | Fait mais à revoir (bug, changement de besoin, site qui a changé…) |
+| `todo` | Not started |
+| `doing` | In progress |
+| `done` | Finished |
+| `to update` | Done but needs rework (bug, changed requirement, site changed…) |
 
-Phase : **MVP**, **V1**, **V2**.
+Phases: **MVP**, **V1**, **V2**.
 
 ---
 
-## 0. Socle de l'extension
+## 0. Extension foundation
 
-| ID | Feature | Phase | État |
+| ID | Feature | Phase | Status |
 |---|---|---|---|
-| CORE-01 | Squelette extension Manifest V3 multi-navigateurs avec WXT (arrière-plan, content scripts, page d'options) | MVP | done |
-| CORE-02 | Stockage local du profil et du cache (`browser.storage` / IndexedDB) | MVP | doing |
-| CORE-03 | Couche d'accès aux API avec cache et gestion des quotas | MVP | todo |
-| CORE-04 | Build et support **Firefox** | MVP | done |
-| CORE-05 | Backend de cache partagé / calculs lourds | V2 | todo |
-| CORE-06 | Build et support **Chrome** / Chromium (Edge, Brave…) | V2 | todo |
-| CORE-07 | Build et support **Safari** (macOS / iOS, app conteneur Xcode) — si possible | V2 | todo |
-| CORE-08 | Tests unitaires (Vitest) : scoring, parsing, géocodage | MVP | doing |
-| CORE-10 | Tests E2E **Firefox** (`web-ext lint` + Selenium/geckodriver) | MVP | done |
-| CORE-11 | Tests E2E **Chrome** (Playwright + Chromium) | V2 | todo |
-| CORE-12 | Tests E2E **Safari** (`safaridriver` sur runner macOS) — si possible | V2 | todo |
-| CORE-13 | CI GitHub Actions : unitaires + E2E sur tous les navigateurs supportés à chaque push (Firefox au MVP, Chrome/Safari ajoutés en V2) | MVP | done |
-| CORE-14 | Fixtures HTML des portails + test de fumée périodique sur les vrais sites | MVP | todo |
-| CORE-09 | Écran d'accueil : demande des permissions d'hôte (obligatoire sur Firefox MV3) | MVP | todo |
+| CORE-01 | Cross-browser Manifest V3 extension skeleton with WXT (background, content scripts, options page) | MVP | done |
+| CORE-02 | Local storage for the profile and the cache (`browser.storage` / IndexedDB) | MVP | doing |
+| CORE-03 | API access layer with caching and quota handling | MVP | todo |
+| CORE-04 | **Firefox** build and support | MVP | done |
+| CORE-05 | Shared cache backend / heavy computations | V2 | todo |
+| CORE-06 | **Chrome** / Chromium build and support (Edge, Brave…) | V2 | todo |
+| CORE-07 | **Safari** build and support (macOS / iOS, Xcode container app) — if possible | V2 | todo |
+| CORE-08 | Unit tests (Vitest): scoring, parsing, geocoding, translations | MVP | doing |
+| CORE-09 | Onboarding screen: request host permissions (required on Firefox MV3) | MVP | todo |
+| CORE-10 | **Firefox** E2E tests (`web-ext lint` + Selenium/geckodriver, ESR and latest) | MVP | done |
+| CORE-11 | **Chrome** E2E tests (Playwright + Chromium) | V2 | todo |
+| CORE-12 | **Safari** E2E tests (`safaridriver` on a macOS runner) — if possible | V2 | todo |
+| CORE-13 | GitHub Actions CI: unit + E2E on every supported browser on each push (Firefox in the MVP, Chrome/Safari added in V2) | MVP | done |
+| CORE-14 | Portal HTML fixtures + periodic smoke test on the real sites | MVP | todo |
 
-## 1. Paramétrage par la carte
+## 1. Languages (i18n)
 
-| ID | Feature | Phase | État |
+| ID | Feature | Phase | Status |
 |---|---|---|---|
-| MAP-01 | Page d'options plein écran avec carte (MapLibre + tuiles OSM/IGN) | MVP | done |
-| MAP-02 | Placer « mes lieux » (travail, crèche…) avec mode de transport et temps max | MVP | todo |
-| MAP-03 | Affichage des isochrones autour de mes lieux | MVP | todo |
-| MAP-04 | Dessiner des zones « je veux » / « je ne veux pas » | MVP | todo |
-| MAP-05 | Sélection de quartiers / communes / arrondissements | V1 | todo |
-| MAP-06 | Liste des critères : éliminatoire ou pondéré (curseur d'importance) | MVP | todo |
-| MAP-07 | Couches de données activables (bruit, risques, prix DVF, air, fibre, écoles, espaces verts) | V1 | todo |
-| MAP-08 | Heatmap de compatibilité (score théorique par zone) | V1 | todo |
-| MAP-09 | Profils de recherche multiples + import/export JSON | V1 | todo |
+| I18N-01 | English as the default language (UI, code, docs) | MVP | done |
+| I18N-02 | One translation file per language (`src/locales/<code>.json`) + key-parity tests | MVP | done |
+| I18N-03 | Language selector in the settings (Automatic / English / Français), saved and applied live | MVP | done |
+| I18N-04 | Localized extension description (`_locales`, follows the browser language) | MVP | done |
+| I18N-05 | Translate MapLibre map controls (zoom button tooltips…) | V1 | todo |
+| I18N-06 | Locale-aware number, distance and price formatting | V1 | todo |
+| I18N-07 | Additional languages | V2 | todo |
 
-## 2. Notation sur les portails
+## 2. Map-based settings
 
-| ID | Feature | Phase | État |
+| ID | Feature | Phase | Status |
 |---|---|---|---|
-| SCORE-01 | Moteur de scoring (critères éliminatoires + pondérés, score /100) | MVP | todo |
-| SCORE-02 | Badge rouge / jaune / vert + score sur chaque annonce des listes | MVP | todo |
-| SCORE-03 | Détail explicable du score au survol | MVP | todo |
-| SCORE-04 | Seuils rouge/jaune/vert réglables | MVP | todo |
-| SCORE-05 | Panneau latéral complet sur la fiche annonce (mini-carte, données, points à vérifier) | V1 | todo |
-| SCORE-06 | Option masquer / griser les annonces rouges | V1 | todo |
-| SCORE-07 | Jaune « incertain » quand la donnée manque ou l'adresse est approximative | MVP | todo |
+| MAP-01 | Full-screen options page with a map (MapLibre + IGN tiles) | MVP | done |
+| MAP-02 | Drop "my places" (work, daycare…) with transport mode and max time | MVP | todo |
+| MAP-03 | Show isochrones around my places | MVP | todo |
+| MAP-04 | Draw "I want" / "I don't want" areas | MVP | todo |
+| MAP-05 | Select neighborhoods / towns / districts | V1 | todo |
+| MAP-06 | Criteria list: deal-breaker or weighted (importance slider) | MVP | todo |
+| MAP-07 | Toggleable data layers (noise, risks, DVF prices, air, fiber, schools, green spaces) | V1 | todo |
+| MAP-08 | Compatibility heatmap (theoretical score per area) | V1 | todo |
+| MAP-09 | Multiple search profiles + JSON import/export | V1 | todo |
 
-## 3. Adaptateurs portails
+## 3. Scoring on the portals
 
-| ID | Feature | Phase | État |
+| ID | Feature | Phase | Status |
 |---|---|---|---|
-| SITE-01 | SeLoger (liste + fiche) | MVP | todo |
-| SITE-02 | Leboncoin (liste + fiche) | MVP | todo |
+| SCORE-01 | Scoring engine (deal-breaker + weighted criteria, score /100) | MVP | todo |
+| SCORE-02 | Red / yellow / green badge + score on each listing in the result lists | MVP | todo |
+| SCORE-03 | Explainable score breakdown on hover | MVP | todo |
+| SCORE-04 | Adjustable red/yellow/green thresholds | MVP | todo |
+| SCORE-05 | Full side panel on the listing page (mini-map, data, points to check) | V1 | todo |
+| SCORE-06 | Option to hide / grey out red listings | V1 | todo |
+| SCORE-07 | "Uncertain" yellow when data is missing or the address is approximate | MVP | todo |
+
+## 4. Portal adapters
+
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| SITE-01 | SeLoger (list + listing page) | MVP | todo |
+| SITE-02 | Leboncoin (list + listing page) | MVP | todo |
 | SITE-03 | PAP | V1 | todo |
 | SITE-04 | Bien'ici | V1 | todo |
-| SITE-05 | Logic-Immo, Jinka, autres | V2 | todo |
-| SITE-06 | Extraction LLM du texte de l'annonce (étage, orientation, ascenseur, balcon…) | V1 | todo |
-| SITE-07 | Détection des doublons multi-portails | V2 | todo |
-| SITE-08 | Historique de prix d'une annonce | V2 | todo |
+| SITE-05 | Logic-Immo, Jinka, others | V2 | todo |
+| SITE-06 | LLM extraction from listing text (floor, orientation, elevator, balcony…) | V1 | todo |
+| SITE-07 | Cross-portal duplicate detection | V2 | todo |
+| SITE-08 | Listing price history | V2 | todo |
 
-## 4. Géolocalisation des annonces
+## 5. Listing geolocation
 
-| ID | Feature | Phase | État |
+| ID | Feature | Phase | Status |
 |---|---|---|---|
-| GEO-01 | Récupérer les coordonnées présentes dans la page du portail | MVP | todo |
-| GEO-02 | Géocodage du texte via BAN | MVP | todo |
-| GEO-03 | Recoupement DPE ADEME (surface + étiquette + commune) pour préciser l'adresse | V1 | todo |
-| GEO-04 | Placement manuel de l'annonce sur la carte par l'utilisateur | MVP | todo |
+| GEO-01 | Read the coordinates present in the portal's page | MVP | todo |
+| GEO-02 | Geocode the text with BAN | MVP | todo |
+| GEO-03 | Cross-match ADEME energy ratings (surface + label + town) to refine the address | V1 | todo |
+| GEO-04 | Manual placement of the listing on the map by the user | MVP | todo |
 
-## 5. Critères / enrichissement
+## 6. Criteria / enrichment
 
-| ID | Feature | Source | Phase | État |
+| ID | Feature | Source | Phase | Status |
 |---|---|---|---|---|
-| DATA-01 | Temps de trajet vers mes lieux | Navitia / OTP / Valhalla | MVP | todo |
-| DATA-02 | DPE / GES réel et historique du bâtiment | ADEME | MVP | todo |
-| DATA-03 | Prix au m² vs ventes réelles du quartier | DVF | MVP | todo |
-| DATA-04 | Risques (inondation, argiles, radon, sols pollués) | Géorisques | MVP | todo |
-| DATA-05 | Bruit (routes, rail, aérien) | Cartes de bruit, Bruitparif | MVP | todo |
-| DATA-06 | Ensoleillement réel (étage, orientation, ombres) | SunCalc + BD TOPO | V1 | todo |
-| DATA-07 | Vis-à-vis estimé | BD TOPO | V1 | todo |
-| DATA-08 | Année de construction, hauteur du bâtiment | BDNB | V1 | todo |
-| DATA-09 | Copropriété (lots, procédures, travaux) | RNIC | V1 | todo |
-| DATA-10 | Fibre / débit | ARCEP | V1 | todo |
-| DATA-11 | Écoles par niveau (maternelle, primaire, collège, lycée) : distance, secteur, IPS / résultats, public/privé | data.education.gouv.fr, carte scolaire | V1 | todo |
-| DATA-12 | Qualité de l'air | Atmo / Airparif | V1 | todo |
-| DATA-13 | Santé (médecins, pharmacies) et espaces verts à proximité | OSM, annuaire santé | V1 | todo |
-| DATA-14 | Chantiers et permis de construire à venir | Sitadel, PLU | V2 | todo |
-| DATA-15 | Encadrement des loyers | Open data villes | V1 | todo |
-| DATA-16 | Délinquance commune, profil du quartier | SSMSI, INSEE | V2 | todo |
-| DATA-17 | Antennes relais | ANFR | V2 | todo |
-| DATA-18 | Ambiance du quartier calme / animé (bruit + densité de bars, restaurants, vie nocturne) | Cartes de bruit, OSM | V1 | todo |
-| DATA-19 | Activités autour (sport, culture, loisirs, parcs) | OSM, data.gouv (équipements sportifs) | V1 | todo |
-| DATA-20 | Commerces autour, catégorisés (alimentaire, boulangerie, restaurants, services…) | OSM | V1 | todo |
-| DATA-21 | Supermarchés : taille (hyper / super / proximité) et gamme de prix (hard-discount → premium, via l'enseigne) | OSM (`shop=supermarket`, `brand`) | V1 | todo |
-| DATA-22 | Marchés : distance, jours et horaires | OSM (`amenity=marketplace`), open data villes | V1 | todo |
+| DATA-01 | Travel time to my places | Navitia / OTP / Valhalla | MVP | todo |
+| DATA-02 | Actual energy rating (DPE / GES) and building history | ADEME | MVP | todo |
+| DATA-03 | Price per m² vs actual sales in the area | DVF | MVP | todo |
+| DATA-04 | Risks (flooding, clay, radon, polluted soils) | Géorisques | MVP | todo |
+| DATA-05 | Noise (roads, rail, air traffic) | Noise maps, Bruitparif | MVP | todo |
+| DATA-06 | Actual sunlight (floor, orientation, shadows) | SunCalc + BD TOPO | V1 | todo |
+| DATA-07 | Estimated overlooking | BD TOPO | V1 | todo |
+| DATA-08 | Construction year, building height | BDNB | V1 | todo |
+| DATA-09 | Condominium (units, proceedings, works) | RNIC | V1 | todo |
+| DATA-10 | Fiber / bandwidth | ARCEP | V1 | todo |
+| DATA-11 | Schools by level (nursery, primary, middle, high school): distance, catchment, IPS / results, public/private | data.education.gouv.fr, school catchment maps | V1 | todo |
+| DATA-12 | Air quality | Atmo / Airparif | V1 | todo |
+| DATA-13 | Healthcare (doctors, pharmacies) and green spaces nearby | OSM, healthcare directory | V1 | todo |
+| DATA-14 | Upcoming construction sites and building permits | Sitadel, PLU | V2 | todo |
+| DATA-15 | Rent caps | City open data | V1 | todo |
+| DATA-16 | Town-level crime, neighborhood profile | SSMSI, INSEE | V2 | todo |
+| DATA-17 | Cell towers | ANFR | V2 | todo |
+| DATA-18 | Neighborhood vibe, quiet / lively (noise + density of bars, restaurants, nightlife) | Noise maps, OSM | V1 | todo |
+| DATA-19 | Activities nearby (sport, culture, leisure, parks) | OSM, data.gouv (sports facilities) | V1 | todo |
+| DATA-20 | Shops nearby, by category (groceries, bakery, restaurants, services…) | OSM | V1 | todo |
+| DATA-21 | Supermarkets: size (hypermarket / supermarket / convenience) and price range (hard-discount → premium, by brand) | OSM (`shop=supermarket`, `brand`) | V1 | todo |
+| DATA-22 | Markets: distance, days and hours | OSM (`amenity=marketplace`), city open data | V1 | todo |
 
-## 6. Plus tard
+## 7. Later
 
-| ID | Feature | Phase | État |
+| ID | Feature | Phase | Status |
 |---|---|---|---|
-| LATER-01 | Détection d'annonces suspectes (prix aberrant, photos réutilisées) | V2 | todo |
-| LATER-02 | Recherche partagée (couple / colocation) | V2 | todo |
-| LATER-03 | Suivi des annonces (à voir → visite → dossier) et checklist de visite | V2 | todo |
+| LATER-01 | Suspicious listing detection (outlier price, reused photos) | V2 | todo |
+| LATER-02 | Shared search (couple / flatmates) | V2 | todo |
+| LATER-03 | Listing tracking (to see → visit → application) and visit checklist | V2 | todo |
