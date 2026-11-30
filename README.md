@@ -1,6 +1,6 @@
 # Apapartri
 
-![version](https://img.shields.io/badge/version-0.0.1-blue)
+![version](https://img.shields.io/badge/version-0.0.2-blue)
 
 Extension navigateur pour trouver un appartement selon des critères **que les portails immobiliers n'affichent pas** : bruit, ensoleillement, vrais temps de trajet, DPE réel, prix des ventes voisines, écoles, commerces, ambiance du quartier…
 
@@ -27,7 +27,7 @@ Les données viennent principalement de sources publiques (BAN, ADEME, DVF, Géo
 
 ## Versionnage
 
-Le projet suit [SemVer](https://semver.org/lang/fr/) (`MAJEUR.MINEUR.CORRECTIF`). Version actuelle : **0.0.1** (fichier [`VERSION`](VERSION)).
+Le projet suit [SemVer](https://semver.org/lang/fr/) (`MAJEUR.MINEUR.CORRECTIF`). Version actuelle : **0.0.2** (fichier [`VERSION`](VERSION)).
 
 Pour publier une version :
 1. Mettre à jour `VERSION` (et plus tard `manifest.json` / `package.json`, qui devront rester alignés)
