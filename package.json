@@ -17,7 +17,8 @@
     "lint:ext": "web-ext lint --source-dir .output/firefox-mv3",
     "test": "vitest run",
     "test:e2e": "npm run build && vitest run --config vitest.e2e.config.ts",
-    "postinstall": "wxt prepare"
+    "postinstall": "wxt prepare && git config core.hooksPath .githooks || true",
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "@types/selenium-webdriver": "^4.35.7",

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Every push to main must be a release: the pushed commit must carry the tag v<VERSION>.
+# Create one with `npm run release` (see scripts/release.mjs). Bypass: git push --no-verify.
+zero=0000000000000000000000000000000000000000
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/main" ] || continue
+  [ "$local_sha" = "$zero" ] && continue # branch deletion
+  version=$(git show "$local_sha:VERSION" 2>/dev/null | tr -d '[:space:]')
+  if [ -z "$version" ] || ! git tag --points-at "$local_sha" | grep -qx "v$version"; then
+    echo "pre-push: main must be pushed as a release (commit ${local_sha%"${local_sha#???????}"} has no tag v${version:-?})." >&2
+    echo "pre-push: run 'npm run release' (patch) or 'npm run release -- minor'." >&2
+    status=1
+  fi
+done
+exit $status

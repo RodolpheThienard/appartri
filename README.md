@@ -38,8 +38,39 @@ npm run dev          # starts Firefox with the extension, hot reload
 | `npm test` | Unit tests (Vitest) |
 | `npm run lint:ext` | Mozilla linter `web-ext lint` (after `build`) |
 | `npm run test:e2e` | E2E tests in headless Firefox (`HEADLESS=0` to watch the browser, `FIREFOX_BIN=…` to pick the binary) |
+| `npm run release` | Version, tag and push (see [Versioning](#versioning)) |
 
-Manual install in Firefox: `about:debugging#/runtime/this-firefox` → "Load Temporary Add-on…" → pick `.output/firefox-mv3/manifest.json`.
+## Testing the extension in Firefox
+
+Firefox only installs extensions signed by Mozilla **permanently**; unsigned builds (ours, for now) can be loaded **temporarily** on any Firefox, or permanently on Firefox ESR / Developer Edition / Nightly.
+
+### Temporary (any Firefox, removed when Firefox closes)
+
+1. **Development mode** — `npm run dev`. Opens a separate Firefox profile with the extension and reloads it on every code change. Your usual Firefox profile (sign-ins, saved pages) is not used.
+2. **In your own Firefox** — build with `npm run build`, then:
+   1. open `about:debugging#/runtime/this-firefox`;
+   2. click **Load Temporary Add-on…** and pick `.output/firefox-mv3/manifest.json` (or the `.zip`);
+   3. after a new build, click **Reload** on the add-on card.
+
+   The add-on is removed when Firefox closes; load it again next time.
+
+### Permanent
+
+**Option A — unsigned build on Firefox ESR, Developer Edition or Nightly** (not on regular Firefox / Beta):
+1. Build the archive: `npm run zip` → `.output/apapartri-<version>-firefox.zip`, or download it from a CI run: `gh run download <run-id> -n apapartri-firefox`.
+2. In `about:config`, set `xpinstall.signatures.required` to `false`. ⚠️ This disables the signature check for **all** add-ons in that Firefox.
+3. In `about:addons`, click the ⚙️ gear → **Install Add-on From File…** → pick the `.zip`.
+4. To update, install the new `.zip` the same way: same add-on ID, so your settings (places, areas…) are kept. Uninstalling the add-on deletes them.
+
+**Option B — signed by Mozilla, works on every Firefox** (not automated yet):
+1. Create an account on [addons.mozilla.org](https://addons.mozilla.org) and generate API keys ("Manage API Keys" in the developer hub).
+2. Sign the build as **unlisted** (not published on the store, file for your own use):
+   ```bash
+   npm run build
+   npx web-ext sign --channel=unlisted --source-dir .output/firefox-mv3 --api-key="$WEB_EXT_API_KEY" --api-secret="$WEB_EXT_API_SECRET"
+   ```
+   The signed `.xpi` lands in `web-ext-artifacts/`. Each signing needs a new version number, which the release flow guarantees.
+3. Open the `.xpi` in Firefox (or `about:addons` → ⚙️ → **Install Add-on From File…**). No `about:config` change needed.
 
 Layout:
 
@@ -77,10 +108,17 @@ The build fails if a language misses a key, and unit tests check every file.
 
 The project follows [SemVer](https://semver.org/) (`MAJOR.MINOR.PATCH`). Current version: **0.3.0** ([`VERSION`](VERSION) file).
 
-To release a version:
-1. Update `VERSION` **and** `version` in `package.json` (`manifest.json` is generated from it; a unit test checks they match)
-2. Move the `[Unreleased]` entries of the [CHANGELOG](CHANGELOG.md) under the new version
-3. Commit, then tag: `git tag vX.Y.Z && git push --tags`
+**Every push to `main` is a release.** Commit your work with a line under `## [Unreleased]` in the [CHANGELOG](CHANGELOG.md), then:
+
+```bash
+npm run release              # patch: 0.3.0 → 0.3.1 (fixes, docs, small changes)
+npm run release -- minor     # 0.3.0 → 0.4.0 (new features)
+npm run release -- major     # breaking changes (after 1.0)
+```
+
+The script ([scripts/release.mjs](scripts/release.mjs)) checks that the tree is clean, you are on `main` and `[Unreleased]` is not empty; bumps `VERSION`, `package.json` (from which `manifest.json` is generated) and this README; moves `[Unreleased]` under the new version; runs the typecheck and unit tests; commits `Release vX.Y.Z`, tags `vX.Y.Z` and pushes both. `--no-push` stops before pushing.
+
+A `pre-push` hook ([.githooks/pre-push](.githooks/pre-push), enabled by `npm install`) refuses to push a `main` commit that does not carry its `v<VERSION>` tag. Bypass only if you really need to: `git push --no-verify`.
 
 While the project is at `0.x`, the API and the settings format may change without notice.
 

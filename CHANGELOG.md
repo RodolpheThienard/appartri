@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- `npm run release` (patch / minor / major): bumps every version file, moves the changelog entries, runs the checks, commits, tags and pushes
+- `pre-push` hook refusing to push a `main` commit without its version tag (every push is a release)
+- README: how to test the extension in Firefox, temporarily (dev mode, `about:debugging`) and permanently (ESR / Developer Edition / Nightly unsigned, or Mozilla-signed)
+
 ## [0.3.0] - 2026-11-30
 
 First scored listings: SeLoger listing pages get a red / yellow / green badge from the places and areas set on the map.
