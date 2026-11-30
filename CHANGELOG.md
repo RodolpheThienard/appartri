@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-30
+
 ### Added
 - `npm run release` (patch / minor / major): bumps every version file, moves the changelog entries, runs the checks, commits, tags and pushes
 - `pre-push` hook refusing to push a `main` commit without its version tag (every push is a release)
@@ -73,7 +75,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.0.2...v0.1.0
