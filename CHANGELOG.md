@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
 ### Added
 - **Badges on SeLoger search results**: every result card gets a compact red / yellow / green badge with its score, details on hover (SCORE-02, UI-02)
 - Search results carry no coordinates: a result uses the exact position remembered from its listing page if you opened it, otherwise its district center (IGN geocoding in the background, cached 90 days), shown as approximate so never green (GEO-05)
@@ -107,7 +109,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/apapartri/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/RodolpheThienard/apapartri/compare/v0.3.2...v0.4.0
