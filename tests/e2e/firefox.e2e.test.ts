@@ -738,6 +738,12 @@ describe('Extension on Firefox', () => {
     const WORK = { id: 'work', name: 'Work', lngLat: [2.3522, 48.8466], maxDistanceKm: 3, dealBreaker: false, weight: 2 };
     let listTab = '';
 
+    /** Clicks an element of the settings sidebar, scrolled to the middle (the section menu sticks to the top). */
+    const clickInSidebar = async (element: Awaited<ReturnType<WebDriver['findElement']>>) => {
+      await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', element);
+      await element.click();
+    };
+
     const setStorage = (values: Record<string, unknown>) =>
       driver.executeAsyncScript(
         `const [values, done] = arguments;
@@ -770,11 +776,12 @@ describe('Extension on Firefox', () => {
     it('turns a listing criterion on from the settings', async () => {
       const criterion = (css: string) => driver.findElement(By.css(`[data-criterion="maxPrice"] ${css}`));
       expect(await driver.findElements(By.css('#criteria-list [data-criterion]'))).toHaveLength(5);
-      await criterion('input[type="checkbox"]').click();
+      await clickInSidebar(await criterion('input[type="checkbox"]'));
       const value = await criterion('[data-role="value"]');
+      await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', value);
       await value.sendKeys(Key.chord(Key.CONTROL, 'a'));
       await value.sendKeys('1400', Key.TAB);
-      await criterion('.actions input[type="checkbox"]').click();
+      await clickInSidebar(await criterion('.actions input[type="checkbox"]'));
       await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.maxPrice?.dealBreaker === true, 10_000);
       expect((await readStoredProfile(driver)).criteria).toEqual({ maxPrice: { value: 1400, dealBreaker: true, weight: 2 } });
     });
@@ -795,6 +802,7 @@ describe('Extension on Firefox', () => {
       await patchStoredProfile(driver, { places: [WORK], criteria: {} });
       await reloadOptions(driver);
       const measure = await driver.findElement(By.css('#places-list .card select.measure'));
+      await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', measure);
       await measure.findElement(By.css('option[value="walk"]')).click();
       await driver.wait(async () => (await readStoredProfile(driver))?.places?.[0]?.travel?.mode === 'walk', 10_000);
       expect((await readStoredProfile(driver)).places[0].travel).toEqual({ mode: 'walk', minutes: 15 });

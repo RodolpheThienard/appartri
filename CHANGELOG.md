@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Fixed
+- Firefox ESR end-to-end tests: settings fields are scrolled clear of the sticky section menu before being clicked
+
 ## [0.12.0] - 2026-12-01
 
 ### Added
