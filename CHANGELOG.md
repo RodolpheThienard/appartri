@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-01
+
 ### Added
 - Website: a **Roadmap** page (milestones, what is done, in progress and next) with buttons to suggest a feature and see the ideas already proposed; linked from every page and from "Coming next".
 - Website: the latest released version on the home and roadmap pages, refreshed from the repository's `VERSION` file; the release script also updates it in the pages and in ROADMAP.md.
@@ -235,7 +237,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.17.1...HEAD
+[0.17.1]: https://github.com/RodolpheThienard/appartri/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/RodolpheThienard/appartri/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/RodolpheThienard/appartri/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/RodolpheThienard/appartri/compare/v0.15.1...v0.16.0
