@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-01
+
 ### Added
 - **Advanced settings page** ("Advanced settings" in the top bar of the settings), with a warning and a "Reset to defaults" button that keeps places, areas and criteria:
   - points of each importance level (low / medium / high, 1 / 2 / 3 by default) and how the 100 points of the score are currently shared between your places and criteria;
@@ -274,7 +276,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/RodolpheThienard/appartri/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/RodolpheThienard/appartri/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/RodolpheThienard/appartri/compare/v0.17.3...v0.18.0
 [0.17.3]: https://github.com/RodolpheThienard/appartri/compare/v0.17.2...v0.17.3
