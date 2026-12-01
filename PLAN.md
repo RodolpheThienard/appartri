@@ -8,6 +8,8 @@
 
 Starting assumptions (to validate): **French** market, rental **and** purchase.
 
+**Coverage**: Île-de-France first (richest open data), then all of France (V1), Europe (V2) and the rest of the world (V3). See §6 and the *Geographic coverage* section of [FEATURE.md](FEATURE.md).
+
 **Browsers**: **Firefox** from the MVP; **Chrome** then **Safari** (if possible) in V2. Every supported browser is covered by automated tests. See §1b.
 
 **Languages**: the app is in English by default, and the user can pick another language in the settings (French available). See §1c.
@@ -160,6 +162,8 @@ Hard part: **geolocating the listing** (portals blur the address). Options: coor
 
 ## 6. Phases
 
+The ordered roadmap (milestones and chart) is in [ROADMAP.md](ROADMAP.md); how each open feature will be built is in [FEATURE.md](FEATURE.md).
+
 **MVP**
 - MV3 Firefox extension (WXT build), options page with a map: places + max travel time, drawn areas
 - English UI with a language selector (French available)
@@ -172,18 +176,23 @@ Hard part: **geolocating the listing** (portals blur the address). Options: coor
 - Sunlight, condominium, fiber, schools by level
 - Neighborhood vibe, shops by category (supermarkets, markets), activities
 - LLM extraction from listing text, multiple profiles
+- **All of France** (mainland and overseas): public transport, shops and every criterion beyond Île-de-France; data split into regional packs downloaded on demand
 
 **V2**
 - Chrome / Chromium, then Safari (if possible), with their E2E tests
 - Shared cache backend
 - Cross-portal duplicates, price history, scam detection
 - Shared search (couple / flatmates), visit tracking
+- **Europe**: portals per country, OSM base map, European GTFS feeds, national open data where available, currencies and address formats
+
+**V3**
+- **World**: country-agnostic criteria (OSM shops and activities, travel times) everywhere, then local data sources and portals by demand
 
 ---
 
 ## 7. Open questions
 1. Rental, purchase, or both?
-2. Starting area (Paris region, where data is richest?)
+2. Starting area: Paris region first (richest data), then France, Europe, world (decided, see §6)
 3. Business model: free, freemium, subscription during the search?
 4. Legal validation of the extension reading the portals' pages
 5. All local, or a backend from the MVP (API keys, quotas, heavy computations)?

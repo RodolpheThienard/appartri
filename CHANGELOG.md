@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Documentation
+- **Roadmap**: new [ROADMAP.md](ROADMAP.md) with the ordered milestones (everyday life → MVP data → 1.0 on addons.mozilla.org → all of France → richer V1 → V2 Chrome, Safari, Europe → V3 world) and charts; a compact chart in the README
+- **Geographic coverage** plan (Île-de-France → France → Europe → world) and a **How** note for every open feature in FEATURE.md: approach, data source, dependencies, size and when it is done
+
 ## [0.15.0] - 2026-12-01
 
 ### Added
