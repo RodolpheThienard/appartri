@@ -61,6 +61,7 @@
     'footer.data': 'Données : Géoplateforme de l’IGN, Île-de-France Mobilités, © les contributeurs d’OpenStreetMap.',
     'footer.privacy': 'Confidentialité',
     'footer.home': 'Accueil',
+    'footer.license': 'Licence',
     'fbp.title': 'Votre avis — Appartri',
     'fbp.h1': 'Votre avis',
     'fbp.intro': 'Les retours sont recueillis sous forme d’issues GitHub, où vous pouvez suivre la réponse. Il faut un compte GitHub gratuit ; rien n’est envoyé avant que vous validiez sur GitHub.',
