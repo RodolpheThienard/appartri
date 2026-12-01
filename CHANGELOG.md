@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-01
+
 ### Added
 - **Save** button on every badge (SeLoger, Leboncoin, Bien’ici): saves the listing as it is, with its price, surface and rooms, to the saved listings page, without placing it on the map; its position keeps coming from the portal (or its estimate) until you give its address or move it. Once saved, the button says “Saved ✓” and opens the page.
 - **Saved listings page** (link in the “Saved listings” section of the settings, formerly “Placed listings”): every listing you saved or placed on the map, in two columns, with its link to the portal, a **name** and an **address** you can change (pick a search result: the listing moves there), the price, surface and rooms it had when placed, and its **score out of 100** with every line of the badge (time to work and your other places, areas, criteria, shops and market around, density), computed with your current settings. Listings placed before this version have no price / surface saved: place them again from their badge to add them.
@@ -314,7 +316,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/RodolpheThienard/appartri/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/RodolpheThienard/appartri/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/RodolpheThienard/appartri/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/RodolpheThienard/appartri/compare/v0.21.0...v0.22.0
