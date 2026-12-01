@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
 ### Added
 - **Population density** (DATA-23), Île-de-France: shown as information at the end of the badge, e.g. "Population density 24,300 inhab./km² (dense)", whenever the listing's position is known; no effect on the score. From the INSEE Filosofi 2021 200 m grid, on a ~200 m gradient map shipped with the extension (71 KB, `npm run density:map`).
 - Settings map: "Show population density on the map", from residential to very dense, with its legend.
@@ -264,7 +266,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/RodolpheThienard/appartri/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/RodolpheThienard/appartri/compare/v0.17.3...v0.18.0
 [0.17.3]: https://github.com/RodolpheThienard/appartri/compare/v0.17.2...v0.17.3
 [0.17.2]: https://github.com/RodolpheThienard/appartri/compare/v0.17.1...v0.17.2
