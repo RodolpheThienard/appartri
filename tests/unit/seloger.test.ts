@@ -239,10 +239,10 @@ describe('DOM change filter (keeps the content script idle)', () => {
     });
     expect(affectsListings(script)).toBe(true);
     const removed = await recordsFor((root) => {
-      const badge = document.createElement('apapartri-card-badge');
+      const badge = document.createElement('appartri-card-badge');
       root.append(badge);
       badge.remove();
     });
-    expect(affectsListings(removed, ['apapartri-card-badge'])).toBe(true);
+    expect(affectsListings(removed, ['appartri-card-badge'])).toBe(true);
   });
 });

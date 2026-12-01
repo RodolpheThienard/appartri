@@ -1,4 +1,4 @@
-# Apapartri — Product plan
+# Appartri — Product plan
 
 > Goal: find an apartment by filtering on criteria that are **invisible or unavailable** on real-estate portals (SeLoger, Leboncoin, PAP, Bien'ici…), by enriching each listing with public data.
 

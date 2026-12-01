@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Renamed to Appartri** (was Apapartri), with the GitHub repository (`RodolpheThienard/appartri`): extension name, settings page, badges, archives (`appartri-<version>-firefox.zip`) and backup files (`appartri-settings-<date>.json`)
+- The Firefox add-on ID is unchanged (`apapartri@rodolphethienard.github.io`), so installing the new version over the old one keeps your settings; backups exported under the old name still import
+
 ## [0.11.0] - 2026-12-01
 
 ### Added

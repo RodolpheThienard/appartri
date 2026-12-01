@@ -93,7 +93,7 @@ describe("Bien'ici pages (anonymized fixtures)", () => {
       affectsBieniciListings(await records((r) => (r.innerHTML = '<div><div class="adOverview" data-realestateadid="x"></div></div>'))),
     ).toBe(true);
     expect(affectsBieniciListings(await records((r) => (r.innerHTML = '<div class="detailedSheetContainer"></div>')))).toBe(true);
-    expect(affectsBieniciListings(await records((r) => r.append(document.createElement('apapartri-card-badge'))), ['apapartri-card-badge'])).toBe(
+    expect(affectsBieniciListings(await records((r) => r.append(document.createElement('appartri-card-badge'))), ['appartri-card-badge'])).toBe(
       true,
     );
   });

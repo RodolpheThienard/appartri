@@ -7,12 +7,12 @@ import { t, type Locale, type MessageKey } from '@/lib/i18n';
 import { parseSettingsFile, serializeSettings, settingsFileName, type ParseError } from '@/lib/settings-file';
 import { loadProfile, saveProfile } from '@/lib/storage';
 
-const IMPORTED_FLAG = 'apapartri-settings-imported';
+const IMPORTED_FLAG = 'appartri-settings-imported';
 
 const ERRORS: Record<ParseError, MessageKey> = {
   'too-large': 'options.backup.errorTooLarge',
   'invalid-json': 'options.backup.errorInvalid',
-  'not-apapartri': 'options.backup.errorInvalid',
+  'not-appartri': 'options.backup.errorInvalid',
 };
 
 export function initBackup(getLocale: () => Locale): void {

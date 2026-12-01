@@ -57,7 +57,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.firefox == 'latest'
         with:
-          name: apapartri-firefox
+          name: appartri-firefox
           path: .output/*-firefox.zip
           # .output/ is a hidden directory, skipped by default.
           include-hidden-files: true

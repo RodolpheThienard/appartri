@@ -5,7 +5,9 @@
  */
 import { sanitizeProfile, type Profile } from './profile';
 
-export const SETTINGS_FILE_APP = 'apapartri';
+export const SETTINGS_FILE_APP = 'appartri';
+/** Files exported before the project was renamed (Apapartri → Appartri) are still accepted. */
+const LEGACY_FILE_APPS: readonly unknown[] = ['apapartri'];
 export const SETTINGS_FILE_TYPE = 'settings';
 /** Guards against picking a huge unrelated file by mistake. */
 export const MAX_SETTINGS_FILE_BYTES = 5 * 1024 * 1024;
@@ -19,7 +21,7 @@ export interface SettingsFile {
   profile: Profile;
 }
 
-export type ParseError = 'too-large' | 'invalid-json' | 'not-apapartri';
+export type ParseError = 'too-large' | 'invalid-json' | 'not-appartri';
 export type ParseResult = { ok: true; profile: Profile; version: string } | { ok: false; error: ParseError };
 
 export function serializeSettings(profile: Profile, version: string, now = new Date()): string {
@@ -34,7 +36,7 @@ export function serializeSettings(profile: Profile, version: string, now = new D
 }
 
 export function settingsFileName(now = new Date()): string {
-  return `apapartri-settings-${now.toISOString().slice(0, 10)}.json`;
+  return `appartri-settings-${now.toISOString().slice(0, 10)}.json`;
 }
 
 export function parseSettingsFile(text: string): ParseResult {
@@ -46,8 +48,8 @@ export function parseSettingsFile(text: string): ParseResult {
     return { ok: false, error: 'invalid-json' };
   }
   const file = typeof json === 'object' && json !== null ? (json as Partial<Record<keyof SettingsFile, unknown>>) : {};
-  if (file.app !== SETTINGS_FILE_APP || file.type !== SETTINGS_FILE_TYPE || typeof file.profile !== 'object') {
-    return { ok: false, error: 'not-apapartri' };
+  if ((file.app !== SETTINGS_FILE_APP && !LEGACY_FILE_APPS.includes(file.app)) || file.type !== SETTINGS_FILE_TYPE || typeof file.profile !== 'object') {
+    return { ok: false, error: 'not-appartri' };
   }
   return {
     ok: true,

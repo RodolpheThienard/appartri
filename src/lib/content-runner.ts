@@ -136,7 +136,7 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     lastHref = location.href;
     updateDetail();
     updateCards();
-    if (debug) document.documentElement.dataset.apapartriUpdates = String(++updates);
+    if (debug) document.documentElement.dataset.appartriUpdates = String(++updates);
   };
 
   // Run when the browser is idle, at most once per burst of changes.

@@ -8,8 +8,8 @@
 import { formatNumber, t, type Locale } from './i18n';
 import type { Reason, ScoreResult } from './scoring';
 
-export const BADGE_TAG = 'apapartri-badge';
-export const CARD_BADGE_TAG = 'apapartri-card-badge';
+export const BADGE_TAG = 'appartri-badge';
+export const CARD_BADGE_TAG = 'appartri-card-badge';
 
 export function describeReason(reason: Reason, locale: Locale): string {
   switch (reason.type) {
@@ -129,7 +129,7 @@ function fillBadge(
   score.textContent = result.score === null ? '–' : t(locale, 'badge.score', { score: result.score });
   const brand = doc.createElement('span');
   brand.className = 'brand';
-  brand.textContent = 'Apapartri';
+  brand.textContent = 'Appartri';
   head.append(dot, score, brand);
 
   const details = doc.createElement('ul');

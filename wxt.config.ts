@@ -1,6 +1,9 @@
 import { defineConfig } from 'wxt';
 
-/** Firefox add-on ID (must stay stable: the E2E tests rely on it too). */
+/**
+ * Firefox add-on ID. Must never change: Firefox ties the installed add-on and its stored
+ * settings to it (it keeps the project's former name, Apapartri). The E2E tests rely on it too.
+ */
 export const GECKO_ID = 'apapartri@rodolphethienard.github.io';
 
 export default defineConfig({
@@ -25,7 +28,7 @@ export default defineConfig({
   // material explicitly: raw portal pages saved for tests, design references.
   zip: { excludeSources: ['tests/fixtures/*/raw/**', 'design-idea/**', '.dev-profile/**'] },
   manifest: ({ browser }) => ({
-    name: 'Apapartri',
+    name: 'Appartri',
     // Store/add-ons manager description: follows the browser language (src/public/_locales).
     description: '__MSG_extDescription__',
     default_locale: 'en',

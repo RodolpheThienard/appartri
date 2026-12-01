@@ -1,4 +1,4 @@
-# Apapartri
+# Appartri
 
 ![version](https://img.shields.io/badge/version-0.11.0-blue)
 
@@ -33,7 +33,7 @@ npm run dev          # starts Firefox with the extension, hot reload
 | Command | Purpose |
 |---|---|
 | `npm run build` | Firefox build in `.output/firefox-mv3` |
-| `npm run zip` | Installable archive `.output/apapartri-<version>-firefox.zip` |
+| `npm run zip` | Installable archive `.output/appartri-<version>-firefox.zip` |
 | `npm run compile` | TypeScript check |
 | `npm test` | Unit tests (Vitest) |
 | `npm run lint:ext` | Mozilla linter `web-ext lint` (after `build`) |
@@ -57,7 +57,7 @@ Firefox only installs extensions signed by Mozilla **permanently**; unsigned bui
 ### Permanent
 
 **Option A — unsigned build on Firefox ESR, Developer Edition or Nightly** (not on regular Firefox / Beta):
-1. Build the archive: `npm run zip` → `.output/apapartri-<version>-firefox.zip`, or download it from a CI run: `gh run download <run-id> -n apapartri-firefox`.
+1. Build the archive: `npm run zip` → `.output/appartri-<version>-firefox.zip`, or download it from a CI run: `gh run download <run-id> -n appartri-firefox`.
 2. In `about:config`, set `xpinstall.signatures.required` to `false`. ⚠️ This disables the signature check for **all** add-ons in that Firefox.
 3. In `about:addons`, click the ⚙️ gear → **Install Add-on From File…** → pick the `.zip`.
 4. To update, install the new `.zip` the same way: same add-on ID, so your settings (places, areas…) are kept. Uninstalling the add-on deletes them.
@@ -99,15 +99,15 @@ Adding a portal: write `src/lib/sites/<site>.ts` exporting a `SiteAdapter` (`par
 
 Places, areas, badge thresholds, language, map position and which settings sections are open are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change.
 
-- **Updating**: install the new `.zip` **over** the installed extension (`about:addons` → ⚙️ → **Install Add-on From File…**, or **Reload** in `about:debugging`): same add-on ID, your settings are kept (covered by an E2E test). Older settings formats are converted automatically.
+- **Updating**: install the new `.zip` **over** the installed extension (`about:addons` → ⚙️ → **Install Add-on From File…**, or **Reload** in `about:debugging`): same add-on ID, your settings are kept (covered by an E2E test). The ID, `apapartri@rodolphethienard.github.io`, keeps the project's former name on purpose: changing it would make Firefox treat the extension as a new add-on, without your settings. Older settings formats are converted automatically.
 - **Uninstalling the extension deletes them** (export them first, see Backup below).
 - **Temporary install** (`about:debugging`): Firefox removes the add-on and its storage when it closes, unless `extensions.webextensions.keepStorageOnUninstall` is `true` in `about:config`.
 - **`npm run dev`**: uses a persistent Firefox profile in `.dev-profile/` (git-ignored) with that preference set, so settings survive between dev sessions.
-- **Backup**: in the settings, **Export settings** writes `apapartri-settings-<date>.json`; **Import settings** restores it (after confirmation). Use it before reinstalling or to move to another computer. Imported files are validated: invalid entries are dropped, older formats are converted.
+- **Backup**: in the settings, **Export settings** writes `appartri-settings-<date>.json`; **Import settings** restores it (after confirmation). Use it before reinstalling or to move to another computer. Imported files are validated: invalid entries are dropped, older formats are converted.
 
 ## Performance
 
-The extension aims to stay invisible on CPU and memory: the settings page (with the map) only runs when open; on SeLoger, the content script parses the page's embedded data once, ignores page changes that do not touch result cards (carousels, ads), works when the browser is idle, and keeps its caches bounded (1,000 listing positions, 2,000 districts). Set `debug: true` in the extension storage to expose an update counter (`data-apapartri-updates` on `<html>`), used by the performance test.
+The extension aims to stay invisible on CPU and memory: the settings page (with the map) only runs when open; on SeLoger, the content script parses the page's embedded data once, ignores page changes that do not touch result cards (carousels, ads), works when the browser is idle, and keeps its caches bounded (1,000 listing positions, 2,000 districts). Set `debug: true` in the extension storage to expose an update counter (`data-appartri-updates` on `<html>`), used by the performance test.
 
 ## Design
 

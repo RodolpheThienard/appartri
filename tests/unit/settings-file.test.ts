@@ -16,24 +16,29 @@ const profile: Profile = {
 describe('settings file', () => {
   it('round-trips the whole profile', () => {
     const text = serializeSettings(profile, '0.6.0', new Date('2026-12-01T10:00:00Z'));
-    expect(JSON.parse(text)).toMatchObject({ app: 'apapartri', type: 'settings', version: '0.6.0', exportedAt: '2026-12-01T10:00:00.000Z' });
+    expect(JSON.parse(text)).toMatchObject({ app: 'appartri', type: 'settings', version: '0.6.0', exportedAt: '2026-12-01T10:00:00.000Z' });
     expect(parseSettingsFile(text)).toEqual({ ok: true, profile, version: '0.6.0' });
   });
 
   it('names the file after the export date', () => {
-    expect(settingsFileName(new Date('2026-12-01T10:00:00Z'))).toBe('apapartri-settings-2026-12-01.json');
+    expect(settingsFileName(new Date('2026-12-01T10:00:00Z'))).toBe('appartri-settings-2026-12-01.json');
   });
 
-  it('rejects files that are not Apapartri settings', () => {
+  it('still imports files exported under the former name (Apapartri)', () => {
+    const legacy = JSON.stringify({ ...JSON.parse(serializeSettings(profile, '0.11.0')), app: 'apapartri' });
+    expect(parseSettingsFile(legacy)).toEqual({ ok: true, profile, version: '0.11.0' });
+  });
+
+  it('rejects files that are not Appartri settings', () => {
     expect(parseSettingsFile('not json')).toEqual({ ok: false, error: 'invalid-json' });
-    expect(parseSettingsFile('{"places": []}')).toEqual({ ok: false, error: 'not-apapartri' });
-    expect(parseSettingsFile('{"app":"other","type":"settings","profile":{}}')).toEqual({ ok: false, error: 'not-apapartri' });
+    expect(parseSettingsFile('{"places": []}')).toEqual({ ok: false, error: 'not-appartri' });
+    expect(parseSettingsFile('{"app":"other","type":"settings","profile":{}}')).toEqual({ ok: false, error: 'not-appartri' });
     expect(parseSettingsFile(' '.repeat(MAX_SETTINGS_FILE_BYTES + 1))).toEqual({ ok: false, error: 'too-large' });
   });
 
   it('repairs what it can and drops invalid entries', () => {
     const text = JSON.stringify({
-      app: 'apapartri',
+      app: 'appartri',
       type: 'settings',
       version: '0.3.0',
       profile: {

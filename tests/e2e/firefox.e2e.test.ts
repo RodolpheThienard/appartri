@@ -32,7 +32,7 @@ const OUTPUT_DIR = resolve(import.meta.dirname, '../../.output');
 const EXTENSION_UUID = randomUUID();
 const OPTIONS_URL = `moz-extension://${EXTENSION_UUID}/options.html`;
 // Firefox saves downloads (settings export) here without asking.
-const DOWNLOAD_DIR = mkdtempSync(resolve(tmpdir(), 'apapartri-e2e-'));
+const DOWNLOAD_DIR = mkdtempSync(resolve(tmpdir(), 'appartri-e2e-'));
 
 /** The unpacked Firefox build (`npm run build`), checked to be the current version. */
 function findFirefoxBuild(): string {
@@ -200,7 +200,7 @@ describe('Extension on Firefox', () => {
     // The tab may still be loading: wait for the map first.
     const state = await waitForMap(driver);
     expect(state, `map failed: ${await bodyData(driver, 'map-error')}`).toBe('ready');
-    expect(await driver.getTitle()).toContain('Apapartri');
+    expect(await driver.getTitle()).toContain('Appartri');
     await driver.findElement(By.css('#map canvas.maplibregl-canvas'));
     const attribution = await driver.findElement(By.css('.maplibregl-ctrl-attrib'));
     expect(await attribution.getAttribute('textContent')).toContain('IGN');
@@ -339,7 +339,7 @@ describe('Extension on Firefox', () => {
            const key = href.includes('iledefrance-mobilites') ? 'idfm'
              : href.includes('index=poi') ? 'poi'
              : href.includes('geocodage') ? 'address' : null;
-           window.__apapartriFetches = (window.__apapartriFetches || 0) + 1;
+           window.__appartriFetches = (window.__appartriFetches || 0) + 1;
            return new Response(JSON.stringify(key ? responses[key] : {}), { status: key ? 200 : 500 });
          };`,
         {
@@ -354,7 +354,7 @@ describe('Extension on Firefox', () => {
       const before = (await readStoredProfile(driver))?.places?.length ?? 0;
       await driver.findElement(By.css('#places-search-input')).sendKeys('20 rue monge');
       const first = await driver.wait(until.elementLocated(By.css('#places-search .search-result')), 10_000);
-      expect(await driver.executeScript('return window.__apapartriFetches')).toBeGreaterThan(0);
+      expect(await driver.executeScript('return window.__appartriFetches')).toBeGreaterThan(0);
       expect(await first.getText()).toContain('20 Rue Monge');
       await first.click();
       await driver.wait(async () => (await readStoredProfile(driver))?.places?.length === before + 1, 10_000);
@@ -404,7 +404,7 @@ describe('Extension on Firefox', () => {
     it('exports the settings to a JSON file', async () => {
       const stored = await readStoredProfile(driver);
       await driver.findElement(By.css('#export-settings')).click();
-      const exported = () => readdirSync(DOWNLOAD_DIR).filter((f) => /^apapartri-settings-.*\.json$/.test(f));
+      const exported = () => readdirSync(DOWNLOAD_DIR).filter((f) => /^appartri-settings-.*\.json$/.test(f));
       await driver.wait(async () => exported().length === 1, 10_000);
       const result = parseSettingsFile(readFileSync(resolve(DOWNLOAD_DIR, exported()[0]!), 'utf8'));
       if (!result.ok) throw new Error(`invalid export: ${result.error}`);
@@ -413,7 +413,7 @@ describe('Extension on Firefox', () => {
       expect(await status().getText()).toContain(exported()[0]!);
     });
 
-    it('rejects a file that is not Apapartri settings', async () => {
+    it('rejects a file that is not Appartri settings', async () => {
       const path = resolve(DOWNLOAD_DIR, 'not-settings.json');
       writeFileSync(path, '{"hello": "world"}');
       await driver.findElement(By.css('#import-file')).sendKeys(path);
@@ -426,7 +426,7 @@ describe('Extension on Firefox', () => {
       writeFileSync(
         path,
         JSON.stringify({
-          app: 'apapartri',
+          app: 'appartri',
           type: 'settings',
           version: '0.5.0',
           profile: {
@@ -455,10 +455,10 @@ describe('Extension on Firefox', () => {
 
   describe('on SeLoger listing pages', () => {
     let listingHandle = '';
-    const badge = () => driver.findElement(By.css('apapartri-badge'));
+    const badge = () => driver.findElement(By.css('appartri-badge'));
     const waitForBadge = (color: string) =>
       driver.wait(async () => {
-        const found = await driver.findElements(By.css('apapartri-badge'));
+        const found = await driver.findElements(By.css('appartri-badge'));
         return found.length === 1 && (await found[0]!.getAttribute('data-color')) === color;
       }, 10_000);
 
@@ -509,12 +509,12 @@ describe('Extension on Firefox', () => {
     it('shows no badge on pages without listing data', async () => {
       await driver.get(`${fixturesBase}/missing.html`);
       await driver.sleep(1000);
-      expect(await driver.findElements(By.css('apapartri-badge'))).toHaveLength(0);
+      expect(await driver.findElements(By.css('appartri-badge'))).toHaveLength(0);
     });
   });
 
   describe('on SeLoger search results', () => {
-    const cardBadge = (id: string) => driver.findElement(By.css(`apapartri-card-badge[data-listing-id="${id}"]`));
+    const cardBadge = (id: string) => driver.findElement(By.css(`appartri-card-badge[data-listing-id="${id}"]`));
 
     beforeAll(async () => {
       await driver.switchTo().window(optionsHandle);
@@ -537,7 +537,7 @@ describe('Extension on Firefox', () => {
       expect(result).toBe('ok');
       await driver.switchTo().newWindow('tab');
       await driver.get(`${fixturesBase}/list-search.html`);
-      await driver.wait(async () => (await driver.findElements(By.css('apapartri-card-badge'))).length === 5, 10_000);
+      await driver.wait(async () => (await driver.findElements(By.css('appartri-card-badge'))).length === 5, 10_000);
       // Badges show up at once ("locating"), then get their verdict once the district is placed.
       await driver.wait(async () => {
         for (const id of ['TESTPOINT0001', 'TESTLIST0002', 'TESTLIST0003', 'TESTLIST0004']) {
@@ -549,7 +549,7 @@ describe('Extension on Firefox', () => {
 
     it('puts a badge on every result card', async () => {
       const ids = await Promise.all(
-        (await driver.findElements(By.css('apapartri-card-badge'))).map((b) => b.getAttribute('data-listing-id')),
+        (await driver.findElements(By.css('appartri-card-badge'))).map((b) => b.getAttribute('data-listing-id')),
       );
       expect(ids.sort()).toEqual(['TESTLIST0002', 'TESTLIST0003', 'TESTLIST0004', 'TESTLIST0005', 'TESTPOINT0001']);
     });
@@ -566,7 +566,7 @@ describe('Extension on Firefox', () => {
         expect(Number(await cardBadge(id).getAttribute('data-score'))).toBeGreaterThan(0);
       }
       const text = await driver.executeScript(
-        'return document.querySelector(\'apapartri-card-badge[data-listing-id="TESTLIST0004"]\').shadowRoot.textContent',
+        'return document.querySelector(\'appartri-card-badge[data-listing-id="TESTLIST0004"]\').shadowRoot.textContent',
       );
       expect(text).toContain(en['badge.locationDistrict']);
     });
@@ -582,18 +582,18 @@ describe('Extension on Firefox', () => {
       expect(await cardBadge('TESTLIST0005').getAttribute('data-color')).toBe('none');
       expect(await cardBadge('TESTLIST0005').getAttribute('data-score')).toBe('');
       const text = await driver.executeScript(
-        'return document.querySelector(\'apapartri-card-badge[data-listing-id="TESTLIST0005"]\').shadowRoot.textContent',
+        'return document.querySelector(\'appartri-card-badge[data-listing-id="TESTLIST0005"]\').shadowRoot.textContent',
       );
       expect(text).toContain(en['badge.locationPending']);
     });
 
     it('does not re-render badges in a loop', async () => {
       const keys = async () =>
-        Promise.all((await driver.findElements(By.css('apapartri-card-badge'))).map((b) => b.getAttribute('data-key')));
+        Promise.all((await driver.findElements(By.css('appartri-card-badge'))).map((b) => b.getAttribute('data-key')));
       const before = await keys();
       await driver.sleep(1500);
       expect(await keys()).toEqual(before);
-      expect(await driver.findElements(By.css('apapartri-card-badge'))).toHaveLength(5);
+      expect(await driver.findElements(By.css('appartri-card-badge'))).toHaveLength(5);
     });
 
     it('updates the card badges when the criteria change', async () => {
@@ -608,7 +608,7 @@ describe('Extension on Firefox', () => {
   });
 
   describe('on Leboncoin', () => {
-    const cardBadge = (id: string) => driver.findElement(By.css(`apapartri-card-badge[data-listing-id="${id}"]`));
+    const cardBadge = (id: string) => driver.findElement(By.css(`appartri-card-badge[data-listing-id="${id}"]`));
 
     beforeAll(async () => {
       const options = (await driver.getAllWindowHandles()).find((h) => h === optionsHandle)!;
@@ -639,7 +639,7 @@ describe('Extension on Firefox', () => {
     it('puts a badge on every real-estate result, placed at its district', async () => {
       await driver.get(`${leboncoinBase}/list-search.html`);
       await driver.wait(async () => {
-        const badges = await driver.findElements(By.css('apapartri-card-badge'));
+        const badges = await driver.findElements(By.css('appartri-card-badge'));
         if (badges.length !== 3) return false;
         for (const badge of badges) if ((await badge.getAttribute('data-color')) === 'none') return false;
         return true;
@@ -650,29 +650,29 @@ describe('Extension on Firefox', () => {
       // Versailles, ~17 km away: red.
       expect(await cardBadge('lbc:1000000002').getAttribute('data-color')).toBe('red');
       const text = await driver.executeScript(
-        'return document.querySelector(\'apapartri-card-badge[data-listing-id="lbc:1000000001"]\').shadowRoot.textContent',
+        'return document.querySelector(\'appartri-card-badge[data-listing-id="lbc:1000000001"]\').shadowRoot.textContent',
       );
       expect(text).toContain('Jardin des Plantes, Paris, 75005');
     });
 
     it('leaves non-real-estate ads alone', async () => {
-      expect(await driver.findElements(By.css('apapartri-card-badge[data-listing-id="lbc:1000000004"]'))).toHaveLength(0);
+      expect(await driver.findElements(By.css('appartri-card-badge[data-listing-id="lbc:1000000004"]'))).toHaveLength(0);
     });
 
     it('scores a listing page from its district', async () => {
       await driver.get(`${leboncoinBase}/detail-district.html`);
       await driver.wait(async () => {
-        const badges = await driver.findElements(By.css('apapartri-badge'));
+        const badges = await driver.findElements(By.css('appartri-badge'));
         return badges.length === 1 && (await badges[0]!.getAttribute('data-color')) === 'yellow';
       }, 10_000);
-      expect(await driver.findElement(By.css('apapartri-badge')).getAttribute('data-score')).toBe('100');
-      const text = await driver.executeScript('return document.querySelector("apapartri-badge").shadowRoot.textContent');
+      expect(await driver.findElement(By.css('appartri-badge')).getAttribute('data-score')).toBe('100');
+      const text = await driver.executeScript('return document.querySelector("appartri-badge").shadowRoot.textContent');
       expect(text).toContain(en['badge.locationDistrict']);
     });
   });
 
   describe("on Bien'ici", () => {
-    const cardBadge = (id: string) => driver.findElement(By.css(`apapartri-card-badge[data-listing-id="${id}"]`));
+    const cardBadge = (id: string) => driver.findElement(By.css(`appartri-card-badge[data-listing-id="${id}"]`));
 
     beforeAll(async () => {
       await driver.switchTo().window(optionsHandle);
@@ -702,7 +702,7 @@ describe('Extension on Firefox', () => {
     it('puts a badge on every result, placed at its district', async () => {
       await driver.get(`${bieniciBase}/list-search.html`);
       await driver.wait(async () => {
-        const badges = await driver.findElements(By.css('apapartri-card-badge'));
+        const badges = await driver.findElements(By.css('appartri-card-badge'));
         if (badges.length !== 3) return false;
         for (const badge of badges) if ((await badge.getAttribute('data-color')) === 'none') return false;
         return true;
@@ -713,7 +713,7 @@ describe('Extension on Firefox', () => {
       // Versailles, ~17 km away: red.
       expect(await cardBadge('bienici:test-agency-0002').getAttribute('data-color')).toBe('red');
       const text = await driver.executeScript(
-        'return document.querySelector(\'apapartri-card-badge[data-listing-id="bienici:test-agency-0001"]\').shadowRoot.textContent',
+        'return document.querySelector(\'appartri-card-badge[data-listing-id="bienici:test-agency-0001"]\').shadowRoot.textContent',
       );
       expect(text).toContain('Jardin des Plantes, Paris 5e, 75005');
     });
@@ -721,11 +721,11 @@ describe('Extension on Firefox', () => {
     it('scores an open listing page from its district', async () => {
       await driver.get(`${bieniciBase}/detail-district.html`);
       await driver.wait(async () => {
-        const badges = await driver.findElements(By.css('apapartri-badge'));
+        const badges = await driver.findElements(By.css('appartri-badge'));
         return badges.length === 1 && (await badges[0]!.getAttribute('data-color')) === 'yellow';
       }, 10_000);
-      expect(await driver.findElement(By.css('apapartri-badge')).getAttribute('data-score')).toBe('100');
-      const text = await driver.executeScript('return document.querySelector("apapartri-badge").shadowRoot.textContent');
+      expect(await driver.findElement(By.css('appartri-badge')).getAttribute('data-score')).toBe('100');
+      const text = await driver.executeScript('return document.querySelector("appartri-badge").shadowRoot.textContent');
       expect(text).toContain(en['badge.locationDistrict']);
     });
   });
@@ -749,10 +749,10 @@ describe('Extension on Firefox', () => {
       expect(result).toBe('ok');
       await driver.switchTo().newWindow('tab');
       await driver.get(`${fixturesBase}/list-search.html`);
-      await driver.wait(async () => (await driver.findElements(By.css('apapartri-card-badge'))).length === 5, 10_000);
+      await driver.wait(async () => (await driver.findElements(By.css('appartri-card-badge'))).length === 5, 10_000);
     });
 
-    const updates = async () => Number(await driver.findElement(By.css('html')).getAttribute('data-apapartri-updates'));
+    const updates = async () => Number(await driver.findElement(By.css('html')).getAttribute('data-appartri-updates'));
 
     it('does no work when the page changes elsewhere (carousels, ads…)', async () => {
       await driver.sleep(1500); // let the first geocoding round settle
@@ -775,9 +775,9 @@ describe('Extension on Firefox', () => {
       await driver.executeScript(`
         const card = document.querySelector('[data-testid="classified-card-mfe-TESTLIST0002"]').cloneNode(true);
         card.dataset.testid = 'classified-card-mfe-TESTLIST0099';
-        card.querySelector('apapartri-card-badge')?.remove();
+        card.querySelector('appartri-card-badge')?.remove();
         document.querySelector('main').append(card);`);
-      await driver.wait(async () => (await driver.findElements(By.css('apapartri-card-badge[data-listing-id="TESTLIST0099"]'))).length === 1, 10_000);
+      await driver.wait(async () => (await driver.findElements(By.css('appartri-card-badge[data-listing-id="TESTLIST0099"]'))).length === 1, 10_000);
       expect(await updates()).toBeGreaterThan(before);
     });
   });
@@ -798,7 +798,7 @@ describe('Extension on Firefox', () => {
       await driver.get(`${fixturesBase}/detail-point.html`);
       // The place saved before the update still drives the badge (listing ~0.7 km away: green).
       await driver.wait(async () => {
-        const badges = await driver.findElements(By.css('apapartri-badge'));
+        const badges = await driver.findElements(By.css('appartri-badge'));
         return badges.length === 1 && (await badges[0]!.getAttribute('data-color')) === 'green';
       }, 10_000);
     });

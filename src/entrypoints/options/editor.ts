@@ -26,8 +26,8 @@ import { SearchBox } from './search-box';
 
 type Mode = { kind: 'idle' } | { kind: 'add-place' } | { kind: 'draw'; zoneKind: Zone['kind']; points: LngLat[] };
 
-const ZONES_SOURCE = 'apapartri-zones';
-const DRAFT_SOURCE = 'apapartri-draft';
+const ZONES_SOURCE = 'appartri-zones';
+const DRAFT_SOURCE = 'appartri-draft';
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
