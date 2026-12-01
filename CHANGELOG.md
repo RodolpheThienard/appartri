@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-01
+
 ### Added
 - **Road and rail noise** (DATA-05, Grand Paris): a new **Neighborhood** section in the settings with a noise criterion ("loudest band accepted", 55–60 dB to ≥ 75 dB Lden) and a **noise gradient map** on the settings map, on demand. The badge gives the band at the listing's façades, e.g. "Traffic noise 65–70 dB (max 70 dB)". Data: strategic noise maps 2022 of roads, SNCF and RATP lines (DRIEAT Île-de-France, Licence Ouverte), turned into a 25 m grayscale image shipped with the extension (~240 KB, nothing sent anywhere). Outside the Métropole du Grand Paris the criterion is skipped
 - `npm run noise:map -- <unzipped maps> <communes.geojson>` rebuilds the noise map
@@ -226,7 +228,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.16.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/RodolpheThienard/appartri/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/RodolpheThienard/appartri/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/RodolpheThienard/appartri/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/RodolpheThienard/appartri/compare/v0.15.0...v0.15.1
