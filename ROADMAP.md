@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes next for Appartri, in order. Each milestone builds on the previous one and ships as a few minor releases (every push is a release). Current version: **0.15**.
+What comes next for Appartri, in order. Each milestone builds on the previous one and ships as a few minor releases (every push is a release). Current version: **0.17.0**.
 
 How each feature will be built (approach, data source, dependencies, size, done when) is in the **How** notes of [FEATURE.md](FEATURE.md); the product vision is in [PLAN.md](PLAN.md).
 
@@ -8,8 +8,8 @@ How each feature will be built (approach, data source, dependencies, size, done 
 flowchart TB
   subgraph toV1["Towards 1.0"]
     direction LR
-    done["<b>Done · v0.1 – 0.15</b><br/>Map settings<br/>SeLoger · Leboncoin · Bien'ici<br/>Badges and score<br/>Walk / car / transit times<br/>Supermarkets (Île-de-France)"]
-    m1["<b>1 · Everyday life</b><br/>v0.16 – 0.18<br/>Shops by category · Markets<br/>Activities · Parks · Vibe"]
+    done["<b>Done · v0.1 – 0.17</b><br/>Map settings<br/>SeLoger · Leboncoin · Bien'ici<br/>Badges and score<br/>Walk / car / transit times<br/>Supermarkets (Île-de-France)<br/>Noise (Grand Paris)"]
+    m1["<b>1 · Everyday life</b><br/>v0.18 – 0.20<br/>Shops by category · Markets<br/>Activities · Parks · Vibe"]
     m2["<b>2 · MVP data</b><br/>v0.19 – 0.23<br/>API cache layer<br/>DVF prices · Energy rating<br/>Risks · Noise"]
     m3["<b>3 · Version 1.0</b><br/>On addons.mozilla.org<br/>Privacy · Portal smoke test"]
     done --> m1 --> m2 --> m3
@@ -54,7 +54,7 @@ flowchart LR
 
 ## Milestones
 
-### 1. Everyday life around the flat (v0.16 – v0.18)
+### 1. Everyday life around the flat (v0.18 – v0.20)
 Goal: from "a supermarket nearby" to "what daily life looks like here". Builds on the store list and the "Shops nearby" section shipped in 0.14–0.15.
 1. **POI pack** (DATA-20): generalize `idf.json` (supermarkets) into one Île-de-France points-of-interest file with categories, and one criterion type "a <category> within N min on foot".
 2. **Greengrocers, bakeries, butchers, cheese shops** (DATA-20) and **markets with their days** (DATA-22).
@@ -69,7 +69,7 @@ Goal: the four MVP criteria the portals hide. All need the listing position, all
 2. **Price per m² vs nearby sales** (DATA-03, DVF).
 3. **Actual energy rating** (DATA-02, ADEME DPE) — also refines positions (GEO-03).
 4. **Risks** (DATA-04, Géorisques).
-5. **Noise** (DATA-05).
+5. **Noise** (DATA-05) — ✅ road and rail noise in the Grand Paris (v0.17); rest of Île-de-France, air traffic, night level next.
 6. **Address geocoding from the listing text** (GEO-02).
 
 Done when: a listing badge explains price, energy, risks and noise with their sources, and nothing is fetched twice for the same position.

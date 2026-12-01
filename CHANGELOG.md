@@ -6,6 +6,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- Website: a **Roadmap** page (milestones, what is done, in progress and next) with buttons to suggest a feature and see the ideas already proposed; linked from every page and from "Coming next".
+- Website: the latest released version on the home and roadmap pages, refreshed from the repository's `VERSION` file; the release script also updates it in the pages and in ROADMAP.md.
+
+### Changed
+- ROADMAP.md: noise (Grand Paris) marked done, current version 0.17.0.
+
 ## [0.17.0] - 2026-12-01
 
 ### Added

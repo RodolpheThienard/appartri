@@ -11,6 +11,7 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/i18n.js" defer></script>
+  <script src="assets/version.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -21,6 +22,7 @@
       </a>
       <nav>
         <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="roadmap/" data-i18n="nav.roadmap">Roadmap</a>
         <a href="#install" data-i18n="nav.install">Install</a>
         <a href="feedback/" data-i18n="nav.feedback">Feedback</a>
         <button class="lang" type="button" data-lang-toggle>FR</button>
@@ -39,6 +41,7 @@
             <a class="button" href="#install" data-i18n="home.cta">Install for Firefox</a>
             <a class="button plain" href="#how" data-i18n="home.how">How it works</a>
           </div>
+          <p class="version-line"><span data-i18n="home.version">Latest version:</span> <b>v<span data-version>0.17.0</span></b> · <a href="https://github.com/RodolpheThienard/appartri/blob/main/CHANGELOG.md" data-i18n="home.changes">What's new</a></p>
         </div>
         <div class="mock" aria-hidden="true">
           <div class="listing">
@@ -94,11 +97,15 @@
       <div class="wrap">
         <h2 data-i18n="next.title">Coming next</h2>
         <ul class="roadmap">
-          <li><span class="when" style="--c: var(--yellow)" data-i18n="next.now">Now</span><span data-i18n="next.now.text">Everyday life: greengrocers, bakeries, markets and their days, parks, sport, culture.</span></li>
-          <li><span class="when later" data-i18n="next.soon">Then</span><span data-i18n="next.soon.text">Price per m² against actual nearby sales, real energy rating, flood and other risks, noise.</span></li>
+          <li><span class="when" style="--c: var(--yellow)" data-i18n="next.now">Now</span><span data-i18n="next.now.text">Everyday life: neighborhood vibe, greengrocers, bakeries, markets and their days, parks, sport, culture.</span></li>
+          <li><span class="when later" data-i18n="next.soon">Then</span><span data-i18n="next.soon.text">Price per m² against actual nearby sales, real energy rating, flood and other risks.</span></li>
           <li><span class="when later">1.0</span><span data-i18n="next.v1.text">Published on addons.mozilla.org.</span></li>
           <li><span class="when later" data-i18n="next.later">Later</span><span data-i18n="next.later.text">All of France, schools, fiber; then Chrome, Safari and Europe.</span></li>
         </ul>
+        <div class="buttons" style="margin-top: 28px">
+          <a class="button violet" href="roadmap/" data-i18n="next.full">See the full roadmap</a>
+          <a class="button plain" href="feedback/?type=idea" data-i18n="fb.idea">Suggest a feature</a>
+        </div>
       </div>
     </section>
 

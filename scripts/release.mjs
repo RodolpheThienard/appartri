@@ -9,7 +9,8 @@
  *   npm run release -- minor --no-push
  *
  * Steps: checks (clean tree, on main, CHANGELOG [Unreleased] not empty), bumps VERSION,
- * package.json/package-lock.json and the README, moves [Unreleased] under the new version,
+ * package.json/package-lock.json, the README, ROADMAP.md and the version shown on the website,
+ * moves [Unreleased] under the new version,
  * runs typecheck + unit tests, commits "Release vX.Y.Z", creates the annotated tag and pushes
  * main with the tag.
  */
@@ -69,6 +70,11 @@ write(
     .replace(/Current version: \*\*[\d.]+\*\*/, `Current version: **${next}**`),
 );
 
+// Version shown on the website (refreshed from GitHub by the pages, this is their fallback).
+const SITE_PAGES = ['website/index.html', 'website/roadmap/index.html'];
+for (const page of SITE_PAGES) write(page, read(page).replace(/(data-version>)[\d.]+</g, `$1${next}<`));
+write('ROADMAP.md', read('ROADMAP.md').replace(/Current version: \*\*[\d.]+\*\*/, `Current version: **${next}**`));
+
 write(
   'CHANGELOG.md',
   changelog
@@ -89,7 +95,7 @@ try {
   fail('checks failed, version bump reverted.');
 }
 
-run('git', ['add', 'VERSION', 'package.json', 'package-lock.json', 'README.md', 'CHANGELOG.md']);
+run('git', ['add', 'VERSION', 'package.json', 'package-lock.json', 'README.md', 'CHANGELOG.md', 'ROADMAP.md', ...SITE_PAGES]);
 run('git', ['commit', '-m', `Release v${next}`]);
 run('git', ['tag', '-a', `v${next}`, '-m', `v${next}`]);
 console.log(`release: committed and tagged v${next}.`);
