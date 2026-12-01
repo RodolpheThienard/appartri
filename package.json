@@ -1,6 +1,6 @@
 {
   "name": "appartri",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "description": "Browser extension that scores real-estate listings against criteria the portals do not show.",
   "private": true,
   "type": "module",
