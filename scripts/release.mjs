@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const REPO_URL = 'https://github.com/RodolpheThienard/apapartri';
+const REPO_URL = 'https://github.com/RodolpheThienard/appartri';
 
 const args = process.argv.slice(2);
 const push = !args.includes('--no-push');
