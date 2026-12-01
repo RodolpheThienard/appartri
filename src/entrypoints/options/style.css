@@ -264,6 +264,17 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
 .card input[type='text'], .card select { width: 100%; }
 .card .address { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
 .card .actions { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+.card .status { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+.card .status.error { color: var(--ink); font-weight: 600; }
+.card.criterion { grid-template-columns: 1fr 1fr; }
+.card.criterion.off { background: var(--surface); box-shadow: none; }
+.card.criterion.off > :not(.full) { display: none; }
+.card.criterion .full.check { font-size: 13px; }
+.card.placement .label { grid-column: 1 / -1; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.card.placement a { color: var(--ink); font-weight: 700; }
+.card.placement.target { background: color-mix(in srgb, var(--yellow) 40%, var(--surface)); }
+.cache-row { margin-top: 10px; align-items: center; justify-content: space-between; }
+.cache-row .hint-text { flex: 1 1 180px; }
 .tag {
   padding: 1px 8px;
   font-size: 12px;
@@ -366,6 +377,16 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
   box-shadow: 3px 3px 0 #141414;
   cursor: grab;
 }
+.listing-marker {
+  width: 18px;
+  height: 18px;
+  background: var(--violet);
+  border: 2.5px solid #141414;
+  border-radius: 5px;
+  box-shadow: 2px 2px 0 #141414;
+  cursor: grab;
+}
+.listing-marker.target { background: var(--yellow); width: 22px; height: 22px; }
 /* MapLibre controls in the same style. */
 .maplibregl-ctrl-group {
   border: 2.5px solid #141414 !important;

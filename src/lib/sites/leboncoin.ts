@@ -96,6 +96,12 @@ export function parseLeboncoinDetail(doc: Document): Listing | null {
   const surface = parseRoomsAndSurface(text(doc.querySelector('[data-qa-id="criteria_item_square"]'))).surface;
   if (surface !== undefined) listing.surface = surface;
   else Object.assign(listing, { ...parseRoomsAndSurface(listing.title), ...(listing.rooms ? { rooms: listing.rooms } : {}) });
+
+  // Energy class: the scale shows every letter, the listing's one is drawn taller.
+  const energy = [...doc.querySelectorAll('[data-qa-id="criteria_item_energy_rate"] div')].find(
+    (letter) => /^[A-G]$/.test(text(letter)) && /\bh-sz-24\b/.test(letter.className),
+  );
+  if (energy) listing.energyClass = text(energy);
   return listing;
 }
 

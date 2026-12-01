@@ -6,12 +6,13 @@ Browser extension to find an apartment using criteria **that real-estate portals
 
 ## How it works
 
-1. **Settings on a map**: you add your key locations (work, school…) by address or on the map, set areas as a radius around an address or a metro / bus / tram stop, or draw them, and pick your criteria, either deal-breakers or weighted.
+1. **Settings on a map**: you add your key locations (work, school…) by address or on the map, with a max distance or a max walking / driving time (the reachable area is drawn on the map), set areas as a radius around an address or a metro / bus / tram stop, or draw them, and pick your criteria on the listing itself (budget, price per m², surface, rooms, energy class), either deal-breakers or weighted.
 2. **Listing scores**: on SeLoger, Leboncoin and Bien'ici (more portals later), each listing gets a colored dot and a score out of 100.
    - 🟢 matches your expectations
    - 🟡 partial match, or uncertain data
    - 🔴 at least one deal-breaker not met
 3. **Explainable breakdown** on hover: which criteria raise or lower the score.
+4. **Place it yourself**: when a portal hides the address and you know where the flat is, **Place on map** on its badge, then click on the map: that position is used from then on.
 
 Data comes mostly from public sources (BAN, ADEME, DVF, Géorisques, IGN, INSEE, OpenStreetMap…) and settings stay stored locally in the browser.
 
@@ -19,7 +20,7 @@ The app is in **English** by default; the language can be changed in the setting
 
 ## Project status
 
-🚧 **SeLoger, Leboncoin and Bien'ici scored** — on Firefox, set your places and areas on the map; search results and listing pages on these portals then show red / yellow / green badges with a score. Listings without coordinates (SeLoger results until opened, all of Leboncoin and Bien'ici) are placed at their district. Real travel times and public data come next.
+🚧 **SeLoger, Leboncoin and Bien'ici scored** — on Firefox, set your places and areas on the map; search results and listing pages on these portals then show red / yellow / green badges with a score. Listings without coordinates (SeLoger results until opened, all of Leboncoin and Bien'ici) are placed at their district, or where you placed them yourself. Places can use walking or driving times; public transport times and public data come next.
 
 ## Development
 
@@ -97,17 +98,17 @@ Adding a portal: write `src/lib/sites/<site>.ts` exporting a `SiteAdapter` (`par
 
 ## Your settings
 
-Places, areas, badge thresholds, language, map position and which settings sections are open are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change.
+Places (and their travel times), areas, listing criteria, badge thresholds, language, map position and which settings sections are open are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change; listings you placed by hand are under `listingPlacements`. The reachable areas of your places (`isochrones`) and the caches (listing positions, districts) are rebuilt when needed; **Clear cache** in the Backup section empties the caches without touching your settings.
 
 - **Updating**: install the new `.zip` **over** the installed extension (`about:addons` → ⚙️ → **Install Add-on From File…**, or **Reload** in `about:debugging`): same add-on ID, your settings are kept (covered by an E2E test). The ID, `apapartri@rodolphethienard.github.io`, keeps the project's former name on purpose: changing it would make Firefox treat the extension as a new add-on, without your settings. Older settings formats are converted automatically.
 - **Uninstalling the extension deletes them** (export them first, see Backup below).
 - **Temporary install** (`about:debugging`): Firefox removes the add-on and its storage when it closes, unless `extensions.webextensions.keepStorageOnUninstall` is `true` in `about:config`.
 - **`npm run dev`**: uses a persistent Firefox profile in `.dev-profile/` (git-ignored) with that preference set, so settings survive between dev sessions.
-- **Backup**: in the settings, **Export settings** writes `appartri-settings-<date>.json`; **Import settings** restores it (after confirmation). Use it before reinstalling or to move to another computer. Imported files are validated: invalid entries are dropped, older formats are converted.
+- **Backup**: in the settings, **Export settings** writes `appartri-settings-<date>.json` (settings and placed listings); **Import settings** restores it (after confirmation). Use it before reinstalling or to move to another computer. Imported files are validated: invalid entries are dropped, older formats are converted.
 
 ## Performance
 
-The extension aims to stay invisible on CPU and memory: the settings page (with the map) only runs when open; on SeLoger, the content script parses the page's embedded data once, ignores page changes that do not touch result cards (carousels, ads), works when the browser is idle, and keeps its caches bounded (1,000 listing positions, 2,000 districts). Set `debug: true` in the extension storage to expose an update counter (`data-appartri-updates` on `<html>`), used by the performance test.
+The extension aims to stay invisible on CPU and memory: the settings page (with the map) only runs when open; on SeLoger, the content script parses the page's embedded data once, ignores page changes that do not touch result cards (carousels, ads), works when the browser is idle, and keeps its caches bounded (1,000 listing positions, 2,000 districts, 500 placed listings). With listing criteria only (no place, no area), nothing is geocoded at all. Set `debug: true` in the extension storage to expose an update counter (`data-appartri-updates` on `<html>`), used by the performance test.
 
 ## Design
 

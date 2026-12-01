@@ -20,7 +20,67 @@ export interface Place {
   weight: 1 | 2 | 3;
   /** Address picked from the search, if the place was not dropped on the map. */
   address?: string;
+  /**
+   * Max travel time instead of a straight-line distance: the listing must be inside the
+   * isochrone (area reachable in that time). Without it, `maxDistanceKm` applies.
+   */
+  travel?: Travel;
 }
+
+/** Travel modes the isochrone service offers (no public transport there). */
+export type TravelMode = 'walk' | 'car';
+export const TRAVEL_MODES: readonly TravelMode[] = ['walk', 'car'];
+
+export interface Travel {
+  mode: TravelMode;
+  minutes: number;
+}
+
+export const DEFAULT_TRAVEL_MINUTES = 15;
+export const MAX_TRAVEL_MINUTES = 90;
+
+/** Energy performance classes (DPE), best first. */
+export const ENERGY_CLASSES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+export type EnergyClass = (typeof ENERGY_CLASSES)[number];
+
+/** One listing criterion: a limit, a weight in the score, and whether failing it is a deal-breaker. */
+export interface Criterion<T = number> {
+  value: T;
+  dealBreaker: boolean;
+  /** Importance in the score: 1 (low) to 3 (high). */
+  weight: 1 | 2 | 3;
+}
+
+/** Criteria on the listing itself; an absent criterion is not used. */
+export interface ListingCriteria {
+  /** Rent or sale price, in euros. */
+  maxPrice?: Criterion;
+  maxPricePerM2?: Criterion;
+  minSurface?: Criterion;
+  minRooms?: Criterion;
+  /** Worst energy class accepted. */
+  energyClass?: Criterion<EnergyClass>;
+}
+
+export type CriterionKey = keyof ListingCriteria;
+export const CRITERION_KEYS: readonly CriterionKey[] = ['maxPrice', 'maxPricePerM2', 'minSurface', 'minRooms', 'energyClass'];
+
+/** Value offered when the user turns a criterion on. */
+export const CRITERION_DEFAULTS: { [K in CriterionKey]-?: NonNullable<ListingCriteria[K]>['value'] } = {
+  maxPrice: 1500,
+  maxPricePerM2: 35,
+  minSurface: 40,
+  minRooms: 2,
+  energyClass: 'D',
+};
+
+/** Allowed ranges of the numeric criteria. */
+export const CRITERION_LIMITS: Record<Exclude<CriterionKey, 'energyClass'>, [number, number]> = {
+  maxPrice: [1, 100_000_000],
+  maxPricePerM2: [1, 100_000],
+  minSurface: [1, 10_000],
+  minRooms: [1, 50],
+};
 
 /** Shape of an area: drawn on the map, or a radius around an address / a transit stop. */
 export type ZoneShape =
@@ -51,6 +111,7 @@ export interface Profile {
   places: Place[];
   zones: Zone[];
   thresholds: Thresholds;
+  criteria: ListingCriteria;
 }
 
 /** Paris by default. */
@@ -72,6 +133,7 @@ export function defaultProfile(): Profile {
     places: [],
     zones: [],
     thresholds: { ...DEFAULT_THRESHOLDS },
+    criteria: {},
   };
 }
 
@@ -113,7 +175,7 @@ export function sanitizeMapView(input: unknown): MapView {
 export function sanitizePlace(input: unknown, index = 0): Place | null {
   const p = asRecord(input);
   if (!p || typeof p.id !== 'string' || !isValidLngLat(p.lngLat)) return null;
-  const weight = p.weight === 1 || p.weight === 2 || p.weight === 3 ? p.weight : 2;
+  const weight = sanitizeWeight(p.weight);
   return {
     id: p.id,
     name: sanitizeName(p.name, `#${index + 1}`),
@@ -124,7 +186,36 @@ export function sanitizePlace(input: unknown, index = 0): Place | null {
     dealBreaker: p.dealBreaker === true,
     weight,
     ...(typeof p.address === 'string' && p.address.trim() ? { address: p.address.trim().slice(0, 200) } : {}),
+    ...(sanitizeTravel(p.travel) ?? {}),
   };
+}
+
+function sanitizeTravel(input: unknown): { travel: Travel } | null {
+  const t = asRecord(input);
+  if (!t || !TRAVEL_MODES.includes(t.mode as TravelMode) || !isFiniteNumber(t.minutes)) return null;
+  return { travel: { mode: t.mode as TravelMode, minutes: clamp(Math.round(t.minutes), 1, MAX_TRAVEL_MINUTES) } };
+}
+
+function sanitizeWeight(v: unknown): 1 | 2 | 3 {
+  return v === 1 || v === 2 || v === 3 ? v : 2;
+}
+
+export function sanitizeCriteria(input: unknown): ListingCriteria {
+  const c = asRecord(input);
+  const criteria: ListingCriteria = {};
+  if (!c) return criteria;
+  for (const key of CRITERION_KEYS) {
+    const item = asRecord(c[key]);
+    if (!item) continue;
+    const common = { dealBreaker: item.dealBreaker === true, weight: sanitizeWeight(item.weight) };
+    if (key === 'energyClass') {
+      if (ENERGY_CLASSES.includes(item.value as EnergyClass)) criteria.energyClass = { value: item.value as EnergyClass, ...common };
+    } else if (isFiniteNumber(item.value)) {
+      const [min, max] = CRITERION_LIMITS[key];
+      criteria[key] = { value: clamp(item.value, min, max), ...common };
+    }
+  }
+  return criteria;
 }
 
 function sanitizeShape(input: unknown): ZoneShape | null {
@@ -180,6 +271,8 @@ export function sanitizeProfile(input: unknown): Profile {
     places: sanitizeList(p.places, sanitizePlace),
     zones: sanitizeList(p.zones, sanitizeZone),
     thresholds: sanitizeThresholds(p.thresholds),
+    // Added in v0.12: older profiles have no criteria.
+    criteria: sanitizeCriteria(p.criteria),
   };
 }
 

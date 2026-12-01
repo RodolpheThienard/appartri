@@ -17,7 +17,7 @@ describe('settings file', () => {
   it('round-trips the whole profile', () => {
     const text = serializeSettings(profile, '0.6.0', new Date('2026-12-01T10:00:00Z'));
     expect(JSON.parse(text)).toMatchObject({ app: 'appartri', type: 'settings', version: '0.6.0', exportedAt: '2026-12-01T10:00:00.000Z' });
-    expect(parseSettingsFile(text)).toEqual({ ok: true, profile, version: '0.6.0' });
+    expect(parseSettingsFile(text)).toEqual({ ok: true, profile, version: '0.6.0', placements: {} });
   });
 
   it('names the file after the export date', () => {
@@ -26,7 +26,25 @@ describe('settings file', () => {
 
   it('still imports files exported under the former name (Apapartri)', () => {
     const legacy = JSON.stringify({ ...JSON.parse(serializeSettings(profile, '0.11.0')), app: 'apapartri' });
-    expect(parseSettingsFile(legacy)).toEqual({ ok: true, profile, version: '0.11.0' });
+    expect(parseSettingsFile(legacy)).toEqual({ ok: true, profile, version: '0.11.0', placements: {} });
+  });
+
+  it('carries the listings placed by hand, and leaves them alone for older files', () => {
+    const placements = { 'lbc:1': { lngLat: [2.35, 48.85] as [number, number], label: 'Studio · Paris 5e', url: 'https://www.leboncoin.fr/ad/locations/1', at: 1 } };
+    const text = serializeSettings(profile, '0.12.0', new Date('2026-12-01T10:00:00Z'), placements);
+    expect(parseSettingsFile(text)).toMatchObject({ ok: true, placements });
+    // Files from before v0.12 have no placements: the import must not touch the current ones.
+    const { placements: _p, ...older } = JSON.parse(text);
+    expect('placements' in parseSettingsFile(JSON.stringify(older))).toBe(false);
+  });
+
+  it('keeps the listing criteria and travel times', () => {
+    const withCriteria: Profile = {
+      ...profile,
+      places: [{ ...profile.places[0]!, travel: { mode: 'walk', minutes: 20 } }],
+      criteria: { maxPrice: { value: 1800, dealBreaker: true, weight: 3 }, energyClass: { value: 'D', dealBreaker: false, weight: 1 } },
+    };
+    expect(parseSettingsFile(serializeSettings(withCriteria, '0.12.0'))).toMatchObject({ ok: true, profile: withCriteria });
   });
 
   it('rejects files that are not Appartri settings', () => {

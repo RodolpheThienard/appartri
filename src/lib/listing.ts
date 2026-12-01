@@ -5,8 +5,9 @@ import type { LngLat } from './geo';
  * - `address`: the portal publishes the exact point;
  * - `area`: the portal only gives an area (address hidden): we use its center;
  * - `district`: only the district / town is known (search results): geocoded district center.
+ * - `manual`: placed on the map by the user (beats every other source).
  */
-export type LocationSource = 'address' | 'area' | 'district';
+export type LocationSource = 'address' | 'area' | 'district' | 'manual';
 
 /** A listing as read from a portal page by a site adapter. */
 export interface Listing {

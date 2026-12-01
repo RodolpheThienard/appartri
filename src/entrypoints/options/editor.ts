@@ -2,14 +2,20 @@
  * Settings editor: places, areas and badge thresholds, edited in the sidebar and on the map.
  * Every change is saved to the profile immediately (content scripts pick it up live).
  *
- * - Places: searched by address, or dropped on the map.
+ * - Places: searched by address, or dropped on the map; measured by straight-line distance or
+ *   by travel time (isochrone drawn on the map, see isochrones.ts).
  * - Areas: a radius around an address / a transit stop, or a polygon drawn on the map.
+ * - Placing a listing by hand (GEO-04): the next click on the map sets its position.
  */
 import { Marker, type GeoJSONSource, type Map, type MapMouseEvent } from 'maplibre-gl';
 import { distanceKm, type LngLat } from '@/lib/geo';
 import { formatDecimal, parseDecimal, t, type Locale, type MessageKey } from '@/lib/i18n';
+import type { PlacementTarget } from '@/lib/placements';
 import {
   DEFAULT_MAX_DISTANCE_KM,
+  DEFAULT_TRAVEL_MINUTES,
+  MAX_TRAVEL_MINUTES,
+  TRAVEL_MODES,
   DEFAULT_ZONE_RADIUS_KM,
   MAX_DISTANCE_LIMIT_KM,
   MAX_ZONE_RADIUS_KM,
@@ -18,42 +24,36 @@ import {
   zoneOutline,
   type Place,
   type Profile,
+  type TravelMode,
   type Zone,
 } from '@/lib/profile';
 import { searchAddresses, searchAddressesAndStops, type SearchResult } from '@/lib/search';
-import { savePlaces, saveThresholds, saveZones } from '@/lib/storage';
+import { savePlacement, savePlaces, saveThresholds, saveZones } from '@/lib/storage';
+import { $, clamp, el } from './dom';
+import { IsochroneManager } from './isochrones';
 import { SearchBox } from './search-box';
 
-type Mode = { kind: 'idle' } | { kind: 'add-place' } | { kind: 'draw'; zoneKind: Zone['kind']; points: LngLat[] };
+type Mode =
+  | { kind: 'idle' }
+  | { kind: 'add-place' }
+  | { kind: 'draw'; zoneKind: Zone['kind']; points: LngLat[] }
+  | { kind: 'place-listing'; target: PlacementTarget };
 
 const ZONES_SOURCE = 'appartri-zones';
 const DRAFT_SOURCE = 'appartri-draft';
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> & { dataset?: Record<string, string> } = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  const { dataset, ...rest } = props;
-  Object.assign(node, rest);
-  if (dataset) Object.assign(node.dataset, dataset);
-  node.append(...children);
-  return node;
-}
-
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 export class Editor {
   private mode: Mode = { kind: 'idle' };
   private markers = new globalThis.Map<string, Marker>();
   private searchBoxes: SearchBox[] = [];
+  private isochrones: IsochroneManager;
 
   constructor(
     private profile: Profile,
     private locale: Locale,
     private map: Map | null,
+    /** Called with a listing's ID once the user placed it on the map. */
+    private onListingPlaced: (id: string) => void = () => undefined,
   ) {
     $('add-place').addEventListener('click', () => this.setMode({ kind: 'add-place' }));
     $('draw-include').addEventListener('click', () => this.setMode({ kind: 'draw', zoneKind: 'include', points: [] }));
@@ -83,7 +83,15 @@ export class Editor {
 
     this.mountSearchBoxes();
     if (map) this.bindMap(map);
+    this.isochrones = new IsochroneManager(map, () => this.renderPlaceStatuses());
     this.render();
+    void this.isochrones.sync(profile.places);
+  }
+
+  /** Waits for a click on the map to place a listing (opened from a badge's "Place on map"). */
+  startListingPlacement(target: PlacementTarget): void {
+    this.setMode({ kind: 'place-listing', target });
+    if (target.near) this.map?.flyTo({ center: target.near, zoom: Math.max(this.map.getZoom(), 15) });
   }
 
   setLocale(locale: Locale): void {
@@ -199,7 +207,14 @@ export class Editor {
   }
 
   private onMapClick(lngLat: LngLat): void {
-    if (this.mode.kind === 'add-place') {
+    if (this.mode.kind === 'place-listing') {
+      const { id, label, url } = this.mode.target;
+      void savePlacement(id, { lngLat, label, ...(url ? { url } : {}), at: Date.now() }).then(() => {
+        document.body.dataset.listingPlaced = id;
+        this.onListingPlaced(id);
+      });
+      this.setMode({ kind: 'idle' });
+    } else if (this.mode.kind === 'add-place') {
       const n = this.profile.places.length + 1;
       const place: Place = {
         id: newId(),
@@ -239,8 +254,10 @@ export class Editor {
     const hint = $('mode-hint');
     hint.hidden = mode.kind === 'idle';
     $('mode-finish').hidden = mode.kind !== 'draw';
-    const hintKey: MessageKey = mode.kind === 'draw' ? 'options.zones.drawHint' : 'options.places.addHint';
-    $('mode-hint-text').textContent = t(this.locale, hintKey);
+    $('mode-hint-text').textContent =
+      mode.kind === 'place-listing'
+        ? t(this.locale, 'options.placements.placeHint', { label: mode.target.label })
+        : t(this.locale, mode.kind === 'draw' ? 'options.zones.drawHint' : 'options.places.addHint');
     $('add-place').setAttribute('aria-pressed', String(mode.kind === 'add-place'));
     $('draw-include').setAttribute('aria-pressed', String(mode.kind === 'draw' && mode.zoneKind === 'include'));
     $('draw-exclude').setAttribute('aria-pressed', String(mode.kind === 'draw' && mode.zoneKind === 'exclude'));
@@ -327,6 +344,7 @@ export class Editor {
     this.profile.places = places;
     void savePlaces(places);
     this.updateMarkers();
+    void this.isochrones.sync(places);
     if (rerender) this.renderPlaces();
   }
 
@@ -369,12 +387,42 @@ export class Editor {
         const name = el('input', { type: 'text', value: place.name, maxLength: 80 });
         name.addEventListener('change', () => this.updatePlace(place.id, { name: name.value.trim() || place.name }));
 
-        const max = el('input', { type: 'text', inputMode: 'decimal', value: formatDecimal(this.locale, place.maxDistanceKm) });
-        max.addEventListener('change', () => {
-          const value = clamp(parseDecimal(max.value) ?? place.maxDistanceKm, 0.1, MAX_DISTANCE_LIMIT_KM);
-          max.value = formatDecimal(this.locale, value);
-          this.updatePlace(place.id, { maxDistanceKm: value });
+        // Straight-line distance, or travel time (walking / driving) with its isochrone.
+        const measure = el('select', { className: 'measure' });
+        const measureKeys: Record<TravelMode | 'straight', MessageKey> = {
+          straight: 'options.places.straight',
+          walk: 'options.places.walk',
+          car: 'options.places.car',
+        };
+        for (const value of ['straight', ...TRAVEL_MODES] as const) {
+          measure.append(el('option', { value, textContent: tr(measureKeys[value]), selected: (place.travel?.mode ?? 'straight') === value }));
+        }
+        measure.addEventListener('change', () => {
+          const mode = measure.value as TravelMode | 'straight';
+          const { travel: _travel, ...rest } = this.profile.places.find((p) => p.id === place.id) ?? place;
+          const next: Place = mode === 'straight' ? rest : { ...rest, travel: { mode, minutes: place.travel?.minutes ?? DEFAULT_TRAVEL_MINUTES } };
+          this.setPlaces(this.profile.places.map((p) => (p.id === place.id ? next : p)));
         });
+
+        let limit: HTMLElement;
+        if (place.travel) {
+          const travel = place.travel;
+          const minutes = el('input', { type: 'text', inputMode: 'numeric', value: String(travel.minutes), className: 'minutes' });
+          minutes.addEventListener('change', () => {
+            const value = Math.round(clamp(parseDecimal(minutes.value) ?? travel.minutes, 1, MAX_TRAVEL_MINUTES));
+            minutes.value = String(value);
+            this.updatePlace(place.id, { travel: { ...travel, minutes: value } });
+          });
+          limit = el('label', {}, tr('options.places.maxMinutes'), minutes);
+        } else {
+          const max = el('input', { type: 'text', inputMode: 'decimal', value: formatDecimal(this.locale, place.maxDistanceKm) });
+          max.addEventListener('change', () => {
+            const value = clamp(parseDecimal(max.value) ?? place.maxDistanceKm, 0.1, MAX_DISTANCE_LIMIT_KM);
+            max.value = formatDecimal(this.locale, value);
+            this.updatePlace(place.id, { maxDistanceKm: value });
+          });
+          limit = el('label', {}, tr('options.places.maxDistance'), max);
+        }
 
         const weight = el('select');
         for (const [value, key] of [[1, 'options.places.weightLow'], [2, 'options.places.weightMedium'], [3, 'options.places.weightHigh']] as const) {
@@ -393,12 +441,26 @@ export class Editor {
           { className: 'card', dataset: { placeId: place.id } },
           el('label', { className: 'full' }, tr('options.places.name'), name),
           ...(place.address ? [el('p', { className: 'address' }, place.address)] : []),
-          el('label', {}, tr('options.places.maxDistance'), max),
-          el('label', {}, tr('options.places.weight'), weight),
+          el('label', {}, tr('options.places.measure'), measure),
+          limit,
+          ...(place.travel ? [el('p', { className: 'status', dataset: { isochroneStatus: place.id } })] : []),
+          el('label', { className: 'full' }, tr('options.places.weight'), weight),
           el('div', { className: 'actions' }, el('label', { className: 'check' }, dealBreaker, tr('options.places.dealBreaker')), remove),
         );
       }),
     );
+    this.renderPlaceStatuses();
+  }
+
+  /** Status line of each place measured by travel time (isochrone loading / shown / unavailable). */
+  private renderPlaceStatuses(): void {
+    const keys = { loading: 'options.places.isochroneLoading', ready: 'options.places.isochroneReady', error: 'options.places.isochroneError' } as const;
+    for (const line of document.querySelectorAll<HTMLElement>('[data-isochrone-status]')) {
+      const status = this.isochrones.status(line.dataset.isochroneStatus!);
+      line.textContent = status ? t(this.locale, keys[status]) : '';
+      line.classList.toggle('error', status === 'error');
+      line.dataset.state = status ?? '';
+    }
   }
 
   private renderZones(): void {

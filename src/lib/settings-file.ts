@@ -3,6 +3,7 @@
  * and the version that wrote it. Importing validates everything through sanitizeProfile,
  * so a file from an older version (or edited by hand) is repaired or rejected, never trusted.
  */
+import { sanitizePlacements, type ListingPlacement } from './placements';
 import { sanitizeProfile, type Profile } from './profile';
 
 export const SETTINGS_FILE_APP = 'appartri';
@@ -19,18 +20,34 @@ export interface SettingsFile {
   version: string;
   exportedAt: string;
   profile: Profile;
+  /** Listings placed on the map by the user (since v0.12). */
+  placements?: Record<string, ListingPlacement>;
 }
 
 export type ParseError = 'too-large' | 'invalid-json' | 'not-appartri';
-export type ParseResult = { ok: true; profile: Profile; version: string } | { ok: false; error: ParseError };
+export type ParseResult =
+  | {
+      ok: true;
+      profile: Profile;
+      version: string;
+      /** Absent in files from before v0.12: the current placements are then kept. */
+      placements?: Record<string, ListingPlacement>;
+    }
+  | { ok: false; error: ParseError };
 
-export function serializeSettings(profile: Profile, version: string, now = new Date()): string {
+export function serializeSettings(
+  profile: Profile,
+  version: string,
+  now = new Date(),
+  placements: Record<string, ListingPlacement> = {},
+): string {
   const file: SettingsFile = {
     app: SETTINGS_FILE_APP,
     type: SETTINGS_FILE_TYPE,
     version,
     exportedAt: now.toISOString(),
     profile,
+    placements,
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
@@ -55,5 +72,6 @@ export function parseSettingsFile(text: string): ParseResult {
     ok: true,
     profile: sanitizeProfile(file.profile),
     version: typeof file.version === 'string' ? file.version : '?',
+    ...(file.placements !== undefined ? { placements: sanitizePlacements(file.placements) } : {}),
   };
 }

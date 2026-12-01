@@ -20,7 +20,7 @@ Phases: **MVP**, **V1**, **V2**.
 | ID | Feature | Phase | Status |
 |---|---|---|---|
 | CORE-01 | Cross-browser Manifest V3 extension skeleton with WXT (background, content scripts, options page) | MVP | done |
-| CORE-02 | Local storage for the profile and the cache (`browser.storage` / IndexedDB) | MVP | doing |
+| CORE-02 | Local storage (`browser.storage.local`): profile, listings placed by hand, isochrones; bounded caches (listing positions, districts) with their size and a "Clear cache" button in the settings | MVP | done |
 | CORE-03 | API access layer with caching and quota handling | MVP | todo |
 | CORE-04 | **Firefox** build and support | MVP | done |
 | CORE-05 | Shared cache backend / heavy computations | V2 | todo |
@@ -64,12 +64,12 @@ Phases: **MVP**, **V1**, **V2**.
 |---|---|---|---|
 | MAP-01 | Full-screen options page with a map (MapLibre + IGN tiles) | MVP | done |
 | MAP-02 | "My places" (work, daycare…) from an address search or dropped on the map, with a max distance (straight line for now; transport mode and travel time come with DATA-01) | MVP | done |
-| MAP-03 | Show isochrones around my places | MVP | todo |
+| MAP-03 | Isochrones around my places: max walking or driving time per place (IGN Géoplateforme, BD TOPO road network), drawn on the map and used for the score (public transport: DATA-01) | MVP | done |
 | MAP-04 | Draw "I want" / "I don't want" areas on the map | MVP | done |
 | MAP-10 | Wanted / avoided area as a radius around an address or a transit stop (metro, bus, tram, RER/train) | MVP | done |
 | MAP-11 | Transit stop search outside Île-de-France (bus stops of other networks, e.g. via the national GTFS data) | V1 | todo |
 | MAP-05 | Select neighborhoods / towns / districts | V1 | todo |
-| MAP-06 | Criteria list: deal-breaker or weighted (importance slider) | MVP | doing |
+| MAP-06 | "My criteria": max price, max price per m², min surface, min rooms, worst energy class; each optional, weighted, possibly a deal-breaker | MVP | done |
 | MAP-07 | Toggleable data layers (noise, risks, DVF prices, air, fiber, schools, green spaces) | V1 | todo |
 | MAP-08 | Compatibility heatmap (theoretical score per area) | V1 | todo |
 | MAP-09 | Multiple search profiles (e.g. rental alone / purchase as a couple) | V1 | todo |
@@ -108,7 +108,7 @@ Phases: **MVP**, **V1**, **V2**.
 | GEO-01 | Read the coordinates present in the portal's page | MVP | done |
 | GEO-02 | Geocode the text with BAN | MVP | todo |
 | GEO-03 | Cross-match ADEME energy ratings (surface + label + town) to refine the address | V1 | todo |
-| GEO-04 | Manual placement of the listing on the map by the user | MVP | todo |
+| GEO-04 | Manual placement of a listing: "Place on map" on any badge, then a click on the settings map; beats every other position; listed (and movable) in the settings, kept in backups | MVP | done |
 | GEO-05 | Search results (no coordinates on the portal): exact position remembered from listing pages already opened, otherwise the district center (IGN geocoding: district + postcode, district + town, town, postcode; cached 90 days, paced, retried on errors), shown as approximate | MVP | done |
 
 ## 6. Criteria / enrichment

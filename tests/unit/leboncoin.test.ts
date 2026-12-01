@@ -78,6 +78,7 @@ describe('Leboncoin pages (anonymized fixtures)', () => {
       price: 1500,
       rooms: 2,
       surface: 42,
+      energyClass: 'C',
     });
   });
 

@@ -1,11 +1,13 @@
 /**
  * Settings backup: export the profile to a JSON file, import it back (after confirmation).
- * The import replaces the whole profile, then reloads the page so every view restarts from it.
+ * The import replaces the whole profile (and the placed listings, when the file has them), then
+ * reloads the page so every view restarts from it. Also shows the cache size, with a button to
+ * empty it (CORE-02).
  */
 import { browser } from 'wxt/browser';
 import { t, type Locale, type MessageKey } from '@/lib/i18n';
 import { parseSettingsFile, serializeSettings, settingsFileName, type ParseError } from '@/lib/settings-file';
-import { loadProfile, saveProfile } from '@/lib/storage';
+import { cacheStats, clearCaches, loadPlacements, loadProfile, replacePlacements, saveProfile } from '@/lib/storage';
 
 const IMPORTED_FLAG = 'appartri-settings-imported';
 
@@ -35,7 +37,8 @@ export function initBackup(getLocale: () => Locale): void {
 
   document.getElementById('export-settings')?.addEventListener('click', async () => {
     const now = new Date();
-    const text = serializeSettings(await loadProfile(), browser.runtime.getManifest().version, now);
+    const [profile, placements] = await Promise.all([loadProfile(), loadPlacements()]);
+    const text = serializeSettings(profile, browser.runtime.getManifest().version, now, placements);
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
@@ -48,6 +51,22 @@ export function initBackup(getLocale: () => Locale): void {
   });
 
   document.getElementById('import-settings')?.addEventListener('click', () => fileInput.click());
+
+  const stats = document.getElementById('cache-stats');
+  const refreshStats = async () => {
+    const { listings, districts } = await cacheStats();
+    if (stats) {
+      stats.textContent = t(getLocale(), 'options.backup.cache', { listings, districts });
+      stats.dataset.listings = String(listings);
+      stats.dataset.districts = String(districts);
+    }
+  };
+  void refreshStats();
+  document.getElementById('clear-cache')?.addEventListener('click', async () => {
+    await clearCaches();
+    await refreshStats();
+    show(t(getLocale(), 'options.backup.cacheCleared'));
+  });
 
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
@@ -67,6 +86,7 @@ export function initBackup(getLocale: () => Locale): void {
     }
     if (!window.confirm(t(getLocale(), 'options.backup.confirm'))) return;
     await saveProfile(result.profile);
+    if (result.placements) await replacePlacements(result.placements);
     try {
       sessionStorage.setItem(IMPORTED_FLAG, '1');
     } catch {

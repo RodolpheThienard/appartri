@@ -4,16 +4,34 @@
  *
  * Rules (MVP):
  * - Each place contributes a sub-score: 1 within its max distance, then linearly down to 0
- *   at twice the max distance. Sub-scores are averaged with the place weights.
- * - A place marked as deal-breaker makes the listing red when it is beyond the max distance.
+ *   at twice the max distance. With a travel time, 1 inside its isochrone and 0 outside (while
+ *   the isochrone is not known, a straight-line distance at an average speed stands in).
+ * - Listing criteria (price, price per m², surface, rooms, energy class) contribute a sub-score
+ *   too: 1 when met, then down to 0 (25 % over budget / under surface, 2 rooms or 2 classes off).
+ *   A criterion the listing does not say anything about is skipped, but keeps it from green
+ *   when it is a deal-breaker.
+ * - All sub-scores are averaged with their weights.
+ * - A place or criterion marked as deal-breaker makes the listing red when it is not met.
  * - If the user set "include" areas (drawn, or a radius around an address/stop), the listing
  *   must be inside one of them (deal-breaker).
  * - A listing inside an "exclude" area is red (deal-breaker).
- * - Unknown location → yellow, no score. Approximate location never shows green (yellow instead).
+ * - Unknown location → yellow, no score (only when places or areas are set: listing criteria
+ *   alone need no location). Approximate location never shows green (yellow instead).
  */
 import { distanceKm, isPointInPolygon, type LngLat } from './geo';
+import { fallbackDistanceKm, isInIsochrone, isochroneKey, type Isochrone } from './isochrone';
 import type { Listing } from './listing';
-import type { Profile, Zone } from './profile';
+import {
+  CRITERION_KEYS,
+  ENERGY_CLASSES,
+  type CriterionKey,
+  type EnergyClass,
+  type ListingCriteria,
+  type Place,
+  type Profile,
+  type TravelMode,
+  type Zone,
+} from './profile';
 
 export type BadgeColor = 'green' | 'yellow' | 'red' | 'none';
 
@@ -27,7 +45,14 @@ export type Reason =
   /** What a search result's position was estimated from ("" when the card had nothing). */
   | { type: 'location-basis'; label: string }
   | { type: 'location-approximate'; source: 'area' | 'district' }
+  /** Placed on the map by the user. */
+  | { type: 'location-manual' }
   | { type: 'place'; name: string; distanceKm: number; maxDistanceKm: number; ok: boolean; dealBreaker: boolean }
+  /** Travel time checked against the place's isochrone. */
+  | { type: 'place-travel'; name: string; mode: TravelMode; minutes: number; ok: boolean; dealBreaker: boolean }
+  | { type: 'criterion'; key: CriterionKey; actual: number | string; limit: number | string; ok: boolean; dealBreaker: boolean }
+  /** The listing does not give what the criterion needs. */
+  | { type: 'criterion-unknown'; key: CriterionKey; dealBreaker: boolean }
   | { type: 'zone-inside'; name: string }
   | { type: 'zone-outside-all' }
   | { type: 'zone-excluded'; name: string };
@@ -39,7 +64,21 @@ export interface ScoreResult {
   reasons: Reason[];
 }
 
-type Criteria = Pick<Profile, 'places' | 'zones' | 'thresholds'>;
+/** What a listing is scored against: the profile, plus the isochrones of its places. */
+export type ScoringContext = Pick<Profile, 'places' | 'zones' | 'thresholds'> & {
+  criteria?: ListingCriteria;
+  isochrones?: Record<string, Isochrone>;
+};
+
+/** True when scoring needs the listing's position (places or areas are set). */
+export function needsLocation(context: Pick<Profile, 'places' | 'zones'>): boolean {
+  return context.places.length > 0 || context.zones.length > 0;
+}
+
+/** Criteria the user turned on. */
+export function activeCriteria(criteria: ListingCriteria | undefined): CriterionKey[] {
+  return criteria ? CRITERION_KEYS.filter((key) => criteria[key] !== undefined) : [];
+}
 
 export function isInZone(point: LngLat, zone: Zone): boolean {
   return zone.shape.type === 'polygon'
@@ -52,18 +91,107 @@ export function placeSubScore(distance: number, max: number): number {
   return Math.max(0, 1 - (distance - max) / max);
 }
 
-export function scoreListing(listing: Listing, criteria: Criteria): ScoreResult {
-  const { places, zones, thresholds } = criteria;
-  if (places.length === 0 && zones.length === 0) {
+/** 1 when `actual` is within `limit`, then linearly down to 0 at `tolerance` beyond it. */
+function overLimit(actual: number, limit: number, tolerance: number): number {
+  return actual <= limit ? 1 : Math.max(0, 1 - (actual - limit) / tolerance);
+}
+
+/** Listing value a criterion is checked against, or undefined when the listing does not say. */
+function criterionActual(key: CriterionKey, listing: Listing): number | string | undefined {
+  switch (key) {
+    case 'maxPrice':
+      return listing.price;
+    case 'maxPricePerM2':
+      return listing.price !== undefined && listing.surface ? Math.round(listing.price / listing.surface) : undefined;
+    case 'minSurface':
+      return listing.surface;
+    case 'minRooms':
+      return listing.rooms;
+    case 'energyClass':
+      return ENERGY_CLASSES.includes(listing.energyClass as EnergyClass) ? listing.energyClass : undefined;
+  }
+}
+
+/** Sub-score (0–1) of a criterion; 1 means met. */
+export function criterionSubScore(key: CriterionKey, actual: number | string, limit: number | string): number {
+  if (key === 'energyClass') {
+    const over = ENERGY_CLASSES.indexOf(actual as EnergyClass) - ENERGY_CLASSES.indexOf(limit as EnergyClass);
+    return overLimit(over, 0, 2);
+  }
+  const a = Number(actual);
+  const l = Number(limit);
+  switch (key) {
+    case 'maxPrice':
+    case 'maxPricePerM2':
+      return overLimit(a, l, l * 0.25);
+    case 'minSurface':
+      return overLimit(-a, -l, l * 0.25);
+    case 'minRooms':
+      return overLimit(-a, -l, 2);
+  }
+}
+
+function placeResult(
+  place: Place,
+  point: LngLat,
+  isochrones: Record<string, Isochrone> | undefined,
+): { reason: Reason; sub: number; ok: boolean } {
+  if (place.travel) {
+    const isochrone = isochrones?.[place.id];
+    if (isochrone && isochrone.key === isochroneKey({ lngLat: place.lngLat, travel: place.travel })) {
+      const ok = isInIsochrone(point, isochrone);
+      const { mode, minutes } = place.travel;
+      return { reason: { type: 'place-travel', name: place.name, mode, minutes, ok, dealBreaker: place.dealBreaker }, sub: ok ? 1 : 0, ok };
+    }
+  }
+  // Straight line: the place's max distance, or its travel time at an average speed.
+  const max = place.travel ? fallbackDistanceKm(place.travel) : place.maxDistanceKm;
+  const distance = distanceKm(point, place.lngLat);
+  const ok = distance <= max;
+  return {
+    reason: { type: 'place', name: place.name, distanceKm: distance, maxDistanceKm: max, ok, dealBreaker: place.dealBreaker },
+    sub: placeSubScore(distance, max),
+    ok,
+  };
+}
+
+export function scoreListing(listing: Listing, context: ScoringContext): ScoreResult {
+  const { places, zones, thresholds, criteria } = context;
+  const criterionKeys = activeCriteria(criteria);
+  const usesLocation = needsLocation(context);
+  if (!usesLocation && criterionKeys.length === 0) {
     return { color: 'none', score: null, reasons: [{ type: 'no-criteria' }] };
   }
-  if (!listing.location) {
+  if (usesLocation && !listing.location) {
     return { color: 'yellow', score: null, reasons: [{ type: 'location-unknown' }] };
   }
 
-  const point = listing.location.lngLat;
   const reasons: Reason[] = [];
   let dealBreakerFailed = false;
+  let uncertain = false;
+  let weighted = 0;
+  let totalWeight = 0;
+
+  // Listing criteria.
+  for (const key of criterionKeys) {
+    const criterion = criteria![key]!;
+    const actual = criterionActual(key, listing);
+    if (actual === undefined) {
+      reasons.push({ type: 'criterion-unknown', key, dealBreaker: criterion.dealBreaker });
+      if (criterion.dealBreaker) uncertain = true;
+      continue;
+    }
+    const sub = criterionSubScore(key, actual, criterion.value);
+    const ok = sub === 1;
+    reasons.push({ type: 'criterion', key, actual, limit: criterion.value, ok, dealBreaker: criterion.dealBreaker });
+    if (!ok && criterion.dealBreaker) dealBreakerFailed = true;
+    weighted += sub * criterion.weight;
+    totalWeight += criterion.weight;
+  }
+
+  // Listing criteria only: the position does not matter.
+  if (!usesLocation || !listing.location) return finish(undefined, reasons, weighted, totalWeight, dealBreakerFailed, uncertain, thresholds);
+  const point = listing.location.lngLat;
 
   // Areas: hard filters.
   const includeZones = zones.filter((z) => z.kind === 'include');
@@ -82,25 +210,33 @@ export function scoreListing(listing: Listing, criteria: Criteria): ScoreResult 
     }
   }
 
-  // Places: weighted distance score.
-  let weighted = 0;
-  let totalWeight = 0;
+  // Places: weighted distance / travel time score. Shown before the listing criteria.
+  const placeReasons: Reason[] = [];
   for (const place of places) {
-    const distance = distanceKm(point, place.lngLat);
-    const ok = distance <= place.maxDistanceKm;
-    reasons.push({
-      type: 'place',
-      name: place.name,
-      distanceKm: distance,
-      maxDistanceKm: place.maxDistanceKm,
-      ok,
-      dealBreaker: place.dealBreaker,
-    });
+    const { reason, sub, ok } = placeResult(place, point, context.isochrones);
+    placeReasons.push(reason);
     if (!ok && place.dealBreaker) dealBreakerFailed = true;
-    weighted += placeSubScore(distance, place.maxDistanceKm) * place.weight;
+    weighted += sub * place.weight;
     totalWeight += place.weight;
   }
+  return finish(listing.location, reorder(reasons, placeReasons), weighted, totalWeight, dealBreakerFailed, uncertain, thresholds);
+}
 
+/** Areas, then places, then listing criteria. */
+function reorder(reasons: Reason[], placeReasons: Reason[]): Reason[] {
+  const isCriterion = (r: Reason) => r.type === 'criterion' || r.type === 'criterion-unknown';
+  return [...reasons.filter((r) => !isCriterion(r)), ...placeReasons, ...reasons.filter(isCriterion)];
+}
+
+function finish(
+  location: Listing['location'],
+  reasons: Reason[],
+  weighted: number,
+  totalWeight: number,
+  dealBreakerFailed: boolean,
+  uncertain: boolean,
+  thresholds: ScoringContext['thresholds'],
+): ScoreResult {
   // Only areas and all of them satisfied → full score.
   const score = totalWeight > 0 ? Math.round((weighted / totalWeight) * 100) : dealBreakerFailed ? 0 : 100;
 
@@ -108,9 +244,12 @@ export function scoreListing(listing: Listing, criteria: Criteria): ScoreResult 
   if (dealBreakerFailed || score < thresholds.red) color = 'red';
   else if (score >= thresholds.green) color = 'green';
   else color = 'yellow';
+  // A deal-breaker the listing says nothing about: cannot be sure.
+  if (uncertain && color === 'green') color = 'yellow';
 
-  if (listing.location.approximate) {
-    reasons.unshift({ type: 'location-approximate', source: listing.location.source === 'district' ? 'district' : 'area' });
+  if (location?.source === 'manual') reasons.unshift({ type: 'location-manual' });
+  else if (location?.approximate) {
+    reasons.unshift({ type: 'location-approximate', source: location.source === 'district' ? 'district' : 'area' });
     if (color === 'green') color = 'yellow';
   }
 

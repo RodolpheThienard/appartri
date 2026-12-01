@@ -5,14 +5,30 @@
  * - card: a compact badge in the corner of each search result card.
  * Hosts expose `data-color` / `data-score` for tests and debugging.
  */
-import { formatNumber, t, type Locale } from './i18n';
+import { formatNumber, t, type Locale, type MessageKey } from './i18n';
 import type { Reason, ScoreResult } from './scoring';
 
 export const BADGE_TAG = 'appartri-badge';
 export const CARD_BADGE_TAG = 'appartri-card-badge';
 
+const withDealBreaker = (text: string, failed: boolean, dealBreaker: boolean, locale: Locale) =>
+  failed && dealBreaker ? `${text} (${t(locale, 'badge.dealBreaker')})` : text;
+
 export function describeReason(reason: Reason, locale: Locale): string {
   switch (reason.type) {
+    case 'location-manual':
+      return t(locale, 'badge.locationManual');
+    case 'place-travel': {
+      const params = { name: reason.name, minutes: reason.minutes, mode: t(locale, `badge.mode.${reason.mode}` as MessageKey) };
+      return withDealBreaker(t(locale, reason.ok ? 'badge.travelOk' : 'badge.travelTooFar', params), !reason.ok, reason.dealBreaker, locale);
+    }
+    case 'criterion': {
+      const format = (v: number | string) => (typeof v === 'number' ? formatNumber(locale, v, 0) : v);
+      const text = t(locale, `badge.criterion.${reason.key}` as MessageKey, { actual: format(reason.actual), limit: format(reason.limit) });
+      return withDealBreaker(reason.ok ? text : t(locale, 'badge.criterionNotMet', { text }), !reason.ok, reason.dealBreaker, locale);
+    }
+    case 'criterion-unknown':
+      return t(locale, 'badge.criterionUnknown', { name: t(locale, `badge.criterionName.${reason.key}` as MessageKey) });
     case 'no-criteria':
       return t(locale, 'badge.noCriteria');
     case 'location-unknown':
@@ -37,8 +53,7 @@ export function describeReason(reason: Reason, locale: Locale): string {
         distance: formatNumber(locale, reason.distanceKm),
         max: formatNumber(locale, reason.maxDistanceKm),
       };
-      const text = t(locale, reason.ok ? 'badge.placeOk' : 'badge.placeTooFar', params);
-      return !reason.ok && reason.dealBreaker ? `${text} (${t(locale, 'badge.dealBreaker')})` : text;
+      return withDealBreaker(t(locale, reason.ok ? 'badge.placeOk' : 'badge.placeTooFar', params), !reason.ok, reason.dealBreaker, locale);
     }
   }
 }
@@ -85,7 +100,10 @@ const STYLE = `
   box-shadow: 2px 2px 0 #141414; cursor: pointer;
 }
 .settings:active { transform: translate(2px, 2px); box-shadow: none; }
-.badge:not(:hover):not(:focus-within) .settings { display: none; }
+.badge:not(:hover):not(:focus-within) .actions { display: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 10px 10px; }
+.actions .settings { margin: 0; }
+.settings.place { background: #3cc8b4; }
 `;
 
 const COLORS: Record<ScoreResult['color'], string> = {
@@ -97,13 +115,15 @@ const COLORS: Record<ScoreResult['color'], string> = {
 
 type Variant = 'floating' | 'card';
 
-function fillBadge(
-  host: HTMLElement,
-  variant: Variant,
-  result: ScoreResult,
-  locale: Locale,
-  onOpenSettings: () => void,
-): void {
+/** Badge buttons: open the settings, and place the listing on the map (when it can be). */
+export interface BadgeActions {
+  openSettings: () => void;
+  placeOnMap?: () => void;
+  /** The listing was already placed by the user: the button says "move". */
+  placed?: boolean;
+}
+
+function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, locale: Locale, actions: BadgeActions): void {
   const doc = host.ownerDocument;
   host.dataset.color = result.color;
   host.dataset.score = result.score === null ? '' : String(result.score);
@@ -140,17 +160,27 @@ function fillBadge(
     details.append(li);
   }
 
-  const settings = doc.createElement('button');
-  settings.className = 'settings';
-  settings.type = 'button';
-  settings.textContent = t(locale, 'badge.openSettings');
-  settings.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    onOpenSettings();
-  });
+  const button = (className: string, key: MessageKey, onClick: () => void) => {
+    const element = doc.createElement('button');
+    element.className = className;
+    element.type = 'button';
+    element.textContent = t(locale, key);
+    element.addEventListener('click', (event) => {
+      // Cards are links: do not open the listing.
+      event.preventDefault();
+      event.stopPropagation();
+      onClick();
+    });
+    return element;
+  };
+  const buttons = doc.createElement('div');
+  buttons.className = 'actions';
+  buttons.append(button('settings', 'badge.openSettings', actions.openSettings));
+  if (actions.placeOnMap) {
+    buttons.append(button('settings place', actions.placed ? 'badge.moveOnMap' : 'badge.placeOnMap', actions.placeOnMap));
+  }
 
-  badge.append(head, details, settings);
+  badge.append(head, details, buttons);
   root.replaceChildren(style, badge);
 }
 
@@ -159,14 +189,14 @@ export function renderFloatingBadge(
   doc: Document,
   result: ScoreResult,
   locale: Locale,
-  onOpenSettings: () => void,
+  actions: BadgeActions,
 ): HTMLElement {
   let host = doc.querySelector<HTMLElement>(BADGE_TAG);
   if (!host) {
     host = doc.createElement(BADGE_TAG);
     doc.documentElement.append(host);
   }
-  fillBadge(host, 'floating', result, locale, onOpenSettings);
+  fillBadge(host, 'floating', result, locale, actions);
   return host;
 }
 
@@ -184,7 +214,7 @@ export function renderCardBadge(
   key: string,
   result: ScoreResult,
   locale: Locale,
-  onOpenSettings: () => void,
+  actions: BadgeActions,
 ): HTMLElement {
   let host = card.querySelector<HTMLElement>(`:scope > ${CARD_BADGE_TAG}`);
   if (host?.dataset.key === key) return host;
@@ -196,6 +226,6 @@ export function renderCardBadge(
     card.prepend(host);
   }
   host.dataset.key = key;
-  fillBadge(host, 'card', result, locale, onOpenSettings);
+  fillBadge(host, 'card', result, locale, actions);
   return host;
 }

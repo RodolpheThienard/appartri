@@ -13,6 +13,7 @@
  */
 import { isValidLngLat, type LngLat } from './geo';
 import type { Listing } from './listing';
+import type { ListingPlacement } from './placements';
 import { GEOCODING_URL } from './search';
 
 export interface DistrictQuery {
@@ -225,7 +226,7 @@ export function rememberLocation(
   location: NonNullable<Listing['location']>,
   now = Date.now(),
 ): Record<string, RememberedLocation> {
-  if (location.source === 'district') return cache;
+  if (location.source === 'district' || location.source === 'manual') return cache;
   const next = { ...cache, [id]: { lngLat: location.lngLat, source: location.source, at: now } };
   const ids = Object.keys(next);
   if (ids.length <= MAX_REMEMBERED_LISTINGS) return next;
@@ -234,12 +235,18 @@ export function rememberLocation(
   return next;
 }
 
-/** Location to score a search result with: remembered exact one, else the district. */
+/**
+ * Location to score a listing with: the user's own placement first, then the page's position,
+ * a remembered exact one, else the district.
+ */
 export function resolveListingLocation(
   listing: Listing,
   remembered: Record<string, RememberedLocation>,
   district: DistrictPoint | null | undefined,
+  placements: Record<string, ListingPlacement> = {},
 ): Listing['location'] {
+  const placed = placements[listing.id];
+  if (placed && isValidLngLat(placed.lngLat)) return { lngLat: placed.lngLat, approximate: false, source: 'manual' };
   if (listing.location) return listing.location;
   const known = remembered[listing.id];
   if (known && isValidLngLat(known.lngLat)) {

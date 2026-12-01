@@ -9,11 +9,16 @@
  *   approximate. A grey "locating" badge is shown meanwhile; network errors are retried a few
  *   times before giving up.
  *
+ * - Listings the user placed on the map themselves (GEO-04) use that position, whatever the page
+ *   says; every badge offers to place (or move) its listing.
+ * - With listing criteria only (no place, no area), nothing is geocoded.
+ *
  * Lightweight by design: adapters parse embedded data once, DOM changes are filtered (only
  * listing-related nodes, our badges or a new URL count), and the work runs when the browser is idle.
  */
 import { browser } from 'wxt/browser';
-import { BADGE_TAG, CARD_BADGE_TAG, removeBadge, renderCardBadge, renderFloatingBadge } from './badge';
+import { BADGE_TAG, CARD_BADGE_TAG, removeBadge, renderCardBadge, renderFloatingBadge, type BadgeActions } from './badge';
+import type { Isochrone } from './isochrone';
 import { resolveLocale, type Locale } from './i18n';
 import type { Listing } from './listing';
 import {
@@ -25,14 +30,19 @@ import {
   type RememberedLocation,
 } from './locate';
 import type { LocateDistrictResponse, Message } from './messages';
+import type { ListingPlacement } from './placements';
 import type { Profile } from './profile';
-import { scoreListing, type ScoreResult } from './scoring';
+import { needsLocation, scoreListing, type ScoreResult, type ScoringContext } from './scoring';
 import type { SiteAdapter } from './sites/types';
 import {
   loadDebugFlag,
+  loadIsochrones,
+  loadPlacements,
   loadProfile,
   loadRememberedLocations,
   rememberListingLocation,
+  watchIsochrones,
+  watchPlacements,
   watchProfile,
   watchRememberedLocations,
 } from './storage';
@@ -54,9 +64,16 @@ const locationLabel = (listing: Listing) =>
   [listing.district, listing.city, listing.postalCode].filter(Boolean).join(', ');
 
 export async function runContentScript(site: SiteAdapter): Promise<void> {
-  let profile: Profile = await loadProfile();
-  let remembered: Record<string, RememberedLocation> = await loadRememberedLocations();
-  const debug = await loadDebugFlag();
+  let [profile, remembered, placements, isochrones, debug]: [
+    Profile,
+    Record<string, RememberedLocation>,
+    Record<string, ListingPlacement>,
+    Record<string, Isochrone>,
+    boolean,
+  ] = await Promise.all([loadProfile(), loadRememberedLocations(), loadPlacements(), loadIsochrones(), loadDebugFlag()]);
+  let context: ScoringContext = { ...profile, isochrones };
+  // Bumped whenever what scores depend on changes: part of every badge's render key.
+  let version = 0;
   const districts = new Map<string, DistrictState>();
   const attempts = new Map<string, number>();
   let lastDetailKey = '';
@@ -86,9 +103,11 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
 
   /** Score of a listing, locating it through its district when it has no position. */
   const score = (listing: Listing): { result: ScoreResult; key: string } => {
-    const known = resolveListingLocation(listing, remembered, null);
-    if (known) {
-      return { result: scoreListing({ ...listing, location: known }, profile), key: JSON.stringify([known, profile]) };
+    const known = resolveListingLocation(listing, remembered, null, placements);
+    // Listing criteria only, or a known position: no geocoding.
+    if (known || !needsLocation(profile)) {
+      const scored = known ? { ...listing, location: known } : listing;
+      return { result: scoreListing(scored, context), key: `${version}|${JSON.stringify(known ?? null)}` };
     }
     const query: DistrictQuery = { district: listing.district, city: listing.city, postalCode: listing.postalCode };
     const districtId = districtKey(query);
@@ -98,14 +117,29 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
       state = districts.get(districtId);
     }
     if (state?.status === 'found' || state?.status === 'not-found') {
-      const location = resolveListingLocation(listing, remembered, state.status === 'found' ? state.point : null);
-      const result = scoreListing(location ? { ...listing, location } : listing, profile);
+      const location = resolveListingLocation(listing, remembered, state.status === 'found' ? state.point : null, placements);
+      const result = scoreListing(location ? { ...listing, location } : listing, context);
       // Say what the estimate is based on (or that the page had nothing to go on).
       result.reasons.push({ type: 'location-basis', label: locationLabel(listing) });
-      return { result, key: JSON.stringify([location ?? null, profile]) };
+      return { result, key: `${version}|${JSON.stringify(location ?? null)}` };
     }
     const result = state?.status === 'failed' ? UNAVAILABLE : PENDING;
-    return { result, key: JSON.stringify([state?.status ?? 'pending', profile.language]) };
+    return { result, key: `${version}|${state?.status ?? 'pending'}` };
+  };
+
+  /** Badge buttons for a listing: settings, and placing it on the settings map. */
+  const actions = (listing: Listing): BadgeActions => {
+    const near = resolveListingLocation(listing, remembered, null, placements)?.lngLat;
+    const label = [listing.title, locationLabel(listing)].filter(Boolean).join(' · ') || listing.id;
+    return {
+      openSettings,
+      placed: placements[listing.id] !== undefined,
+      placeOnMap: () =>
+        void send({
+          type: 'place-listing',
+          target: { id: listing.id, label, ...(listing.url ? { url: listing.url } : {}), ...(near ? { near } : {}) },
+        }),
+    };
   };
 
   const updateDetail = () => {
@@ -121,13 +155,13 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     const key = JSON.stringify([listing.id, scoreKey]);
     if (key === lastDetailKey && document.querySelector(BADGE_TAG)) return;
     lastDetailKey = key;
-    renderFloatingBadge(document, result, locale(), openSettings);
+    renderFloatingBadge(document, result, locale(), actions(listing));
   };
 
   const updateCards = () => {
     for (const { listing, card } of site.parseSearch(document)) {
       const { result, key } = score(listing);
-      renderCardBadge(card, listing.id, key, result, locale(), openSettings);
+      renderCardBadge(card, listing.id, key, result, locale(), actions(listing));
     }
   };
 
@@ -147,14 +181,29 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     requestIdleCallback(update, { timeout: 1000 });
   }
 
+  // Positions (remembered, placed) are part of each badge's key already: no full re-render.
+  const changed = (rescoreAll: boolean) => {
+    context = { ...profile, isochrones };
+    if (rescoreAll) version++;
+    schedule();
+  };
+
   update();
   watchProfile((next) => {
     profile = next;
-    schedule();
+    changed(true);
   });
   watchRememberedLocations((next) => {
     remembered = next;
-    schedule();
+    changed(false);
+  });
+  watchPlacements((next) => {
+    placements = next;
+    changed(false);
+  });
+  watchIsochrones((next) => {
+    isochrones = next;
+    changed(true);
   });
   new MutationObserver((records) => {
     // Portals are single-page apps: react to new results / pages, ignore everything else.

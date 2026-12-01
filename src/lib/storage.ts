@@ -1,10 +1,13 @@
 import { storage } from 'wxt/utils/storage';
 import type { LanguagePreference } from './i18n';
+import { sanitizeIsochrones, type Isochrone } from './isochrone';
 import type { Listing } from './listing';
 import { isFresh, rememberLocation, type DistrictPoint, type RememberedLocation } from './locate';
+import { addPlacement, sanitizePlacements, type ListingPlacement } from './placements';
 import {
   defaultProfile,
   sanitizeProfile,
+  type ListingCriteria,
   type MapView,
   type Place,
   type Profile,
@@ -64,6 +67,66 @@ export function saveThresholds(thresholds: Thresholds): Promise<void> {
   return updateProfile({ thresholds });
 }
 
+export function saveCriteria(criteria: ListingCriteria): Promise<void> {
+  return updateProfile({ criteria });
+}
+
+// ---- Listings placed by the user (settings: kept, exported in backups) -------------
+
+const placementsItem = storage.defineItem<Record<string, ListingPlacement>>('local:listingPlacements', {
+  fallback: {},
+});
+
+export async function loadPlacements(): Promise<Record<string, ListingPlacement>> {
+  return sanitizePlacements(await placementsItem.getValue());
+}
+
+export function watchPlacements(callback: (value: Record<string, ListingPlacement>) => void): () => void {
+  return placementsItem.watch((value) => callback(sanitizePlacements(value)));
+}
+
+let pendingPlacement: Promise<void> = Promise.resolve();
+
+function updatePlacements(
+  update: (current: Record<string, ListingPlacement>) => Record<string, ListingPlacement>,
+): Promise<void> {
+  const write = pendingPlacement.then(async () => {
+    await placementsItem.setValue(update(await loadPlacements()));
+  });
+  pendingPlacement = write.catch(() => undefined);
+  return write;
+}
+
+export function savePlacement(id: string, placement: ListingPlacement): Promise<void> {
+  return updatePlacements((current) => addPlacement(current, id, placement));
+}
+
+export function removePlacement(id: string): Promise<void> {
+  return updatePlacements(({ [id]: _removed, ...rest }) => rest);
+}
+
+/** Replaces every placement (settings import). */
+export function replacePlacements(placements: Record<string, ListingPlacement>): Promise<void> {
+  return updatePlacements(() => sanitizePlacements(placements));
+}
+
+// ---- Isochrones of the places (derived data, recomputed by the settings page) -------
+
+const isochronesItem = storage.defineItem<Record<string, Isochrone>>('local:isochrones', { fallback: {} });
+
+export async function loadIsochrones(): Promise<Record<string, Isochrone>> {
+  return sanitizeIsochrones(await isochronesItem.getValue());
+}
+
+export function watchIsochrones(callback: (value: Record<string, Isochrone>) => void): () => void {
+  return isochronesItem.watch((value) => callback(sanitizeIsochrones(value)));
+}
+
+/** Replaces the stored isochrones (one per place: removed places drop theirs). */
+export function saveIsochrones(isochrones: Record<string, Isochrone>): Promise<void> {
+  return isochronesItem.setValue(isochrones);
+}
+
 // ---- Caches (not part of the settings, not exported in backups) ----------------
 
 const rememberedItem = storage.defineItem<Record<string, RememberedLocation>>('local:listingLocations', {
@@ -119,6 +182,18 @@ export function setCachedDistrict(key: string, point: DistrictPoint | null): Pro
   });
   pendingGeocode = write.catch(() => undefined);
   return write;
+}
+
+/** Sizes of the caches, shown in the settings. */
+export async function cacheStats(): Promise<{ listings: number; districts: number }> {
+  const [listings, districts] = await Promise.all([rememberedItem.getValue(), geocodeItem.getValue()]);
+  return { listings: Object.keys(listings ?? {}).length, districts: Object.keys(districts ?? {}).length };
+}
+
+/** Empties the caches (rebuilt as the user browses). Settings and placements are kept. */
+export async function clearCaches(): Promise<void> {
+  await Promise.all([pendingRemember, pendingGeocode]);
+  await Promise.all([rememberedItem.setValue({}), geocodeItem.setValue({})]);
 }
 
 // ---- Debug ------------------------------------------------------------------------

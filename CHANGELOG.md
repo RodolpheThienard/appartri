@@ -6,6 +6,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **My criteria** (MAP-06): max price (rent or purchase), max price per m², min surface, min rooms and worst energy class, each one optional, weighted and possibly a deal-breaker. A criterion the listing does not mention is skipped (a deal-breaker one keeps the badge from green). With criteria only, listings are scored without being located
+- **Travel times** (MAP-03): each place can be measured by walking or driving time instead of a straight line; the reachable area (isochrone, IGN Géoplateforme) is drawn on the map and used in the score. Public transport is not offered by that service yet
+- **Place a listing by hand** (GEO-04): "Place on map" on any badge opens the settings map; one click sets the listing's position, used from then on in every badge. Placed listings are listed in a new "Placed listings" section, can be moved (drag the marker) or deleted, and are saved in settings backups
+- **Energy class** read on Leboncoin and Bien'ici listing pages (already read on SeLoger)
+- **Cache size and "Clear cache"** in the Backup section (CORE-02): empties remembered listing positions and geocoded districts, keeps settings and placed listings
+
+### Changed
+- Profile format: `criteria` and per-place `travel` added; older profiles and backup files load unchanged
+
 ## [0.11.1] - 2026-12-01
 
 ### Changed

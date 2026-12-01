@@ -23,6 +23,7 @@ import { Command } from 'selenium-webdriver/lib/command.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import en from '../../src/locales/en.json';
 import fr from '../../src/locales/fr.json';
+import { isochroneKey, parseIsochrone } from '../../src/lib/isochrone';
 import { districtKey } from '../../src/lib/locate';
 import { parseSettingsFile } from '../../src/lib/settings-file';
 import { GECKO_ID } from '../../wxt.config';
@@ -252,7 +253,7 @@ describe('Extension on Firefox', () => {
       await waitForMap(driver);
       const chips = await driver.findElements(By.css('#section-menu .menu-chip'));
       const names = await Promise.all(chips.map((c) => c.getAttribute('data-section')));
-      expect(names).toEqual(['places', 'zones', 'thresholds', 'backup']);
+      expect(names).toEqual(['places', 'zones', 'criteria', 'thresholds', 'placements', 'backup']);
       for (const c of chips) expect(await c.getAttribute('aria-pressed')).toBe('true');
     });
 
@@ -278,7 +279,7 @@ describe('Extension on Firefox', () => {
       await chip('backup').click();
       expect(await body('backup').isDisplayed()).toBe(true);
       // Leave every section open for the next tests.
-      for (const name of ['places', 'zones', 'thresholds', 'backup']) {
+      for (const name of ['places', 'zones', 'criteria', 'thresholds', 'placements', 'backup']) {
         expect(await chip(name).getAttribute('aria-pressed')).toBe('true');
       }
     });
@@ -727,6 +728,149 @@ describe('Extension on Firefox', () => {
       expect(await driver.findElement(By.css('appartri-badge')).getAttribute('data-score')).toBe('100');
       const text = await driver.executeScript('return document.querySelector("appartri-badge").shadowRoot.textContent');
       expect(text).toContain(en['badge.locationDistrict']);
+    });
+  });
+
+  describe('listing criteria, travel times and listings placed by hand', () => {
+    const lbcBadge = (id: string) => driver.findElement(By.css(`appartri-card-badge[data-listing-id="${id}"]`));
+    const badgeText = (id: string) =>
+      driver.executeScript<string>(`return document.querySelector('appartri-card-badge[data-listing-id="${id}"]').shadowRoot.textContent`);
+    const WORK = { id: 'work', name: 'Work', lngLat: [2.3522, 48.8466], maxDistanceKm: 3, dealBreaker: false, weight: 2 };
+    let listTab = '';
+
+    const setStorage = (values: Record<string, unknown>) =>
+      driver.executeAsyncScript(
+        `const [values, done] = arguments;
+         browser.storage.local.set(values).then(() => done('ok'), (e) => done(String(e)));`,
+        values,
+      );
+
+    /** Waits until the three real-estate cards of the Leboncoin fixture are scored. */
+    const waitForScoredCards = () =>
+      driver.wait(async () => {
+        const badges = await driver.findElements(By.css('appartri-card-badge'));
+        if (badges.length !== 3) return false;
+        for (const badge of badges) if ((await badge.getAttribute('data-color')) === 'none') return false;
+        return true;
+      }, 10_000);
+
+    beforeAll(async () => {
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, { places: [], zones: [], criteria: {}, thresholds: { green: 70, red: 40 } });
+      expect(await setStorage({ isochrones: {}, listingPlacements: {} })).toBe('ok');
+      await reloadOptions(driver);
+    });
+
+    afterAll(async () => {
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, { places: [], zones: [], criteria: {} });
+      await setStorage({ isochrones: {}, listingPlacements: {} });
+    });
+
+    it('turns a listing criterion on from the settings', async () => {
+      const criterion = (css: string) => driver.findElement(By.css(`[data-criterion="maxPrice"] ${css}`));
+      expect(await driver.findElements(By.css('#criteria-list [data-criterion]'))).toHaveLength(5);
+      await criterion('input[type="checkbox"]').click();
+      const value = await criterion('[data-role="value"]');
+      await value.sendKeys(Key.chord(Key.CONTROL, 'a'));
+      await value.sendKeys('1400', Key.TAB);
+      await criterion('.actions input[type="checkbox"]').click();
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.maxPrice?.dealBreaker === true, 10_000);
+      expect((await readStoredProfile(driver)).criteria).toEqual({ maxPrice: { value: 1400, dealBreaker: true, weight: 2 } });
+    });
+
+    it('scores listings on criteria alone, without locating them', async () => {
+      await driver.switchTo().newWindow('tab');
+      listTab = await driver.getWindowHandle();
+      await driver.get(`${leboncoinBase}/list-search.html`);
+      await waitForScoredCards();
+      // 1 500 € > 1 400 € (deal-breaker) → red; 1 250 € → green: no position needed, so no approximation.
+      expect(await lbcBadge('lbc:1000000001').getAttribute('data-color')).toBe('red');
+      expect(await lbcBadge('lbc:1000000002').getAttribute('data-color')).toBe('green');
+      expect(await badgeText('lbc:1000000002')).toContain('Price 1,250 € (max 1,400 €)');
+    });
+
+    it('measures a place by walking time, with its isochrone', async () => {
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, { places: [WORK], criteria: {} });
+      await reloadOptions(driver);
+      const measure = await driver.findElement(By.css('#places-list .card select.measure'));
+      await measure.findElement(By.css('option[value="walk"]')).click();
+      await driver.wait(async () => (await readStoredProfile(driver))?.places?.[0]?.travel?.mode === 'walk', 10_000);
+      expect((await readStoredProfile(driver)).places[0].travel).toEqual({ mode: 'walk', minutes: 15 });
+      // The isochrone service is unreachable in the tests: said so, straight line meanwhile.
+      await driver.wait(
+        async () => (await driver.findElement(By.css('[data-isochrone-status]')).getAttribute('data-state')) === 'error',
+        10_000,
+      );
+
+      // The isochrone as the service would answer it (saved real response).
+      const rings = parseIsochrone(JSON.parse(readFileSync(resolve(import.meta.dirname, '../fixtures/api/isochrone-pedestrian-15min.json'), 'utf8')))!;
+      const key = isochroneKey({ lngLat: WORK.lngLat as [number, number], travel: { mode: 'walk', minutes: 15 } });
+      expect(await setStorage({ isochrones: { work: { key, rings, at: Date.now() } } })).toBe('ok');
+      await reloadOptions(driver);
+      await driver.wait(async () => (await bodyData(driver, 'isochrones')) === '1', 10_000);
+      expect(await driver.findElement(By.css('[data-isochrone-status]')).getAttribute('data-state')).toBe('ready');
+
+      await driver.switchTo().window(listTab);
+      await driver.wait(async () => (await badgeText('lbc:1000000001')).includes('under 15 min on foot'), 10_000);
+      // Jardin des Plantes is within 15 minutes' walk: full score, yellow as the position is the district's.
+      expect(await lbcBadge('lbc:1000000001').getAttribute('data-score')).toBe('100');
+      expect(await lbcBadge('lbc:1000000001').getAttribute('data-color')).toBe('yellow');
+      // Versailles is not.
+      expect(await lbcBadge('lbc:1000000002').getAttribute('data-color')).toBe('red');
+      expect(await badgeText('lbc:1000000002')).toContain('over 15 min on foot');
+    });
+
+    it('places a listing by hand from its badge', async () => {
+      const before = new Set(await driver.getAllWindowHandles());
+      // The badge buttons show on hover: click it from the page.
+      await driver.executeScript(
+        `document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000002"]').shadowRoot.querySelector('.place').click()`,
+      );
+      await driver.wait(async () => (await driver.getAllWindowHandles()).length > before.size, 10_000);
+      const placementTab = (await driver.getAllWindowHandles()).find((h) => !before.has(h))!;
+      await driver.switchTo().window(placementTab);
+      expect(await waitForMap(driver)).toBe('ready');
+      await driver.wait(async () => (await bodyData(driver, 'editor-mode')) === 'place-listing', 10_000);
+      expect(await driver.findElement(By.css('#mode-hint-text')).getText()).toContain('Versailles');
+      await driver.sleep(1500); // the map flies to the listing's district
+      await driver.findElement(By.css('#map canvas.maplibregl-canvas')).click();
+      await driver.wait(async () => (await bodyData(driver, 'listing-placed')) === 'lbc:1000000002', 10_000);
+      expect(await bodyData(driver, 'editor-mode')).toBe('idle');
+      expect(await driver.findElements(By.css('#placements-list [data-placement-id="lbc:1000000002"]'))).toHaveLength(1);
+      expect(await driver.findElements(By.css('.listing-marker'))).toHaveLength(1);
+      await driver.close();
+
+      await driver.switchTo().window(listTab);
+      await driver.wait(async () => (await badgeText('lbc:1000000002')).includes(en['badge.locationManual']), 10_000);
+      expect(await badgeText('lbc:1000000002')).toContain(en['badge.moveOnMap']);
+    });
+
+    it('lists the placed listing in the settings', async () => {
+      await driver.switchTo().window(optionsHandle);
+      await driver.wait(async () => (await bodyData(driver, 'placements')) === '1', 10_000);
+      const placements = await driver.executeAsyncScript<Record<string, { label: string }>>(
+        `const done = arguments[0]; browser.storage.local.get('listingPlacements').then((r) => done(r.listingPlacements ?? {}));`,
+      );
+      expect(Object.keys(placements)).toEqual(['lbc:1000000002']);
+      expect(placements['lbc:1000000002']!.label).toContain('Notre Dame, Versailles, 78000');
+    });
+
+    it('empties the cache, keeping settings and placed listings', async () => {
+      const cache = await driver.executeAsyncScript<Record<string, unknown>>(
+        `const done = arguments[0]; browser.storage.local.get(['geocodeCache', 'listingLocations']).then(done);`,
+      );
+      await reloadOptions(driver);
+      const stats = () => driver.findElement(By.css('#cache-stats'));
+      await driver.wait(async () => Number(await stats().getAttribute('data-districts')) > 0, 10_000);
+      await driver.findElement(By.css('#clear-cache')).click();
+      await driver.wait(async () => (await stats().getAttribute('data-districts')) === '0', 10_000);
+      expect(await stats().getAttribute('data-listings')).toBe('0');
+      expect((await readStoredProfile(driver)).places).toHaveLength(1);
+      expect(await bodyData(driver, 'placements')).toBe('1');
+      // Put the cache back for the next tests (pre-located districts).
+      expect(await setStorage(cache)).toBe('ok');
     });
   });
 

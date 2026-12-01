@@ -103,6 +103,9 @@ export function parseBieniciDetail(doc: Document): Listing | null {
   }
   const price = parsePrice(text(sheet.querySelector('.detailedSheetPrice .ad-price__the-price')));
   if (price !== undefined) listing.price = price;
+  // Energy class (DPE): the highlighted line of the scale.
+  const energy = text(sheet.querySelector('.dpe .dpe-line.active .dpe-line__classification')).charAt(0);
+  if (/^[A-G]$/.test(energy)) listing.energyClass = energy;
   return listing;
 }
 
