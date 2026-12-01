@@ -157,5 +157,14 @@
   "options.shops.close": "Close",
   "badge.shopsAround": "Shops around",
   "options.shops.within": "Within {minutes} min on foot: {count} stores",
-  "options.shops.nearest": "Nearest stores"
+  "options.shops.nearest": "Nearest stores",
+  "options.feedback.title": "Feedback",
+  "options.feedback.hint": "An idea, a bug, a portal that changed? Tell us on the Appartri website: your version and browser are filled in, nothing else is sent.",
+  "options.feedback.idea": "Suggest a feature",
+  "options.feedback.bug": "Report a bug",
+  "options.feedback.share": "Share Appartri",
+  "options.feedback.shareText": "Appartri scores apartment listings on what the portals don't show:",
+  "options.feedback.copied": "Link copied: paste it wherever you like.",
+  "options.feedback.copyThis": "Copy this link to share it: {url}",
+  "options.feedback.version": "Version"
 }

@@ -202,6 +202,7 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
 .panel.thresholds, .chip-thresholds { --section-color: var(--yellow); }
 .panel.backup, .chip-backup { --section-color: var(--orange); }
 .panel.shops, .chip-shops { --section-color: var(--pink); }
+.panel.feedback, .chip-feedback { --section-color: var(--violet); }
 
 /* Section menu: stays at the top of the sidebar; a chip opens / closes its section. */
 .section-menu {
@@ -445,3 +446,19 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
   border: 2px solid #141414; border-radius: 8px; box-shadow: 2px 2px 0 #141414; white-space: nowrap;
 }
 .store-popup .kind { font-weight: 500; color: #555; }
+
+/* Version and feedback. */
+.topbar .version {
+  font-size: 12px; font-weight: 700; padding: 1px 8px; border: 2px solid #141414; border-radius: 999px;
+  background: var(--surface); color: var(--ink);
+}
+a.button {
+  display: inline-block; text-decoration: none; font-weight: 700; padding: 7px 14px;
+  border: 2.5px solid var(--line); border-radius: 10px; box-shadow: 3px 3px 0 var(--line); color: var(--on-color);
+}
+a.button.accent { background: var(--teal); }
+a.button.primary { background: var(--red); }
+a.button:hover { transform: translate(-1px, -1px); }
+.feedback-buttons { flex-wrap: wrap; }
+.panel.feedback .about { margin-top: 12px; }
+.panel.feedback .about a { color: var(--ink); font-weight: 700; }

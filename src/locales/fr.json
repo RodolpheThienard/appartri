@@ -157,5 +157,14 @@
   "options.shops.close": "Fermer",
   "badge.shopsAround": "Commerces autour",
   "options.shops.within": "À moins de {minutes} min à pied : {count} magasins",
-  "options.shops.nearest": "Magasins les plus proches"
+  "options.shops.nearest": "Magasins les plus proches",
+  "options.feedback.title": "Votre avis",
+  "options.feedback.hint": "Une idée, un bug, un portail qui a changé ? Dites-le sur le site d’Appartri : votre version et votre navigateur sont préremplis, rien d’autre n’est envoyé.",
+  "options.feedback.idea": "Proposer une idée",
+  "options.feedback.bug": "Signaler un bug",
+  "options.feedback.share": "Partager Appartri",
+  "options.feedback.shareText": "Appartri note les annonces immobilières sur ce que les portails ne montrent pas :",
+  "options.feedback.copied": "Lien copié : collez-le où vous voulez.",
+  "options.feedback.copyThis": "Copiez ce lien pour le partager : {url}",
+  "options.feedback.version": "Version"
 }

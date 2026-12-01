@@ -21,6 +21,7 @@ import type { MapView } from '@/lib/profile';
 import { SITE_ORIGINS } from '@/lib/sites';
 import { loadProfile, saveLanguage, saveMapView } from '@/lib/storage';
 import { initBackup } from './backup';
+import { initFeedback } from './feedback';
 import { CriteriaEditor } from './criteria';
 import { Editor } from './editor';
 import { PlacementsView } from './placements';
@@ -136,6 +137,7 @@ async function init(): Promise<void> {
   void initPermissionBanner();
   void initSections(() => currentLocale);
   initBackup(() => currentLocale);
+  initFeedback(() => currentLocale);
 
   const container = document.getElementById('map');
   const map = container ? initMap(container, profile.mapView, locale) : null;

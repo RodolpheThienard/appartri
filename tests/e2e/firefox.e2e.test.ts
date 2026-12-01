@@ -253,7 +253,7 @@ describe('Extension on Firefox', () => {
       await waitForMap(driver);
       const chips = await driver.findElements(By.css('#section-menu .menu-chip'));
       const names = await Promise.all(chips.map((c) => c.getAttribute('data-section')));
-      expect(names).toEqual(['places', 'zones', 'criteria', 'shops', 'thresholds', 'placements', 'backup']);
+      expect(names).toEqual(['places', 'zones', 'criteria', 'shops', 'thresholds', 'placements', 'backup', 'feedback']);
       for (const c of chips) expect(await c.getAttribute('aria-pressed')).toBe('true');
     });
 
@@ -279,10 +279,27 @@ describe('Extension on Firefox', () => {
       await chip('backup').click();
       expect(await body('backup').isDisplayed()).toBe(true);
       // Leave every section open for the next tests.
-      for (const name of ['places', 'zones', 'criteria', 'shops', 'thresholds', 'placements', 'backup']) {
+      for (const name of ['places', 'zones', 'criteria', 'shops', 'thresholds', 'placements', 'backup', 'feedback']) {
         expect(await chip(name).getAttribute('aria-pressed')).toBe('true');
       }
     });
+  });
+
+  it('shows the extension version and the feedback links', async () => {
+    const version = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../package.json'), 'utf8')).version as string;
+    expect(await driver.findElement(By.css('#app-version')).getText()).toBe(`v${version}`);
+    const href = async (kind: string) => (await driver.findElement(By.css(`a[data-feedback="${kind}"]`)).getAttribute('href')) ?? '';
+    expect(await href('idea')).toMatch(new RegExp(`^https://appartri\\.unimplemented\\.fr/feedback/\\?type=idea&version=${version.replaceAll('.', '\\.')}&browser=Firefox`));
+    expect(await href('bug')).toContain('type=bug');
+    // Share: no share sheet in Firefox on Linux → the link is copied (or shown to copy by hand).
+    const share = await driver.findElement(By.css('#share-extension'));
+    await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', share);
+    await share.click();
+    const status = await driver.wait(until.elementLocated(By.css('#share-status:not([hidden])')), 10_000);
+    // The page is in French at this point of the suite (language test above).
+    const expected = [en, fr].flatMap((m) => [m['options.feedback.copied'], m['options.feedback.copyThis'].replace('{url}', 'https://appartri.unimplemented.fr/')]);
+    expect(expected).toContain(await status.getText());
+    if (process.env.SHOT_FEEDBACK) writeFileSync(process.env.SHOT_FEEDBACK, await driver.takeScreenshot(), 'base64');
   });
 
   it('reports the SeLoger site access state', async () => {

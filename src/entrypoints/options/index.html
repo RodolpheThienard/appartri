@@ -13,6 +13,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>
         </span>
         <h1>Appartri</h1>
+        <span class="version" data-role="version" id="app-version"></span>
       </div>
       <p class="subtitle" data-i18n="options.subtitle"></p>
       <label class="language">
@@ -150,6 +151,27 @@
               <p id="cache-stats" class="hint-text"></p>
               <button id="clear-cache" type="button" data-i18n="options.backup.clearCache"></button>
             </div>
+          </div>
+        </section>
+        <section class="panel feedback" id="section-feedback" data-section="feedback" data-title-key="options.feedback.title">
+          <h2>
+            <button type="button" class="section-toggle" aria-expanded="true" aria-controls="section-feedback-body">
+              <span class="section-title" data-i18n="options.feedback.title"></span>
+              <span class="chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+          <div class="section-body" id="section-feedback-body">
+            <p class="hint-text" data-i18n="options.feedback.hint"></p>
+            <div class="row feedback-buttons">
+              <a class="button accent" data-feedback="idea" target="_blank" rel="noopener noreferrer" data-i18n="options.feedback.idea"></a>
+              <a class="button primary" data-feedback="bug" target="_blank" rel="noopener noreferrer" data-i18n="options.feedback.bug"></a>
+              <button id="share-extension" type="button" class="secondary" data-i18n="options.feedback.share"></button>
+            </div>
+            <p id="share-status" class="hint-text share-status" role="status" hidden></p>
+            <p class="hint-text about">
+              <span data-i18n="options.feedback.version"></span> <b data-role="version"></b> ·
+              <a href="https://appartri.unimplemented.fr/" target="_blank" rel="noopener noreferrer">appartri.unimplemented.fr</a>
+            </p>
           </div>
         </section>
       </aside>
