@@ -199,13 +199,13 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     const key = JSON.stringify([listing.id, scoreKey]);
     if (key === lastDetailKey && document.querySelector(BADGE_TAG)) return;
     lastDetailKey = key;
-    renderFloatingBadge(document, withoutHiddenLines(result, profile.advanced.hiddenLines), locale, actions(listing, point));
+    renderFloatingBadge(document, withoutHiddenLines(result, profile.advanced.hiddenLines, profile.advanced.unselectedLines), locale, actions(listing, point));
   };
 
   const updateCards = (locale: Locale) => {
     const badges = site.parseSearch(document).map(({ listing, card }) => {
       const { result, key, point } = score(listing);
-      return { card, listingId: listing.id, key, result: withoutHiddenLines(result, profile.advanced.hiddenLines), actions: () => actions(listing, point) };
+      return { card, listingId: listing.id, key, result: withoutHiddenLines(result, profile.advanced.hiddenLines, profile.advanced.unselectedLines), actions: () => actions(listing, point) };
     });
     renderCardBadges(badges, locale);
   };

@@ -18,7 +18,7 @@ export const BADGE_LINE_GROUPS = ['location', 'zones', 'places', 'criteria', 'sh
 export type BadgeLineGroup = (typeof BADGE_LINE_GROUPS)[number];
 
 /** Format of the stored settings; see `sanitizeAdvanced`. */
-export const ADVANCED_VERSION = 1;
+export const ADVANCED_VERSION = 2;
 
 export interface AdvancedSettings {
   version: typeof ADVANCED_VERSION;
@@ -26,8 +26,10 @@ export interface AdvancedSettings {
   weights: [number, number, number];
   vibe: VibeScale;
   density: DensityLevels;
-  /** Badge lines folded away on the portals (a "show all" button in the badge unfolds them). */
+  /** Badge lines not among the main ones on the portals. */
   hiddenLines: BadgeLineGroup[];
+  /** Those lines: folded behind the badge's "Show all" button, or not shown at all. */
+  unselectedLines: 'fold' | 'hide';
 }
 
 export const MAX_WEIGHT_POINTS = 100;
@@ -38,8 +40,9 @@ export function defaultAdvanced(): AdvancedSettings {
     weights: [1, 2, 3],
     vibe: { ...DEFAULT_VIBE_SCALE },
     density: { ...DEFAULT_DENSITY_LEVELS },
-    // Context lines, folded by default: the badge stays short; the criteria that score stay.
-    hiddenLines: ['location', 'vibe', 'density'],
+    // Context lines, folded by default: the badge stays short; everything that scores stays.
+    hiddenLines: ['location', 'density'],
+    unselectedLines: 'fold',
   };
 }
 
@@ -79,12 +82,13 @@ export function sanitizeAdvanced(input: unknown): AdvancedSettings {
     previous = density[key];
   }
 
-  // Version 1 folded lines by default; before it (unreleased first build), nothing was folded and
-  // every save stored that empty list: it is not a choice, the defaults apply.
+  // The default lines changed in unreleased builds (version 1 and before) and every save stores
+  // them: those stored lists are not a choice, the current defaults apply.
   const current = a.version === ADVANCED_VERSION;
   const hidden = current && Array.isArray(a.hiddenLines) ? a.hiddenLines : defaults.hiddenLines;
   const hiddenLines = BADGE_LINE_GROUPS.filter((group) => hidden.includes(group));
-  return { version: ADVANCED_VERSION, weights, vibe, density, hiddenLines };
+  const unselectedLines = a.unselectedLines === 'hide' ? 'hide' : 'fold';
+  return { version: ADVANCED_VERSION, weights, vibe, density, hiddenLines, unselectedLines };
 }
 
 /** Points of an importance level (1 low, 2 medium, 3 high). */

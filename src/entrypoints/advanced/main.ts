@@ -99,6 +99,14 @@ function renderLines(): void {
       return el('label', { className: 'check' }, box, tr(`advanced.lines.${group}` as MessageKey));
     }),
   );
+  for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="unselected-lines"]')) {
+    radio.checked = radio.value === profile.advanced.unselectedLines;
+    radio.onchange = () => {
+      if (!radio.checked) return;
+      pending.unselectedLines = radio.value === 'hide' ? 'hide' : 'fold';
+      save();
+    };
+  }
 }
 
 function renderVibe(): void {

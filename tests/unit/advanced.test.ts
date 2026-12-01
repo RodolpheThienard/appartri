@@ -20,11 +20,12 @@ const withAdvanced = (patch: Partial<AdvancedSettings>) => sanitizeAdvanced({ ..
 describe('advanced settings', () => {
   it('default to the values used before they existed', () => {
     expect(defaultAdvanced()).toEqual({
-      version: 1,
+      version: 2,
       weights: [1, 2, 3],
       vibe: { barPoints: 2, foodPoints: 1, latePoints: 2, calmMax: 10, livelyMin: 50 },
       density: { residential: 500, urban: 8000, dense: 15000, veryDense: 30000 },
-      hiddenLines: ['location', 'vibe', 'density'],
+      hiddenLines: ['location', 'density'],
+      unselectedLines: 'fold',
     });
     // An older profile gets them, and scores as before.
     expect(sanitizeProfile({ criteria }).advanced).toEqual(defaultAdvanced());
@@ -33,7 +34,8 @@ describe('advanced settings', () => {
 
   it('bring invalid values back in range and keep scales in order', () => {
     const advanced = sanitizeAdvanced({
-      version: 1,
+      version: 2,
+      unselectedLines: 'nonsense',
       weights: [-5, 'x', 500],
       vibe: { barPoints: 99, calmMax: 60, livelyMin: 20 },
       density: { residential: 9000, urban: 100, dense: null, veryDense: 3 },
@@ -43,14 +45,17 @@ describe('advanced settings', () => {
     expect(advanced.vibe).toMatchObject({ barPoints: 10, calmMax: 60, livelyMin: 61 });
     expect(advanced.density).toEqual({ residential: 9000, urban: 9001, dense: 15000, veryDense: 15001 });
     expect(advanced.hiddenLines).toEqual(['noise', 'density']);
+    expect(advanced.unselectedLines).toBe('fold');
     // Everything shown is a choice too.
-    expect(sanitizeAdvanced({ version: 1, hiddenLines: [] }).hiddenLines).toEqual([]);
+    expect(sanitizeAdvanced({ version: 2, hiddenLines: [] }).hiddenLines).toEqual([]);
   });
 
-  it('fold the default lines for settings saved before they were folded', () => {
-    // The first build of the page stored the whole object on any save, nothing folded.
-    const stored = { criteria: {}, advanced: { weights: [1, 2, 5], vibe: {}, density: {}, hiddenLines: [] } };
-    expect(sanitizeProfile(stored).advanced).toMatchObject({ version: 1, weights: [1, 2, 5], hiddenLines: ['location', 'vibe', 'density'] });
+  it('take the default lines for settings saved by earlier builds (stored defaults, not choices)', () => {
+    // Unreleased builds stored the whole object on any save, with their own default lines.
+    for (const hiddenLines of [[], ['location', 'vibe', 'density']]) {
+      const stored = { criteria: {}, advanced: { version: 1, weights: [1, 2, 5], vibe: {}, density: {}, hiddenLines } };
+      expect(sanitizeProfile(stored).advanced).toMatchObject({ version: 2, weights: [1, 2, 5], hiddenLines: ['location', 'density'] });
+    }
     expect(sanitizeAdvanced('nonsense')).toEqual(defaultAdvanced());
   });
 });
@@ -104,6 +109,10 @@ describe('badge lines', () => {
     const hidden = withoutHiddenLines(result, ['criteria', 'density']);
     expect(hidden.reasons.map((r) => r.type)).toEqual(['location-approximate', 'place']);
     expect(hidden.folded?.map((r) => r.type)).toEqual(['criterion', 'criterion', 'density']);
+    // Or not shown at all.
+    const dropped = withoutHiddenLines(result, ['criteria', 'density'], 'hide');
+    expect(dropped.reasons).toEqual(hidden.reasons);
+    expect(dropped.folded).toBeUndefined();
     expect(hidden).toMatchObject({ score: result.score, color: result.color });
     expect(badgeLineGroup({ type: 'location-pending' })).toBeNull();
   });

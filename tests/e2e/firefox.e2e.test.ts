@@ -1054,8 +1054,17 @@ describe('Extension on Firefox', () => {
       expect(await driver.findElement(By.css('.banner.warning')).getText()).toMatch(/Careful|Attention/);
       // How the 100 points are shared: one row per place or criterion.
       expect(await driver.findElement(By.css('#weight-shares')).getText()).toMatch(/\d+ \/ 100/);
-      for (const line of ['location', 'vibe', 'density']) expect(await driver.findElement(By.css(`input[data-line="${line}"]`)).isSelected()).toBe(false);
-      expect(await driver.findElement(By.css('input[data-line="places"]')).isSelected()).toBe(true);
+      for (const line of ['location', 'density']) expect(await driver.findElement(By.css(`input[data-line="${line}"]`)).isSelected()).toBe(false);
+      for (const line of ['places', 'vibe']) expect(await driver.findElement(By.css(`input[data-line="${line}"]`)).isSelected()).toBe(true);
+
+      // Unchecked lines not shown at all, even with "Show all".
+      await driver.findElement(By.css('input[name="unselected-lines"][value="hide"]')).click();
+      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.unselectedLines === 'hide', 10_000);
+      await driver.switchTo().window(listTab);
+      await driver.wait(async () => { const l = await lines('lbc:1000000001'); return !l.folded && !l.toggle && !l.shown.includes('Population density'); }, 10_000);
+      await driver.switchTo().window(optionsHandle);
+      await driver.findElement(By.css('input[name="unselected-lines"][value="fold"]')).click();
+      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.unselectedLines === 'fold', 10_000);
 
       const high = await driver.findElement(By.css('#weight-3'));
       await high.clear();

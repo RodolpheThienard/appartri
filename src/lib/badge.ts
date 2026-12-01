@@ -49,12 +49,15 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
   }
 }
 
-/** The result with the lines the user chose to fold moved to `folded` (score and color unchanged). */
-export function withoutHiddenLines(result: ScoreResult, hidden: readonly BadgeLineGroup[]): ScoreResult {
+/**
+ * The result with only the main lines: the others moved to `folded` ("Show all"), or dropped when
+ * `unselected` is 'hide'. Score and color unchanged.
+ */
+export function withoutHiddenLines(result: ScoreResult, hidden: readonly BadgeLineGroup[], unselected: 'fold' | 'hide' = 'fold'): ScoreResult {
   if (hidden.length === 0) return result;
   const isHidden = (reason: Reason) => hidden.includes(badgeLineGroup(reason)!);
   const folded = result.reasons.filter(isHidden);
-  return { ...result, reasons: result.reasons.filter((reason) => !isHidden(reason)), ...(folded.length ? { folded } : {}) };
+  return { ...result, reasons: result.reasons.filter((reason) => !isHidden(reason)), ...(folded.length && unselected === 'fold' ? { folded } : {}) };
 }
 
 export function describeReason(reason: Reason, locale: Locale): string {

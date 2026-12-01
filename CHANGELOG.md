@@ -9,7 +9,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Added
 - **Advanced settings page** ("Advanced settings" in the top bar of the settings), with a warning and a "Reset to defaults" button that keeps places, areas and criteria:
   - points of each importance level (low / medium / high, 1 / 2 / 3 by default) and how the 100 points of the score are currently shared between your places and criteria;
-  - which lines the badges show on the portals (position, areas, places, listing criteria, grocery store, noise, vibe, density); unchecked lines are folded away behind a **Show all** link in the badge, and the score and color do not change. Folded by default: how the position was found, the vibe and the density;
+  - the main lines of the badges on the portals (position, areas, places, listing criteria, grocery store, noise, vibe, density); the other lines are either folded behind a **Show all** link in the badge, or not shown at all. The score and color do not change. Not among the main lines by default: how the position was found and the density;
   - the neighborhood vibe scale (points per bar, per place to eat, per place open late; where calm ends and lively starts), also used to color the map;
   - the population density levels.
   Saved in the profile (backups included, with a format version so defaults can change later); older profiles get the former fixed values.

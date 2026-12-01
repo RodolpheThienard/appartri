@@ -505,7 +505,10 @@ main.advanced {
 }
 .advanced .field input { width: 100%; }
 .advanced .checks { display: grid; gap: 8px; margin-top: 10px; }
-.advanced .checks .check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.advanced .checks .check, .advanced .unselected .check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.advanced .unselected { display: grid; gap: 6px; margin: 14px 0 0; padding: 10px 12px; border: 2px dashed color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 8px; }
+.advanced .unselected legend { padding: 0 4px; font-weight: 700; font-size: 13px; }
+.advanced input[type='radio'] { width: 16px; height: 16px; accent-color: var(--teal); }
 .advanced table.shares { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 13px; }
 .advanced .shares th, .advanced .shares td { text-align: left; padding: 6px 8px; border-bottom: 2px solid color-mix(in srgb, var(--ink) 15%, transparent); }
 .advanced .shares th { font-size: 12px; color: var(--muted); }
