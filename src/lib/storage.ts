@@ -106,6 +106,25 @@ export function savePlacement(id: string, placement: ListingPlacement): Promise<
   return updatePlacements((current) => addPlacement(current, id, placement));
 }
 
+/** Changes some fields of a placement (name, address, position…); nothing when it is gone. */
+export function updatePlacement(id: string, patch: Partial<ListingPlacement>): Promise<void> {
+  return updatePlacements((current) => (current[id] ? { ...current, [id]: { ...current[id], ...patch } } : current));
+}
+
+/** Places a listing by hand, keeping the name and address given to it before. */
+export function placeListing(id: string, placement: ListingPlacement): Promise<void> {
+  return updatePlacements((current) => {
+    const { name, address } = current[id] ?? {};
+    const { source: _source, ...byHand } = placement;
+    return addPlacement(current, id, { ...(name ? { name } : {}), ...(address ? { address } : {}), ...byHand });
+  });
+}
+
+/** Saves a listing from its badge (saved listings page); one already saved or placed is kept. */
+export function saveListing(id: string, placement: ListingPlacement): Promise<void> {
+  return updatePlacements((current) => (current[id] ? current : addPlacement(current, id, placement)));
+}
+
 export function removePlacement(id: string): Promise<void> {
   return updatePlacements(({ [id]: _removed, ...rest }) => rest);
 }

@@ -164,7 +164,7 @@ Hard part: **geolocating the listing** (portals blur the address). Options: coor
 
 The ordered roadmap (milestones and chart) is in [ROADMAP.md](ROADMAP.md); how each open feature will be built is in [FEATURE.md](FEATURE.md).
 
-**MVP**
+**MVP** — ends with version 1.0 “Paris update”
 - MV3 Firefox extension (WXT build), options page with a map: places + max travel time, drawn areas
 - English UI with a language selector (French available)
 - SeLoger + Leboncoin adapters (lists + listing pages)

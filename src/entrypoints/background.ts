@@ -64,6 +64,10 @@ export default defineBackground(() => {
       void browser.runtime.openOptionsPage();
       return undefined;
     }
+    if (message.type === 'open-listings') {
+      void browser.tabs.create({ url: browser.runtime.getURL('/listings.html') });
+      return undefined;
+    }
     if (message.type === 'place-listing') {
       // The settings page reads the listing from its URL and waits for a click on the map.
       const target = sanitizeTarget(message.target);

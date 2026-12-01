@@ -260,6 +260,11 @@ export interface BadgeActions {
   placed?: boolean;
   /** Opens the settings map around the listing, with the shops nearby (needs a position). */
   showAround?: () => void;
+  /** Saves the listing (saved listings page); needs a position. */
+  save?: () => void;
+  /** Already saved: the button says so and opens the saved listings page. */
+  saved?: boolean;
+  openSaved?: () => void;
 }
 
 function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, locale: Locale, actions: BadgeActions): void {
@@ -342,6 +347,8 @@ function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, loc
   };
   const buttons = doc.createElement('div');
   buttons.className = 'actions';
+  if (actions.saved && actions.openSaved) buttons.append(button('settings save saved', 'badge.saved', actions.openSaved));
+  else if (actions.save) buttons.append(button('settings save', 'badge.save', actions.save));
   buttons.append(button('settings', 'badge.openSettings', actions.openSettings));
   if (actions.placeOnMap) {
     buttons.append(button('settings place', actions.placed ? 'badge.moveOnMap' : 'badge.placeOnMap', actions.placeOnMap));

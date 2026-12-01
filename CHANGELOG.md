@@ -6,6 +6,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Save** button on every badge (SeLoger, Leboncoin, Bien’ici): saves the listing as it is, with its price, surface and rooms, to the saved listings page, without placing it on the map; its position keeps coming from the portal (or its estimate) until you give its address or move it. Once saved, the button says “Saved ✓” and opens the page.
+- **Saved listings page** (link in the “Saved listings” section of the settings, formerly “Placed listings”): every listing you saved or placed on the map, in two columns, with its link to the portal, a **name** and an **address** you can change (pick a search result: the listing moves there), the price, surface and rooms it had when placed, and its **score out of 100** with every line of the badge (time to work and your other places, areas, criteria, shops and market around, density), computed with your current settings. Listings placed before this version have no price / surface saved: place them again from their badge to add them.
+
+### Changed
+- Version 1.0 is named **“Paris update”** (README, roadmap, website).
+- The “Placed listings” section of the settings is now “Saved listings” and only names the listings; the rest is on the new page.
+
+### Fixed
+- Settings map: opening a listing’s surroundings could leave the shops hidden when the shops were turned off (two refreshes finishing in the wrong order).
+
 ## [0.23.0] - 2026-12-01
 
 ### Added

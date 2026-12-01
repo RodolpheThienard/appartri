@@ -5,6 +5,14 @@
  */
 import { isValidLngLat, type LngLat } from './geo';
 
+/** What the listing said when it was placed, to score it on the saved listings page. */
+export interface ListingFacts {
+  price?: number;
+  surface?: number;
+  rooms?: number;
+  energyClass?: string;
+}
+
 export interface ListingPlacement {
   lngLat: LngLat;
   /** What the user saw ("Appartement 2 pièces · Paris 16e (Chaillot)"), to recognize it later. */
@@ -12,7 +20,21 @@ export interface ListingPlacement {
   url?: string;
   /** Epoch milliseconds. */
   at: number;
+  /** Name given by the user (saved listings page); the label otherwise. */
+  name?: string;
+  /** Address typed by the user (saved listings page). */
+  address?: string;
+  /** Price, surface… as on the listing when it was placed (since v0.24). */
+  facts?: ListingFacts;
+  /**
+   * Saved from the badge's "Save" button without placing it: where the position came from (the
+   * portal's address, or an estimate). Absent: placed by hand, which beats every other position.
+   */
+  source?: 'address' | 'estimate';
 }
+
+/** True when the user placed the listing by hand (or gave its address): its position wins. */
+export const placedByHand = (placement: ListingPlacement | undefined): boolean => placement !== undefined && placement.source === undefined;
 
 /** Listing to place, sent by a content script to the settings page. */
 export interface PlacementTarget {
@@ -21,6 +43,7 @@ export interface PlacementTarget {
   url?: string;
   /** Current (approximate) position, to start the map there. */
   near?: LngLat;
+  facts?: ListingFacts;
 }
 
 export const MAX_PLACEMENTS = 500;
@@ -42,6 +65,24 @@ function sanitizeUrl(v: unknown): string | undefined {
   }
 }
 
+const positive = (v: unknown, max: number): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= max ? v : undefined;
+
+/** Validates listing facts (null when none is usable). */
+export function sanitizeFacts(input: unknown): ListingFacts | null {
+  const f = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : null;
+  if (!f) return null;
+  const facts: ListingFacts = {};
+  const price = positive(f.price, 100_000_000);
+  const surface = positive(f.surface, 10_000);
+  const rooms = positive(f.rooms, 50);
+  if (price !== undefined) facts.price = price;
+  if (surface !== undefined) facts.surface = surface;
+  if (rooms !== undefined) facts.rooms = Math.round(rooms);
+  if (typeof f.energyClass === 'string' && /^[A-G]$/.test(f.energyClass)) facts.energyClass = f.energyClass;
+  return Object.keys(facts).length ? facts : null;
+}
+
 /** Validates stored placements (possibly corrupted, or from an imported file). */
 export function sanitizePlacements(input: unknown): Record<string, ListingPlacement> {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return {};
@@ -56,6 +97,13 @@ export function sanitizePlacements(input: unknown): Record<string, ListingPlacem
       ...(url ? { url } : {}),
       at: typeof item.at === 'number' && Number.isFinite(item.at) ? item.at : 0,
     };
+    const name = sanitizeText(item.name, 120);
+    const address = sanitizeText(item.address, 200);
+    const facts = sanitizeFacts(item.facts);
+    if (name) result[id].name = name;
+    if (address) result[id].address = address;
+    if (facts) result[id].facts = facts;
+    if (item.source === 'address' || item.source === 'estimate') result[id].source = item.source;
   }
   return result;
 }
@@ -99,6 +147,7 @@ export function sanitizeTarget(value: unknown): PlacementTarget | null {
     label: sanitizeText(v.label, 200) || v.id,
     ...(url ? { url } : {}),
     ...(isValidLngLat(v.near) ? { near: [v.near[0], v.near[1]] as LngLat } : {}),
+    ...(sanitizeFacts(v.facts) ? { facts: sanitizeFacts(v.facts)! } : {}),
   };
 }
 

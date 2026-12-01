@@ -1,0 +1,42 @@
+/**
+ * What is around a position, asked from the background script (stores, food shops, noise, vibe,
+ * density, shops summary): the same lookups the content scripts make for a badge, all at once,
+ * for pages that score one listing at a time (saved listings page). Only what the profile uses
+ * is asked; a lookup that fails is left out (treated as no data).
+ */
+import type { LngLat } from './geo';
+import type {
+  DensityAtResponse,
+  Message,
+  NearestShopsResponse,
+  NearestStoreResponse,
+  NoiseAtResponse,
+  ShopsSummaryResponse,
+  VibeAtResponse,
+} from './messages';
+import type { Profile } from './profile';
+import type { Nearby } from './scoring';
+
+export async function fetchNearby(point: LngLat, profile: Profile, send: (message: Message) => Promise<unknown>): Promise<Nearby> {
+  const ask = <T>(message: Message): Promise<T | undefined> =>
+    send(message)
+      .then((answer) => (answer ?? undefined) as T | undefined)
+      .catch(() => undefined);
+  const { criteria, advanced } = profile;
+  const [store, shops, noise, vibe, density, shopsSummary] = await Promise.all([
+    criteria.supermarket ? ask<NearestStoreResponse>({ type: 'nearest-store', lngLat: point, rule: criteria.supermarket.value }) : undefined,
+    criteria.shops ? ask<NearestShopsResponse>({ type: 'nearest-shops', lngLat: point, rule: criteria.shops.value }) : undefined,
+    criteria.noise ? ask<NoiseAtResponse>({ type: 'noise-at', lngLat: point }) : undefined,
+    criteria.vibe ? ask<VibeAtResponse>({ type: 'vibe-at', lngLat: point }) : undefined,
+    ask<DensityAtResponse>({ type: 'density-at', lngLat: point }),
+    advanced.lines.nearbyShops !== 'never' || advanced.lines.markets !== 'never' ? ask<ShopsSummaryResponse>({ type: 'shops-summary', lngLat: point }) : undefined,
+  ]);
+  return {
+    ...(store ? { store } : {}),
+    ...(shops ? { shops } : {}),
+    ...(noise ? { noise } : {}),
+    ...(vibe ? { vibe } : {}),
+    ...(density ? { density } : {}),
+    ...(shopsSummary ? { shopsSummary } : {}),
+  };
+}

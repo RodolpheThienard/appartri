@@ -30,7 +30,7 @@ import {
   type Zone,
 } from '@/lib/profile';
 import { searchAddresses, searchAddressesAndStops, type SearchResult } from '@/lib/search';
-import { savePlacement, savePlaces, saveThresholds, saveZones } from '@/lib/storage';
+import { placeListing, savePlaces, saveThresholds, saveZones } from '@/lib/storage';
 import { $, clamp, el } from './dom';
 import { IsochroneManager } from './isochrones';
 import { SearchBox } from './search-box';
@@ -210,8 +210,8 @@ export class Editor {
 
   private onMapClick(lngLat: LngLat): void {
     if (this.mode.kind === 'place-listing') {
-      const { id, label, url } = this.mode.target;
-      void savePlacement(id, { lngLat, label, ...(url ? { url } : {}), at: Date.now() }).then(() => {
+      const { id, label, url, facts } = this.mode.target;
+      void placeListing(id, { lngLat, label, ...(url ? { url } : {}), ...(facts ? { facts } : {}), at: Date.now() }).then(() => {
         document.body.dataset.listingPlaced = id;
         this.onListingPlaced(id);
       });

@@ -13,7 +13,7 @@
  */
 import { isValidLngLat, type LngLat } from './geo';
 import type { Listing } from './listing';
-import type { ListingPlacement } from './placements';
+import { placedByHand, type ListingPlacement } from './placements';
 import { GEOCODING_URL } from './search';
 
 export interface DistrictQuery {
@@ -246,7 +246,8 @@ export function resolveListingLocation(
   placements: Record<string, ListingPlacement> = {},
 ): Listing['location'] {
   const placed = placements[listing.id];
-  if (placed && isValidLngLat(placed.lngLat)) return { lngLat: placed.lngLat, approximate: false, source: 'manual' };
+  // Saved without being placed: the portal and the estimates still give its position.
+  if (placed && placedByHand(placed) && isValidLngLat(placed.lngLat)) return { lngLat: placed.lngLat, approximate: false, source: 'manual' };
   if (listing.location) return listing.location;
   const known = remembered[listing.id];
   if (known && isValidLngLat(known.lngLat)) {

@@ -177,10 +177,14 @@ export class StoresView {
         ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...circleRing(this.around.near, radiusKm)]] }, properties: {} }]
         : [],
     });
-    map.setLayoutProperty(STORE_LAYER, 'visibility', visible ? 'visible' : 'none');
-    map.setLayoutProperty(FOOD_LAYER, 'visibility', visible ? 'visible' : 'none');
-    document.body.dataset.storesShown = visible ? String(this.drawn.stores) : '0';
-    document.body.dataset.foodShown = visible ? String(this.drawn.food) : '0';
+    // Refreshes overlap (stored choice loaded, a listing's surroundings opened…): an older one
+    // finishing last must not undo a newer one, so what to show is read again now.
+    const shown = this.show || this.around !== null;
+    $('stores-legend').classList.toggle('off', !shown);
+    map.setLayoutProperty(STORE_LAYER, 'visibility', shown ? 'visible' : 'none');
+    map.setLayoutProperty(FOOD_LAYER, 'visibility', shown ? 'visible' : 'none');
+    document.body.dataset.storesShown = shown ? String(this.drawn.stores) : '0';
+    document.body.dataset.foodShown = shown ? String(this.drawn.food) : '0';
   }
 
   /** Sends every store and food shop to the map, once (about 12,500 points). */

@@ -11,7 +11,7 @@ flowchart TB
     done["<b>Done · v0.1 – 0.17</b><br/>Map settings<br/>SeLoger · Leboncoin · Bien'ici<br/>Badges and score<br/>Walk / car / transit times<br/>Supermarkets (Île-de-France)<br/>Noise (Grand Paris)"]
     m1["<b>1 · Everyday life</b><br/>v0.18 – 0.20<br/>Shops by category · Markets<br/>Activities · Parks · Vibe"]
     m2["<b>2 · MVP data</b><br/>v0.19 – 0.23<br/>API cache layer<br/>DVF prices · Energy rating<br/>Risks · Noise"]
-    m3["<b>3 · Version 1.0</b><br/>On addons.mozilla.org<br/>Privacy · Portal smoke test"]
+    m3["<b>3 · Version 1.0 “Paris update”</b><br/>On addons.mozilla.org<br/>Privacy · Portal smoke test"]
     done --> m1 --> m2 --> m3
   end
   subgraph after["After 1.0"]
@@ -75,13 +75,13 @@ Goal: the four MVP criteria the portals hide. All need the listing position, all
 
 Done when: a listing badge explains price, energy, risks and noise with their sources, and nothing is fetched twice for the same position.
 
-### 3. Version 1.0 on addons.mozilla.org
+### 3. Version 1.0 “Paris update” on addons.mozilla.org
 Goal: anyone can install it from the store.
 1. Data collection declaration and privacy notice (CORE-15), published on the project website appartri.unimplemented.fr (CORE-20), which also receives the feedback.
 2. Weekly smoke test on the real portals (CORE-14); unit test coverage of the adapters (CORE-08).
 3. Listed, signed release on AMO; first-run onboarding (site access, first place).
 
-Done when: 1.0 is installable from AMO and the CI warns when a portal changes its markup.
+Done when: 1.0 “Paris update” (every criterion working in Paris and Île-de-France) is installable from AMO and the CI warns when a portal changes its markup.
 
 ### 4. All of France (V1)
 Goal: every criterion works outside Paris (COVER-02, COVER-03, DATA-01, DATA-21, MAP-11).

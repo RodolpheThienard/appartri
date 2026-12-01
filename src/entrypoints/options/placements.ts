@@ -1,12 +1,13 @@
 /**
  * "Placed listings" section (GEO-04): listings the user placed on the map from a badge's
- * "Place on map" button. Listed in the sidebar, shown as draggable markers on the map.
+ * "Place on map" button, shown as draggable markers on the map. The sidebar only names them; the
+ * saved listings page (listings.html) shows each one with its score, name, address and details.
  * Reacts to storage changes, so a placement made in another settings tab shows up here too.
  */
 import { Marker, type Map } from 'maplibre-gl';
 import { t, type Locale, type MessageKey } from '@/lib/i18n';
 import type { ListingPlacement } from '@/lib/placements';
-import { loadPlacements, removePlacement, savePlacement, watchPlacements } from '@/lib/storage';
+import { loadPlacements, savePlacement, watchPlacements } from '@/lib/storage';
 import { $, el } from './dom';
 
 export class PlacementsView {
@@ -52,18 +53,10 @@ export class PlacementsView {
     else {
       list.replaceChildren(
         ...entries.map(([id, placement]) => {
-          const remove = el('button', { type: 'button', className: 'danger', textContent: tr('common.delete') });
-          remove.addEventListener('click', () => void removePlacement(id));
-          const actions = el('div', { className: 'actions' });
-          if (placement.url) {
-            actions.append(el('a', { href: placement.url, target: '_blank', rel: 'noopener noreferrer', textContent: tr('options.placements.open') }));
-          }
-          actions.append(remove);
           const card = el(
             'div',
             { className: `card placement${id === this.highlighted ? ' target' : ''}`, dataset: { placementId: id } },
-            el('p', { className: 'label' }, placement.label),
-            actions,
+            el('p', { className: 'label' }, placement.name ?? placement.label),
           );
           card.addEventListener('click', (event) => {
             if ((event.target as HTMLElement).closest('a, button')) return;
@@ -93,12 +86,16 @@ export class PlacementsView {
         marker.on('dragend', () => {
           const { lng, lat } = marker!.getLngLat();
           const current = this.placements[id];
-          if (current) void savePlacement(id, { ...current, lngLat: [lng, lat], at: Date.now() });
+          if (current) {
+            // Moved by hand: its position now wins over the portal's.
+            const { source: _source, ...rest } = current;
+            void savePlacement(id, { ...rest, lngLat: [lng, lat], at: Date.now() });
+          }
         });
         this.markers.set(id, marker);
       }
       marker.setLngLat(placement.lngLat);
-      marker.getElement().title = placement.label;
+      marker.getElement().title = placement.name ?? placement.label;
       marker.getElement().classList.toggle('target', id === this.highlighted);
     }
   }

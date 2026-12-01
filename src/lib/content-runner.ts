@@ -34,7 +34,7 @@ import type { DensityAtResponse, LocateDistrictResponse, Message, NearestShopsRe
 import { noiseKey, type NoiseLookup } from './noise';
 import { vibeKey, type VibeLookup } from './vibe';
 import { densityKey, type DensityLookup } from './density';
-import type { ListingPlacement } from './placements';
+import { placedByHand, sanitizeFacts, type ListingPlacement } from './placements';
 import type { Profile } from './profile';
 import { needsLocation, scoreListing, type ScoreResult, type ScoringContext } from './scoring';
 import type { SiteAdapter } from './sites/types';
@@ -47,6 +47,7 @@ import {
   loadProfile,
   loadRememberedLocations,
   rememberListingLocation,
+  saveListing,
   watchIsochrones,
   watchPlacements,
   watchProfile,
@@ -186,10 +187,18 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   const actions = (listing: Listing, point: LngLat | undefined): BadgeActions => {
     const near = resolveListingLocation(listing, remembered, null, placements)?.lngLat;
     const label = [listing.title, locationLabel(listing)].filter(Boolean).join(' · ') || listing.id;
-    const target = { id: listing.id, label, ...(listing.url ? { url: listing.url } : {}) };
+    const facts = sanitizeFacts({ price: listing.price, surface: listing.surface, rooms: listing.rooms, energyClass: listing.energyClass });
+    const target = { id: listing.id, label, ...(listing.url ? { url: listing.url } : {}), ...(facts ? { facts } : {}) };
+    // Position given by the portal (an address) or estimated (district…), for a listing saved as is.
+    const source = near && resolveListingLocation(listing, remembered, null, placements)?.approximate === false ? 'address' : 'estimate';
     return {
       openSettings,
-      placed: placements[listing.id] !== undefined,
+      placed: placedByHand(placements[listing.id]),
+      saved: placements[listing.id] !== undefined,
+      openSaved: () => void send({ type: 'open-listings' }),
+      ...(point
+        ? { save: () => void saveListing(listing.id, { label, ...(listing.url ? { url: listing.url } : {}), ...(facts ? { facts } : {}), lngLat: point, at: Date.now(), source }).then(() => changed(false)) }
+        : {}),
       placeOnMap: () => void send({ type: 'place-listing', target: { ...target, ...(near ? { near } : {}) } }),
       ...(point ? { showAround: () => void send({ type: 'view-around', target: { ...target, near: point } }) } : {}),
     };
@@ -205,7 +214,7 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     if (listing.location) void rememberListingLocation(listing.id, listing.location);
     const { result, key: scoreKey, point } = score(listing);
     // Skip identical re-renders.
-    const key = JSON.stringify([listing.id, scoreKey]);
+    const key = JSON.stringify([listing.id, scoreKey, placements[listing.id] !== undefined]);
     if (key === lastDetailKey && document.querySelector(BADGE_TAG)) return;
     lastDetailKey = key;
     renderFloatingBadge(document, arrangeLines(result, profile.advanced.lines), locale, actions(listing, point));
@@ -214,7 +223,7 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   const updateCards = (locale: Locale) => {
     const badges = site.parseSearch(document).map(({ listing, card }) => {
       const { result, key, point } = score(listing);
-      return { card, listingId: listing.id, key, result: arrangeLines(result, profile.advanced.lines), actions: () => actions(listing, point) };
+      return { card, listingId: listing.id, key: `${key}|${placements[listing.id] !== undefined}`, result: arrangeLines(result, profile.advanced.lines), actions: () => actions(listing, point) };
     });
     renderCardBadges(badges, locale);
   };

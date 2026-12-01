@@ -52,3 +52,20 @@ describe('lines behind "Show all"', () => {
     expect(root().querySelectorAll('.badge')).toHaveLength(1);
   });
 });
+
+describe('"Save" button', () => {
+  it('saves the listing, then says it is saved and opens the saved listings page', () => {
+    const calls: string[] = [];
+    renderFloatingBadge(document, result, 'fr', { openSettings: () => {}, save: () => calls.push('save') });
+    const save = () => root().querySelector<HTMLButtonElement>('.save')!;
+    expect(save().textContent).toBe('Enregistrer');
+    save().click();
+    renderFloatingBadge(document, result, 'fr', { openSettings: () => {}, save: () => calls.push('save'), saved: true, openSaved: () => calls.push('open') });
+    expect(save().textContent).toBe('Enregistrée ✓');
+    save().click();
+    expect(calls).toEqual(['save', 'open']);
+    // No position yet: nothing to save.
+    renderFloatingBadge(document, result, 'fr', { openSettings: () => {} });
+    expect(root().querySelector('.save')).toBeNull();
+  });
+});

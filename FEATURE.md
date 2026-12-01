@@ -11,7 +11,7 @@ Feature tracking for the extension. See [PLAN.md](PLAN.md) for context.
 | `done` | Finished |
 | `to update` | Done but needs rework (bug, changed requirement, site changed…) |
 
-Phases: **MVP**, **V1**, **V2**, **V3**.
+Phases: **MVP**, **V1**, **V2**, **V3**. The MVP ends with version 1.0, named **“Paris update”** (every MVP criterion working in Paris and Île-de-France, published on addons.mozilla.org); the V1 phase then covers all of France.
 
 Each section ends with **How**: for every open item, the approach, the data, what it depends on, its size and when it is done. Sizes: **S** about a day, **M** a few days, **L** a week or more.
 
@@ -146,7 +146,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | GEO-01 | Read the coordinates present in the portal's page | MVP | done |
 | GEO-02 | Geocode the text with BAN | MVP | todo |
 | GEO-03 | Cross-match ADEME energy ratings (surface + label + town) to refine the address | V1 | todo |
-| GEO-04 | Manual placement of a listing: "Place on map" on any badge, then a click on the settings map; beats every other position; listed (and movable) in the settings, kept in backups | MVP | done |
+| GEO-04 | Manual placement of a listing: "Place on map" on any badge, then a click on the settings map; beats every other position; movable on the settings map, kept in backups; **Save** button on the badges (saved as is, position still from the portal); **saved listings page** (two columns): link to the listing, a name and an address of one's own (the address moves it), price / surface / rooms saved when placed, score out of 100 with every badge line (times to places, areas, criteria, shops…) | MVP | done |
 | GEO-05 | Search results (no coordinates on the portal): exact position remembered from listing pages already opened, otherwise the district center (IGN geocoding: district + postcode, district + town, town, postcode; cached 90 days, paced, retried on errors), shown as approximate | MVP | done |
 
 **How**

@@ -13,7 +13,7 @@ Browser extension to find an apartment using criteria **that real-estate portals
    - 🔴 at least one deal-breaker not met
 3. **Explainable breakdown** on hover: which criteria raise or lower the score.
 4. **Shops around**: on a badge, **Shops around** opens the map on the listing with the grocery stores within walking distance, by price range and size, and the food shops by kind (Île-de-France).
-5. **Place it yourself**: when a portal hides the address and you know where the flat is, **Place on map** on its badge, then click on the map: that position is used from then on.
+5. **Place it yourself**: when a portal hides the address and you know where the flat is, **Place on map** on its badge, then click on the map: that position is used from then on. Or just **Save** it from its badge. The **saved listings** page (link in the “Saved listings” section) shows every listing you placed, with its link, a name and an address you can change (the address moves it), and its score out of 100 with every detail: time to your places, areas, criteria, shops and market around…
 6. **Advanced settings** (top bar of the settings): how much each importance level weighs and how the 100 points are shared, which lines the badges show, the neighborhood vibe scale and the density levels, with a **Reset to defaults** button.
 7. **Feedback**: in the settings, **Suggest a feature**, **Report a bug** (on [appartri.unimplemented.fr](https://appartri.unimplemented.fr/), with your version and browser filled in) or **Share Appartri**. The version is shown in the top bar.
 
@@ -31,7 +31,7 @@ The app is in **English** by default; the language can be changed in the setting
 flowchart TB
   subgraph toV1["Towards 1.0"]
     direction LR
-    done["Done<br/>v0.1 – 0.15"] --> m1["1 · Everyday life<br/>v0.16 – 0.18"] --> m2["2 · MVP data<br/>v0.19 – 0.23"] --> m3["3 · Version 1.0<br/>on AMO"]
+    done["Done<br/>v0.1 – 0.15"] --> m1["1 · Everyday life<br/>v0.16 – 0.18"] --> m2["2 · MVP data<br/>v0.19 – 0.23"] --> m3["3 · Version 1.0<br/>“Paris update”<br/>on AMO"]
   end
   subgraph after["After 1.0"]
     direction LR

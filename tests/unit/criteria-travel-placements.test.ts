@@ -30,7 +30,10 @@ import {
   sanitizePlacements,
   sanitizeTarget,
   type ListingPlacement,
+  placedByHand,
+  sanitizeFacts,
 } from '@/lib/placements';
+import { fetchNearby } from '@/lib/nearby';
 import { DEFAULT_THRESHOLDS, sanitizeCriteria, sanitizePlace, sanitizeProfile, type ListingCriteria, type Place } from '@/lib/profile';
 import { activeCriteria, criterionSubScore, needsLocation, scoreListing, type Reason } from '@/lib/scoring';
 
@@ -309,6 +312,43 @@ describe('listings placed by hand', () => {
     for (let i = 0; i <= MAX_PLACEMENTS; i++) all = addPlacement(all, `id${i}`, { ...placement, at: i });
     expect(Object.keys(all)).toHaveLength(MAX_PLACEMENTS);
     expect(all.id0).toBeUndefined();
+  });
+
+  it('keep the name, address and listing facts given (saved listings page), checked', () => {
+    const named = { ...placement, name: '  Studio   near the castle ', address: '1 Place d’Armes, 78000 Versailles', facts: { price: 1200, surface: 31.5, rooms: 2.2, energyClass: 'D' } };
+    expect(sanitizePlacements({ a: named }).a).toEqual({
+      ...placement,
+      name: 'Studio near the castle',
+      address: '1 Place d’Armes, 78000 Versailles',
+      facts: { price: 1200, surface: 31.5, rooms: 2, energyClass: 'D' },
+    });
+    expect(sanitizeFacts({ price: -3, surface: 'big', energyClass: 'Z' })).toBeNull();
+    expect(sanitizePlacements({ a: { ...placement, name: '', facts: { price: Infinity } } }).a).toEqual(placement);
+    const target = { id: 'lbc:1', label: 'L', facts: { price: 900, rooms: 1 } };
+    expect(parsePlacementHash(placementHash(target))).toEqual(target);
+  });
+
+  it('use the position of a listing placed by hand, not of one only saved', () => {
+    const listing: Listing = { id: 'lbc:9', location: { lngLat: [2.3, 48.8], approximate: true, source: 'area' } };
+    const byHand = { lngLat: [2.31, 48.81] as LngLat, label: 'L', at: 1 };
+    expect(resolveListingLocation(listing, {}, null, { 'lbc:9': byHand })).toEqual({ lngLat: [2.31, 48.81], approximate: false, source: 'manual' });
+    expect(resolveListingLocation(listing, {}, null, { 'lbc:9': { ...byHand, source: 'estimate' } })).toEqual(listing.location);
+    expect(sanitizePlacements({ a: { ...byHand, source: 'estimate' }, b: { ...byHand, source: 'bogus' } })).toEqual({ a: { ...byHand, source: 'estimate' }, b: byHand });
+    expect(placedByHand({ ...byHand, source: 'address' })).toBe(false);
+    expect(placedByHand(byHand)).toBe(true);
+    expect(isMessage({ type: 'open-listings' })).toBe(true);
+  });
+
+  it('ask the background only for what the settings use around a listing', async () => {
+    const asked: string[] = [];
+    const send = async (message: { type: string }) => {
+      asked.push(message.type);
+      return message.type === 'density-at' ? { status: 'found', perKm2: 9000 } : null;
+    };
+    const profile = sanitizeProfile({ criteria: { noise: { value: 65, weight: 2 } }, advanced: { version: 4, lines: { nearbyShops: 'never', markets: 'never' } } });
+    const nearby = await fetchNearby(SORBONNE, profile, send as never);
+    expect(asked.sort()).toEqual(['density-at', 'noise-at']);
+    expect(nearby).toEqual({ density: { status: 'found', perKm2: 9000 } });
   });
 
   it('travel to the settings page in its URL hash', () => {

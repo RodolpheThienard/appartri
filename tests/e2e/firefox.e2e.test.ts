@@ -1235,6 +1235,69 @@ describe('Extension on Firefox', () => {
       expect(placements['lbc:1000000002']!.label).toContain('Notre Dame, Versailles, 78000');
     });
 
+    it('saves a listing from its badge, keeping the position the portal gives', async () => {
+      await driver.switchTo().window(listTab);
+      const button = (css: string) =>
+        driver.executeScript<string | null>(
+          `const b = document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot.querySelector('${css}'); return b && b.textContent;`,
+        );
+      await driver.wait(async () => (await button('.save')) === en['badge.save'], 10_000);
+      await driver.executeScript(`document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot.querySelector('.save').click()`);
+      await driver.wait(async () => (await button('.save')) === en['badge.saved'], 10_000);
+      // Saved as is: not "placed by hand", its position still comes from the portal.
+      expect(await badgeText('lbc:1000000001')).not.toContain(en['badge.locationManual']);
+      await driver.switchTo().window(optionsHandle);
+      const saved = await driver.executeAsyncScript<Record<string, { source?: string; facts?: object; lngLat: number[] }>>(
+        `const done = arguments[0]; browser.storage.local.get('listingPlacements').then((r) => done(r.listingPlacements ?? {}));`,
+      );
+      expect(saved['lbc:1000000001']).toMatchObject({ source: 'estimate', facts: { price: expect.any(Number) } });
+    });
+
+    it('shows the placed listing on the saved listings page: link, name, address, score and details', async () => {
+      await driver.switchTo().window(optionsHandle);
+      const stored = () =>
+        driver.executeAsyncScript<Record<string, { name?: string; address?: string; lngLat: number[]; facts?: Record<string, unknown> }>>(
+          `const done = arguments[0]; browser.storage.local.get('listingPlacements').then((r) => done(r.listingPlacements ?? {}));`,
+        );
+      // Placed from its badge: what the listing said was saved with it.
+      expect((await stored())['lbc:1000000002']!.facts).toMatchObject({ price: expect.any(Number) });
+      await driver.findElement(By.css('#open-listings')).click();
+      await driver.wait(async () => (await bodyData(driver, 'listings-ready')) === '1', 10_000);
+      const card = () => driver.findElement(By.css('[data-placement-id="lbc:1000000002"]'));
+      // Score out of 100 and every line of the badge (here: the place set, the position placed by hand).
+      await driver.wait(async () => /\d+\/100/.test(await (await card()).findElement(By.css('.score-pill')).getText()), 10_000);
+      expect(await (await card()).findElement(By.css('.details')).getText()).toContain(en['badge.locationManual']);
+      expect(await (await card()).findElement(By.css('a[href*="leboncoin"]')).getText()).toBe(en['listings.open']);
+      // The listing saved from its badge is there too, its position marked as estimated.
+      expect(await driver.findElement(By.css('[data-placement-id="lbc:1000000001"]')).getText()).toContain(en['listings.estimated']);
+      expect(await bodyData(driver, 'listings')).toBe('2');
+
+      // A name of one's own.
+      const name = await (await card()).findElement(By.css('input[data-role="name"]'));
+      await name.clear();
+      await name.sendKeys('Studio near the castle', Key.TAB);
+      await driver.wait(async () => (await stored())['lbc:1000000002']!.name === 'Studio near the castle', 10_000);
+
+      // An address: searched (answer faked: no network in tests), picked, the listing moves there.
+      await driver.executeScript(`window.fetch = async () => new Response(JSON.stringify({ features: [
+        { geometry: { type: 'Point', coordinates: [2.1301, 48.8049] }, properties: { name: '1 Place d’Armes', postcode: '78000', city: 'Versailles' } },
+      ] }), { headers: { 'Content-Type': 'application/json' } });`);
+      const address = await (await card()).findElement(By.css('input[data-role="address"]'));
+      await address.sendKeys('1 place d armes versailles');
+      const result = await driver.wait(until.elementLocated(By.css('[data-placement-id="lbc:1000000002"] .address-results li')), 10_000);
+      await result.click();
+      await driver.wait(async () => (await stored())['lbc:1000000002']!.address === '1 Place d’Armes, 78000 Versailles', 10_000);
+      expect((await stored())['lbc:1000000002']!.lngLat).toEqual([2.1301, 48.8049]);
+      expect((await stored())['lbc:1000000002']!.name).toBe('Studio near the castle');
+      await driver.wait(async () => (await (await card()).findElement(By.css('input[data-role="address"]')).getAttribute('value')) === '1 Place d’Armes, 78000 Versailles', 10_000);
+      if (process.env.SHOT_LISTINGS) {
+        await driver.sleep(1000);
+        writeFileSync(process.env.SHOT_LISTINGS, await driver.takeScreenshot(), 'base64');
+      }
+
+      await openOptions(driver);
+    });
+
     it('empties the cache, keeping settings and placed listings', async () => {
       const cache = await driver.executeAsyncScript<Record<string, unknown>>(
         `const done = arguments[0]; browser.storage.local.get(['geocodeCache', 'listingLocations']).then(done);`,
@@ -1247,7 +1310,7 @@ describe('Extension on Firefox', () => {
       expect(await stats().getAttribute('data-listings')).toBe('0');
       expect((await readStoredProfile(driver)).places).toHaveLength(1);
       await openOptions(driver);
-      await driver.wait(async () => (await bodyData(driver, 'placements')) === '1', 10_000);
+      await driver.wait(async () => (await bodyData(driver, 'placements')) === '2', 10_000);
       // Put the cache back for the next tests (pre-located districts).
       expect(await setStorage(cache)).toBe('ok');
     });

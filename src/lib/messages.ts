@@ -10,6 +10,8 @@ import type { StoreLookup, SupermarketRule } from './supermarkets';
 
 export type Message =
   | { type: 'open-options' }
+  /** Opens the saved listings page (badge's "Saved" button). */
+  | { type: 'open-listings' }
   | { type: 'locate-district'; query: DistrictQuery }
   /** Opens the settings map to place a listing by hand. */
   | { type: 'place-listing'; target: PlacementTarget }
@@ -46,6 +48,7 @@ export function isMessage(value: unknown): value is Message {
   const message = value as { type?: unknown; query?: unknown; target?: unknown };
   switch (message.type) {
     case 'open-options':
+    case 'open-listings':
       return true;
     case 'locate-district':
       return typeof message.query === 'object' && message.query !== null;
