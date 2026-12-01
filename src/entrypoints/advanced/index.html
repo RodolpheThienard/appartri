@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-i18n="advanced.pageTitle">Appartri — Advanced settings</title>
+  </head>
+  <body class="advanced-page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>
+        </span>
+        <h1>Appartri</h1>
+        <span class="version" data-role="version"></span>
+      </div>
+      <p class="subtitle" data-i18n="advanced.subtitle"></p>
+      <a class="button-link" href="options.html" data-i18n="advanced.back"></a>
+    </header>
+    <main class="advanced">
+      <section class="banner warning" role="note">
+        <p><b data-i18n="advanced.warningTitle"></b></p>
+        <p data-i18n="advanced.warning"></p>
+        <button id="reset-advanced" type="button" class="primary" data-i18n="advanced.reset"></button>
+        <p id="reset-status" class="hint-text" role="status"></p>
+      </section>
+
+      <section class="panel" id="advanced-weights">
+        <h2 data-i18n="advanced.weights.title"></h2>
+        <p class="hint-text" data-i18n="advanced.weights.hint"></p>
+        <div class="fields" id="weight-fields"></div>
+        <h3 data-i18n="advanced.weights.sharesTitle"></h3>
+        <table class="shares">
+          <thead>
+            <tr><th data-i18n="advanced.weights.item"></th><th data-i18n="advanced.weights.importance"></th><th data-i18n="advanced.weights.points"></th></tr>
+          </thead>
+          <tbody id="weight-shares"></tbody>
+        </table>
+        <p class="hint-text" data-i18n="advanced.weights.sharesHint"></p>
+      </section>
+
+      <section class="panel" id="advanced-lines">
+        <h2 data-i18n="advanced.lines.title"></h2>
+        <p class="hint-text" data-i18n="advanced.lines.hint"></p>
+        <div class="checks" id="line-fields"></div>
+      </section>
+
+      <section class="panel" id="advanced-vibe">
+        <h2 data-i18n="advanced.vibe.title"></h2>
+        <p class="hint-text" data-i18n="advanced.vibe.hint"></p>
+        <div class="fields" id="vibe-fields"></div>
+      </section>
+
+      <section class="panel" id="advanced-density">
+        <h2 data-i18n="advanced.density.title"></h2>
+        <p class="hint-text" data-i18n="advanced.density.hint"></p>
+        <div class="fields" id="density-fields"></div>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

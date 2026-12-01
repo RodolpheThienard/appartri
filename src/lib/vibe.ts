@@ -36,21 +36,33 @@ export type VibeLookup =
   /** No map where the listing is. */
   | { status: 'outside' };
 
-/**
- * Activity points: a bar counts twice, a place open late 2 more. Calm up to CALM_MAX, lively from LIVELY_MIN. Calibrated on
- * known places (exact counts): Rue de Lappe 234, Canal Saint-Martin 79, Butte-aux-Cailles 51,
- * Versailles center 46, Rue Lecourbe 29, a Boulogne side street 18, Rue de la Pompe 5.
- */
-export const CALM_MAX = 10;
-export const LIVELY_MIN = 50;
-
-export function activity(bars: number, food: number, late = 0): number {
-  return 2 * bars + food + 2 * late;
+/** How activity points are counted and where calm and lively start (advanced settings). */
+export interface VibeScale {
+  barPoints: number;
+  foodPoints: number;
+  /** Added for each place open late. */
+  latePoints: number;
+  /** Calm up to this many points. */
+  calmMax: number;
+  /** Lively from this many points. */
+  livelyMin: number;
 }
 
-export function classifyVibe(bars: number, food: number, late = 0): Vibe {
-  const points = activity(bars, food, late);
-  return points <= CALM_MAX ? 'calm' : points >= LIVELY_MIN ? 'lively' : 'balanced';
+/**
+ * Default scale: a bar counts twice, a place open late 2 more; calm up to 10, lively from 50.
+ * Calibrated on known places (exact counts): Rue de Lappe 234, Canal Saint-Martin 79,
+ * Butte-aux-Cailles 51, Versailles center 46, Rue Lecourbe 29, a Boulogne side street 18,
+ * Rue de la Pompe 5.
+ */
+export const DEFAULT_VIBE_SCALE: VibeScale = { barPoints: 2, foodPoints: 1, latePoints: 2, calmMax: 10, livelyMin: 50 };
+
+export function activity(bars: number, food: number, late = 0, scale: VibeScale = DEFAULT_VIBE_SCALE): number {
+  return scale.barPoints * bars + scale.foodPoints * food + scale.latePoints * late;
+}
+
+export function classifyVibe(bars: number, food: number, late = 0, scale: VibeScale = DEFAULT_VIBE_SCALE): Vibe {
+  const points = activity(bars, food, late, scale);
+  return points <= scale.calmMax ? 'calm' : points >= scale.livelyMin ? 'lively' : 'balanced';
 }
 
 /** Bars and places to eat stored in a pixel value. */

@@ -4,14 +4,15 @@
  * shipped with the extension, colored here and smoothed by the map (linear resampling), each
  * with its toggle and legend. Loaded only when shown; the choice is remembered.
  */
-import type { Map as MapLibre } from 'maplibre-gl';
+import type { ImageSource, Map as MapLibre } from 'maplibre-gl';
+import { defaultAdvanced, type AdvancedSettings } from '@/lib/advanced';
 import { browser, type PublicPath } from 'wxt/browser';
-import { t, type Locale, type MessageKey } from '@/lib/i18n';
+import { formatNumber, t, type Locale, type MessageKey } from '@/lib/i18n';
 import { NOISE_LEVELS, NOISE_META_PATH, NOISE_PATH } from '@/lib/noise';
 import { gridCorners, loadGrid, type Grid } from '@/lib/raster';
 import { DENSITY_LEVELS, DENSITY_META_PATH, DENSITY_PATH, decodeDensity, densityLevel, type DensityLevel } from '@/lib/density';
 import { loadShowDensity, loadShowNoise, loadShowVibe, saveShowDensity, saveShowNoise, saveShowVibe } from '@/lib/storage';
-import { activity, CALM_MAX, decodeLate, decodeVibe, LIVELY_MIN, VIBE_LATE_PATH, VIBE_META_PATH, VIBE_PATH } from '@/lib/vibe';
+import { activity, decodeLate, decodeVibe, VIBE_LATE_PATH, VIBE_META_PATH, VIBE_PATH } from '@/lib/vibe';
 import { $, el } from './dom';
 
 type Rgba = [number, number, number, number];
@@ -30,7 +31,7 @@ interface GradientConfig {
   metaPath: PublicPath;
   /** Color of a pixel (its value in each map), null for transparent. */
   color: (value: number, extra: number) => Rgba | null;
-  legend: LegendItem[];
+  legend: (locale: Locale) => LegendItem[];
   load: () => Promise<boolean>;
   save: (show: boolean) => Promise<void>;
 }
@@ -44,8 +45,11 @@ export const NOISE_COLORS: Record<(typeof NOISE_LEVELS)[number], Rgba> = {
   75: [130, 50, 170, 185],
 };
 
-/** Vibe levels; calm stays transparent. */
-const VERY_LIVELY_MIN = 90;
+/** Scales from the advanced settings (vibe, density levels), updated by `setAdvanced`. */
+let advanced: AdvancedSettings = defaultAdvanced();
+
+/** Vibe levels; calm stays transparent. Very lively: past this many times the lively start. */
+const VERY_LIVELY_FACTOR = 1.8;
 export const VIBE_COLORS = {
   balanced: [60, 200, 180, 95] as Rgba,
   lively: [255, 155, 94, 140] as Rgba,
@@ -57,7 +61,7 @@ const NOISE: GradientConfig = {
   paths: [NOISE_PATH],
   metaPath: NOISE_META_PATH,
   color: (value) => NOISE_COLORS[value as keyof typeof NOISE_COLORS] ?? null,
-  legend: [
+  legend: () => [
     ...NOISE_LEVELS.map((level) => ({ color: NOISE_COLORS[level], label: level === 75 ? '≥ 75 dB' : `${level}–${level + 5} dB` })),
     { color: null, label: { key: 'options.neighborhood.quiet' } },
   ],
@@ -71,12 +75,13 @@ const VIBE: GradientConfig = {
   metaPath: VIBE_META_PATH,
   color: (value, late) => {
     const { bars, food } = decodeVibe(value);
-    const points = activity(bars, food, decodeLate(late));
-    if (points <= CALM_MAX) return null;
-    if (points < LIVELY_MIN) return VIBE_COLORS.balanced;
-    return points < VERY_LIVELY_MIN ? VIBE_COLORS.lively : VIBE_COLORS.veryLively;
+    const scale = advanced.vibe;
+    const points = activity(bars, food, decodeLate(late), scale);
+    if (points <= scale.calmMax) return null;
+    if (points < scale.livelyMin) return VIBE_COLORS.balanced;
+    return points < scale.livelyMin * VERY_LIVELY_FACTOR ? VIBE_COLORS.lively : VIBE_COLORS.veryLively;
   },
-  legend: [
+  legend: () => [
     { color: VIBE_COLORS.balanced, label: { key: 'options.neighborhood.vibe.balanced' } },
     { color: VIBE_COLORS.lively, label: { key: 'options.neighborhood.vibe.lively' } },
     { color: VIBE_COLORS.veryLively, label: { key: 'options.neighborhood.vibe.veryLively' } },
@@ -99,16 +104,21 @@ const DENSITY: GradientConfig = {
   paths: [DENSITY_PATH],
   metaPath: DENSITY_META_PATH,
   color: (value) => {
-    const level = densityLevel(decodeDensity(value));
+    const level = densityLevel(decodeDensity(value), advanced.density);
     return level === 'sparse' ? null : DENSITY_COLORS[level];
   },
-  legend: [
-    ...DENSITY_LEVELS.slice(1).map(([level, min], i, levels) => ({
-      color: DENSITY_COLORS[level as Exclude<DensityLevel, 'sparse'>],
-      label: i + 1 < levels.length ? `${min / 1000}–${levels[i + 1]![1] / 1000}k /km²` : `≥ ${min / 1000}k /km²`,
-    })),
-    { color: null, label: { key: 'options.neighborhood.density.sparse' } },
-  ],
+  legend: (locale) => {
+    const levels = DENSITY_LEVELS.filter((level): level is Exclude<DensityLevel, 'sparse'> => level !== 'sparse');
+    const n = (value: number) => formatNumber(locale, value, 0);
+    return [
+      ...levels.map((level, i) => {
+        const min = advanced.density[level];
+        const next = levels[i + 1];
+        return { color: DENSITY_COLORS[level], label: next ? `${n(min)}–${n(advanced.density[next])} /km²` : `≥ ${n(min)} /km²` };
+      }),
+      { color: null, label: { key: 'options.neighborhood.density.sparse' } },
+    ];
+  },
   load: loadShowDensity,
   save: saveShowDensity,
 };
@@ -117,6 +127,7 @@ export class GradientLayer {
   private show = false;
   private grids: Promise<Grid[] | null> | null = null;
   private added = false;
+  private colored = '';
 
   constructor(
     private config: GradientConfig,
@@ -140,6 +151,17 @@ export class GradientLayer {
   setLocale(locale: Locale): void {
     this.locale = locale;
     this.renderLegend();
+  }
+
+  /** Colors again with the current advanced settings (only when they changed this layer). */
+  async recolor(): Promise<void> {
+    this.renderLegend();
+    if (!this.added || !this.map) return;
+    const grids = await this.load();
+    const key = JSON.stringify([advanced.vibe, advanced.density]);
+    if (!grids || key === this.colored) return;
+    this.colored = key;
+    (this.map.getSource(this.config.name) as ImageSource | undefined)?.updateImage({ url: colorize(grids, this.config.color) });
   }
 
   private get layerId(): string {
@@ -186,6 +208,7 @@ export class GradientLayer {
     const map = this.map;
     const add = () => {
       if (!this.added) {
+        this.colored = JSON.stringify([advanced.vibe, advanced.density]);
         map.addSource(this.config.name, { type: 'image', url: colorize(grids, this.config.color), coordinates: gridCorners(grid) });
         // Under the stores and the places, over the base map.
         const before = map.getLayer('zones-fill') ? 'zones-fill' : undefined;
@@ -204,13 +227,19 @@ export class GradientLayer {
   private renderLegend(): void {
     const rgba = (color: Rgba | null) => (color ? `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${(color[3] / 255).toFixed(2)})` : 'transparent');
     $(`${this.config.name}-legend`).replaceChildren(
-      ...this.config.legend.map(({ color, label }) => {
+      ...this.config.legend(this.locale).map(({ color, label }) => {
         const swatch = el('i');
         swatch.style.setProperty('--c', rgba(color));
         return el('span', {}, swatch, typeof label === 'string' ? label : t(this.locale, label.key));
       }),
     );
   }
+}
+
+/** New advanced settings: scales used to color the layers and their legends. */
+export function setAdvanced(next: AdvancedSettings, layers: GradientLayer[]): void {
+  advanced = next;
+  for (const layer of layers) void layer.recolor();
 }
 
 export const noiseLayer = (map: MapLibre | null, locale: Locale) => new GradientLayer(NOISE, map, locale);

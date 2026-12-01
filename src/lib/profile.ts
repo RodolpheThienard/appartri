@@ -1,6 +1,7 @@
 /** User search profile, stored locally in the browser. */
 import { circleRing, isValidLngLat, type LngLat } from './geo';
 import { isLanguagePreference, type LanguagePreference } from './i18n';
+import { sanitizeAdvanced, type AdvancedSettings } from './advanced';
 import { sanitizeMaxNoise } from './noise';
 import { sanitizeVibe, type Vibe } from './vibe';
 import { sanitizeSupermarketRule, type SupermarketRule } from './supermarkets';
@@ -125,6 +126,8 @@ export interface Profile {
   zones: Zone[];
   thresholds: Thresholds;
   criteria: ListingCriteria;
+  /** Tuning of the scoring and the badges (advanced settings page). */
+  advanced: AdvancedSettings;
 }
 
 /** Paris by default. */
@@ -147,6 +150,7 @@ export function defaultProfile(): Profile {
     zones: [],
     thresholds: { ...DEFAULT_THRESHOLDS },
     criteria: {},
+    advanced: sanitizeAdvanced(undefined),
   };
 }
 
@@ -298,6 +302,8 @@ export function sanitizeProfile(input: unknown): Profile {
     thresholds: sanitizeThresholds(p.thresholds),
     // Added in v0.12: older profiles have no criteria.
     criteria: sanitizeCriteria(p.criteria),
+    // Added in v0.20.
+    advanced: sanitizeAdvanced(p.advanced),
   };
 }
 

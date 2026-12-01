@@ -14,7 +14,8 @@ Browser extension to find an apartment using criteria **that real-estate portals
 3. **Explainable breakdown** on hover: which criteria raise or lower the score.
 4. **Shops around**: on a badge, **Shops around** opens the map on the listing with the grocery stores within walking distance, by price range and size (Île-de-France).
 5. **Place it yourself**: when a portal hides the address and you know where the flat is, **Place on map** on its badge, then click on the map: that position is used from then on.
-6. **Feedback**: in the settings, **Suggest a feature**, **Report a bug** (on [appartri.unimplemented.fr](https://appartri.unimplemented.fr/), with your version and browser filled in) or **Share Appartri**. The version is shown in the top bar.
+6. **Advanced settings** (top bar of the settings): how much each importance level weighs and how the 100 points are shared, which lines the badges show, the neighborhood vibe scale and the density levels, with a **Reset to defaults** button.
+7. **Feedback**: in the settings, **Suggest a feature**, **Report a bug** (on [appartri.unimplemented.fr](https://appartri.unimplemented.fr/), with your version and browser filled in) or **Share Appartri**. The version is shown in the top bar.
 
 Data comes mostly from public sources (BAN, ADEME, DVF, Géorisques, IGN, INSEE, OpenStreetMap…) and settings stay stored locally in the browser.
 
@@ -127,7 +128,7 @@ Adding a portal: write `src/lib/sites/<site>.ts` exporting a `SiteAdapter` (`par
 
 ## Your settings
 
-Places (and their travel times), areas, listing criteria, badge thresholds, language, map position and which settings sections are open are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change; listings you placed by hand are under `listingPlacements`. Whether grocery stores are shown on the map is under `showStores`. Your PRIM API key (public transport times) is under `primApiKey`: it stays on this device and is not included in backups. The reachable areas of your places (`isochrones`) and the caches (listing positions, districts) are rebuilt when needed; **Clear cache** in the Backup section empties the caches without touching your settings.
+Places (and their travel times), areas, listing criteria, badge thresholds, advanced settings, language, map position and which settings sections are open are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change; listings you placed by hand are under `listingPlacements`. Whether grocery stores are shown on the map is under `showStores`. Your PRIM API key (public transport times) is under `primApiKey`: it stays on this device and is not included in backups. The reachable areas of your places (`isochrones`) and the caches (listing positions, districts) are rebuilt when needed; **Clear cache** in the Backup section empties the caches without touching your settings.
 
 - **Updating**: install the new `.zip` **over** the installed extension (`about:addons` → ⚙️ → **Install Add-on From File…**, or **Reload** in `about:debugging`): same add-on ID, your settings are kept (covered by an E2E test). The ID, `apapartri@rodolphethienard.github.io`, keeps the project's former name on purpose: changing it would make Firefox treat the extension as a new add-on, without your settings. Older settings formats are converted automatically.
 - **Uninstalling the extension deletes them** (export them first, see Backup below).

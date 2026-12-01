@@ -1,4 +1,5 @@
 import { storage } from 'wxt/utils/storage';
+import type { AdvancedSettings } from './advanced';
 import type { LanguagePreference } from './i18n';
 import { sanitizeIsochrones, type Isochrone } from './isochrone';
 import type { Listing } from './listing';
@@ -65,6 +66,10 @@ export function saveZones(zones: Zone[]): Promise<void> {
 
 export function saveThresholds(thresholds: Thresholds): Promise<void> {
   return updateProfile({ thresholds });
+}
+
+export function saveAdvanced(advanced: AdvancedSettings): Promise<void> {
+  return updateProfile({ advanced });
 }
 
 export function saveCriteria(criteria: ListingCriteria): Promise<void> {

@@ -6,6 +6,7 @@
  * Hosts expose `data-color` / `data-score` for tests and debugging.
  */
 import { formatNumber, t, type Locale, type MessageKey } from './i18n';
+import type { BadgeLineGroup } from './advanced';
 import type { Reason, ScoreResult } from './scoring';
 import { VIBE_EXACT_MAX, VIBE_RADIUS } from './vibe';
 
@@ -14,6 +15,45 @@ export const CARD_BADGE_TAG = 'appartri-card-badge';
 
 const withDealBreaker = (text: string, failed: boolean, dealBreaker: boolean, locale: Locale) =>
   failed && dealBreaker ? `${text} (${t(locale, 'badge.dealBreaker')})` : text;
+
+/** Group of a badge line, for hiding it (advanced settings); null for status lines, always shown. */
+export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
+  switch (reason.type) {
+    case 'location-manual':
+    case 'location-approximate':
+    case 'location-basis':
+      return 'location';
+    case 'zone-inside':
+    case 'zone-outside-all':
+    case 'zone-excluded':
+      return 'zones';
+    case 'place':
+    case 'place-travel':
+      return 'places';
+    case 'criterion':
+    case 'criterion-unknown':
+      return 'criteria';
+    case 'supermarket':
+    case 'supermarket-unknown':
+      return 'shops';
+    case 'noise':
+    case 'noise-unknown':
+      return 'noise';
+    case 'vibe':
+    case 'vibe-unknown':
+      return 'vibe';
+    case 'density':
+      return 'density';
+    default:
+      return null;
+  }
+}
+
+/** The result without the lines the user chose to hide (score and color unchanged). */
+export function withoutHiddenLines(result: ScoreResult, hidden: readonly BadgeLineGroup[]): ScoreResult {
+  if (hidden.length === 0) return result;
+  return { ...result, reasons: result.reasons.filter((reason) => !hidden.includes(badgeLineGroup(reason)!)) };
+}
 
 export function describeReason(reason: Reason, locale: Locale): string {
   switch (reason.type) {

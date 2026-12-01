@@ -1,0 +1,179 @@
+/**
+ * Advanced settings page: values that tune the scoring and the badges (src/lib/advanced.ts), with
+ * a warning, a reset to the defaults, and how the 100 points of the score are shared.
+ * Saved to the profile on every change; content scripts and the settings map follow live.
+ */
+import '@fontsource-variable/space-grotesk';
+import '../options/style.css';
+import { browser } from 'wxt/browser';
+import { BADGE_LINE_GROUPS, defaultAdvanced, MAX_WEIGHT_POINTS, sanitizeAdvanced, weightShares, type AdvancedSettings } from '@/lib/advanced';
+import { DENSITY_LEVELS } from '@/lib/density';
+import { resolveLocale, t, translatePage, type Locale, type MessageKey } from '@/lib/i18n';
+import type { Profile } from '@/lib/profile';
+import { loadProfile, saveAdvanced, watchProfile } from '@/lib/storage';
+import type { VibeScale } from '@/lib/vibe';
+import { $, el } from '../options/dom';
+
+let profile: Profile;
+let locale: Locale = 'en';
+const tr = (key: MessageKey, params?: Record<string, string | number>) => t(locale, key, params);
+
+/** Saves the settings being edited, sanitized (out-of-range values are brought back in range). */
+function save(): void {
+  profile = { ...profile, advanced: sanitizeAdvanced(pending) };
+  void saveAdvanced(profile.advanced);
+  renderShares();
+}
+
+/** A number field showing `value`; `write` puts a new value in the settings being edited. */
+function numberField(label: string, value: number, attrs: { min: number; max: number; step: number; id: string }, write: (value: number) => void) {
+  const input = el('input', { type: 'number', value: String(value), min: String(attrs.min), max: String(attrs.max), step: String(attrs.step), id: attrs.id });
+  input.addEventListener('change', () => {
+    const number = Number(input.value);
+    if (input.value.trim() === '' || !Number.isFinite(number)) return;
+    write(number);
+    save();
+    // Show the values kept (clamped, levels kept in order).
+    render();
+  });
+  return el('label', { className: 'field' }, el('span', {}, label), input);
+}
+
+function renderWeights(): void {
+  const levels: [MessageKey, number][] = [
+    ['options.places.weightLow', 0],
+    ['options.places.weightMedium', 1],
+    ['options.places.weightHigh', 2],
+  ];
+  $('weight-fields').replaceChildren(
+    ...levels.map(([key, i]) =>
+      numberField(tr(key), profile.advanced.weights[i]!, { min: 0, max: MAX_WEIGHT_POINTS, step: 0.5, id: `weight-${i + 1}` }, (value) => {
+        pending.weights[i] = value;
+      }),
+    ),
+  );
+}
+
+function renderShares(): void {
+  const levelNames = ['options.places.weightLow', 'options.places.weightMedium', 'options.places.weightHigh'] as const;
+  const levelName = (level: 1 | 2 | 3) => tr(levelNames[level - 1]!);
+  const shares = weightShares(profile);
+  $('weight-shares').replaceChildren(
+    ...(shares.length === 0
+      ? [el('tr', {}, el('td', { colSpan: 3, className: 'empty', textContent: tr('advanced.weights.none') }))]
+      : shares.map((share) =>
+          el(
+            'tr',
+            { dataset: { share: share.name } },
+            el('td', { textContent: share.kind === 'place' ? share.name : criterionName(share.name) }),
+            el('td', { textContent: levelName(share.level) }),
+            el('td', { textContent: `${share.points} / 100` }),
+          ),
+        )),
+  );
+}
+
+function criterionName(key: string): string {
+  const names: Record<string, MessageKey> = {
+    maxPrice: 'badge.criterionName.maxPrice',
+    maxPricePerM2: 'badge.criterionName.maxPricePerM2',
+    minSurface: 'badge.criterionName.minSurface',
+    minRooms: 'badge.criterionName.minRooms',
+    energyClass: 'badge.criterionName.energyClass',
+    supermarket: 'options.criteria.supermarket',
+    noise: 'options.criteria.noise',
+    vibe: 'options.criteria.vibe',
+  };
+  return names[key] ? tr(names[key]!) : key;
+}
+
+function renderLines(): void {
+  $('line-fields').replaceChildren(
+    ...BADGE_LINE_GROUPS.map((group) => {
+      const box = el('input', { type: 'checkbox', checked: !profile.advanced.hiddenLines.includes(group) });
+      box.dataset.line = group;
+      box.addEventListener('change', () => {
+        pending.hiddenLines = box.checked ? pending.hiddenLines.filter((g) => g !== group) : [...pending.hiddenLines, group];
+        save();
+      });
+      return el('label', { className: 'check' }, box, tr(`advanced.lines.${group}` as MessageKey));
+    }),
+  );
+}
+
+function renderVibe(): void {
+  const fields: [keyof VibeScale, number, number][] = [
+    ['barPoints', 10, 0.5],
+    ['foodPoints', 10, 0.5],
+    ['latePoints', 10, 0.5],
+    ['calmMax', 500, 1],
+    ['livelyMin', 1000, 1],
+  ];
+  $('vibe-fields').replaceChildren(
+    ...fields.map(([key, max, step]) =>
+      numberField(tr(`advanced.vibe.${key}` as MessageKey), profile.advanced.vibe[key], { min: 0, max, step, id: `vibe-${key}` }, (value) => {
+        pending.vibe[key] = value;
+      }),
+    ),
+  );
+}
+
+function renderDensity(): void {
+  const levels = DENSITY_LEVELS.filter((level) => level !== 'sparse');
+  $('density-fields').replaceChildren(
+    ...levels.map((level) =>
+      numberField(
+        tr('advanced.density.from', { level: tr(`badge.densityLevel.${level}` as MessageKey) }),
+        profile.advanced.density[level],
+        { min: 1, max: 200_000, step: 100, id: `density-${level}` },
+        (value) => {
+          pending.density[level] = value;
+        },
+      ),
+    ),
+  );
+}
+
+/**
+ * Settings being edited: fields write into it, `update` saves a sanitized copy. Reset after each
+ * render from the saved settings.
+ */
+let pending: AdvancedSettings = defaultAdvanced();
+
+function render(): void {
+  pending = structuredClone(profile.advanced);
+  renderWeights();
+  renderShares();
+  renderLines();
+  renderVibe();
+  renderDensity();
+}
+
+async function init(): Promise<void> {
+  profile = await loadProfile();
+  locale = resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);
+  translatePage(document, locale);
+  const version = browser.runtime.getManifest().version;
+  for (const element of document.querySelectorAll<HTMLElement>('[data-role="version"]')) element.textContent = `v${version}`;
+  render();
+
+  $('reset-advanced').addEventListener('click', () => {
+    if (!confirm(tr('advanced.resetConfirm'))) return;
+    profile = { ...profile, advanced: defaultAdvanced() };
+    void saveAdvanced(profile.advanced);
+    render();
+    $('reset-status').textContent = tr('advanced.resetDone');
+  });
+
+  // Places and criteria edited on the settings page meanwhile: the shares follow.
+  watchProfile((next) => {
+    const changedHere = JSON.stringify(next.advanced) === JSON.stringify(profile.advanced);
+    profile = next;
+    if (changedHere) renderShares();
+    else render();
+    document.body.dataset.advancedSaved = String(Date.now());
+  });
+  document.body.dataset.advancedReady = '1';
+}
+
+void init();

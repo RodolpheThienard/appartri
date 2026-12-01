@@ -90,6 +90,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | MAP-05 | Select neighborhoods / towns / districts | V1 | todo |
 | MAP-06 | "My criteria": max price, max price per m², min surface, min rooms, worst energy class; each optional, weighted, possibly a deal-breaker | MVP | done |
 | MAP-07 | Toggleable data layers (noise, risks, DVF prices, air, fiber, schools, green spaces): stores, noise, vibe and population density done | V1 | doing |
+| MAP-15 | Advanced settings page: points of each importance level and how the 100 points are shared, badge lines shown on the portals, vibe scale, density levels; warning and reset to defaults. New tunable values go there | V1 | done |
 | MAP-14 | "Show only this on the map": a checkbox per section (places, areas, shops, neighborhood, placed listings) hides what the others draw while it is edited | V1 | done |
 | MAP-08 | Compatibility heatmap (theoretical score per area) | V1 | todo |
 | MAP-09 | Multiple search profiles (e.g. rental alone / purchase as a couple) | V1 | todo |

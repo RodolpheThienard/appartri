@@ -22,18 +22,15 @@ export type DensityLookup = { status: 'found'; perKm2: number } | { status: 'out
  * From sparsely populated to very dense, with the lowest density of each level. Checked on known
  * places: Paris 11e 39,600, Boulogne 20,000, Versailles 12,000, Le Vésinet (houses) 6,800.
  */
-export const DENSITY_LEVELS = [
-  ['sparse', 0],
-  ['residential', 500],
-  ['urban', 8_000],
-  ['dense', 15_000],
-  ['veryDense', 30_000],
-] as const;
-export type DensityLevel = (typeof DENSITY_LEVELS)[number][0];
+export const DENSITY_LEVELS = ['sparse', 'residential', 'urban', 'dense', 'veryDense'] as const;
+export type DensityLevel = (typeof DENSITY_LEVELS)[number];
+/** Lowest density of each level above "sparse" (advanced settings), going up. */
+export type DensityLevels = Record<Exclude<DensityLevel, 'sparse'>, number>;
+export const DEFAULT_DENSITY_LEVELS: DensityLevels = { residential: 500, urban: 8_000, dense: 15_000, veryDense: 30_000 };
 
-export function densityLevel(perKm2: number): DensityLevel {
+export function densityLevel(perKm2: number, levels: DensityLevels = DEFAULT_DENSITY_LEVELS): DensityLevel {
   let level: DensityLevel = 'sparse';
-  for (const [name, min] of DENSITY_LEVELS) if (perKm2 >= min) level = name;
+  for (const name of DENSITY_LEVELS) if (name !== 'sparse' && perKm2 >= levels[name]) level = name;
   return level;
 }
 

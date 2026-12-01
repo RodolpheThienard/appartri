@@ -19,14 +19,14 @@ import { baseStyle } from '@/lib/map-style';
 import { parseAroundHash, parsePlacementHash } from '@/lib/placements';
 import type { MapView } from '@/lib/profile';
 import { SITE_ORIGINS } from '@/lib/sites';
-import { loadProfile, saveLanguage, saveMapView } from '@/lib/storage';
+import { loadProfile, saveLanguage, saveMapView, watchProfile } from '@/lib/storage';
 import { initBackup } from './backup';
 import { initFeedback } from './feedback';
 import { CriteriaEditor } from './criteria';
 import { Editor } from './editor';
 import { PlacementsView } from './placements';
 import { initSections } from './sections';
-import { densityLayer, noiseLayer, vibeLayer, type GradientLayer } from './gradient-layers';
+import { densityLayer, noiseLayer, setAdvanced, vibeLayer, type GradientLayer } from './gradient-layers';
 import { MapFocus } from './map-focus';
 import { StoresView } from './stores';
 
@@ -158,6 +158,14 @@ async function init(): Promise<void> {
   editor = new Editor(profile, locale, map, (id) => placements?.highlight(id));
   stores = new StoresView(map, locale, profile.criteria.supermarket?.value);
   gradients = [noiseLayer(map, locale), vibeLayer(map, locale), densityLayer(map, locale)];
+  // Vibe and density scales come from the advanced settings (edited on their own page).
+  setAdvanced(profile.advanced, gradients);
+  let advanced = JSON.stringify(profile.advanced);
+  watchProfile((next) => {
+    if (JSON.stringify(next.advanced) === advanced) return;
+    advanced = JSON.stringify(next.advanced);
+    setAdvanced(next.advanced, gradients);
+  });
 
   // Opened from a badge's "Place on map" or "Shops around": the listing is in the URL hash.
   const placeFromHash = () => {

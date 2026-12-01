@@ -476,3 +476,38 @@ body[data-map-focus]:not([data-map-focus='placements']) .listing-marker:not(.aro
   visibility: hidden;
   pointer-events: none;
 }
+
+/* Link styled as a button (top bars: advanced settings, back to the settings). */
+.button-link {
+  display: inline-flex; align-items: center; padding: 5px 12px; font-weight: 700; text-decoration: none;
+  color: #141414; background: #fffdf7; border: 2px solid #141414; border-radius: 8px; box-shadow: 2px 2px 0 #141414;
+}
+.button-link:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #141414; }
+#open-advanced { margin-left: auto; }
+#open-advanced + .language { margin-left: 0; }
+
+/* ---- Advanced settings page --------------------------------------------- */
+.advanced-page .topbar .button-link { margin-left: auto; }
+main.advanced {
+  flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 16px; align-content: start;
+  /* Full width so the scrollbar is at the window edge; content kept to 820 px. */
+  padding: 16px max(16px, calc((100% - 820px) / 2)) 32px;
+}
+.advanced .panel h2 { font-size: 17px; margin-bottom: 6px; }
+.advanced .panel h3 { font-size: 14px; margin: 14px 0 6px; }
+.advanced .banner.warning { background: color-mix(in srgb, var(--yellow) 45%, var(--surface)); }
+.advanced .banner.warning p { font-weight: 500; }
+.advanced .banner.warning p:first-child { font-weight: 700; }
+.advanced .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; margin-top: 10px; }
+.advanced .field {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 4px;
+  margin: 0; font-size: 12px; font-weight: 700; color: var(--muted);
+}
+.advanced .field input { width: 100%; }
+.advanced .checks { display: grid; gap: 8px; margin-top: 10px; }
+.advanced .checks .check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.advanced table.shares { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 13px; }
+.advanced .shares th, .advanced .shares td { text-align: left; padding: 6px 8px; border-bottom: 2px solid color-mix(in srgb, var(--ink) 15%, transparent); }
+.advanced .shares th { font-size: 12px; color: var(--muted); }
+.advanced .shares td:last-child { font-weight: 700; white-space: nowrap; }
+.advanced .shares .empty { color: var(--muted); }

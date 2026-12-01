@@ -18,7 +18,8 @@
  *   too: 1 when met, then down to 0 (25 % over budget / under surface, 2 rooms or 2 classes off).
  *   A criterion the listing does not say anything about is skipped, but keeps it from green
  *   when it is a deal-breaker.
- * - All sub-scores are averaged with their weights.
+ * - All sub-scores are averaged with their weights (points of each importance level: advanced
+ *   settings, 1 / 2 / 3 by default).
  * - A place or criterion marked as deal-breaker makes the listing red when it is not met.
  * - If the user set "include" areas (drawn, or a radius around an address/stop), the listing
  *   must be inside one of them (deal-breaker).
@@ -30,6 +31,7 @@ import { distanceKm, isPointInPolygon, type LngLat } from './geo';
 import { fallbackDistanceKm, isInIsochrone, isochroneKey, type Isochrone } from './isochrone';
 import type { Listing } from './listing';
 import type { NoiseLookup } from './noise';
+import { weightPoints, type AdvancedSettings } from './advanced';
 import { densityLevel, type DensityLevel, type DensityLookup } from './density';
 import { classifyVibe, vibeSubScore, type Vibe, type VibeLookup } from './vibe';
 import { walkMinutes, type PriceLevel, type StoreLookup, type StoreSize } from './supermarkets';
@@ -100,6 +102,8 @@ export interface ScoreResult {
 export type ScoringContext = Pick<Profile, 'places' | 'zones' | 'thresholds'> & {
   criteria?: ListingCriteria;
   isochrones?: Record<string, Isochrone>;
+  /** Points of the importance levels, vibe scale, density levels (defaults when absent). */
+  advanced?: AdvancedSettings;
 };
 
 /** True when scoring needs the listing's position (places, areas or a nearby-store criterion). */
@@ -218,7 +222,7 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
   const result = scoreCriteria(listing, context, nearby);
   // Population density: information at the end, whenever something was scored.
   if (nearby.density?.status === 'found' && result.score !== null) {
-    result.reasons.push({ type: 'density', perKm2: nearby.density.perKm2, level: densityLevel(nearby.density.perKm2) });
+    result.reasons.push({ type: 'density', perKm2: nearby.density.perKm2, level: densityLevel(nearby.density.perKm2, context.advanced?.density) });
   }
   return result;
 }
@@ -237,6 +241,7 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
   const reasons: Reason[] = [];
   let dealBreakerFailed = false;
   let uncertain = false;
+  const points = (level: 1 | 2 | 3) => weightPoints(level, context.advanced);
   let weighted = 0;
   let totalWeight = 0;
 
@@ -253,8 +258,8 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
     const ok = sub === 1;
     reasons.push({ type: 'criterion', key, actual, limit: criterion.value, ok, dealBreaker: criterion.dealBreaker });
     if (!ok && criterion.dealBreaker) dealBreakerFailed = true;
-    weighted += sub * criterion.weight;
-    totalWeight += criterion.weight;
+    weighted += sub * points(criterion.weight);
+    totalWeight += points(criterion.weight);
   }
 
   // Listing criteria only: the position does not matter.
@@ -284,8 +289,8 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
     const { reason, sub, ok } = placeResult(place, point, context.isochrones);
     placeReasons.push(reason);
     if (!ok && place.dealBreaker) dealBreakerFailed = true;
-    weighted += sub * place.weight;
-    totalWeight += place.weight;
+    weighted += sub * points(place.weight);
+    totalWeight += points(place.weight);
   }
 
   // Grocery store nearby: listed with the listing criteria.
@@ -297,8 +302,8 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
       if (supermarket.dealBreaker) uncertain = true;
     } else {
       if (!ok && supermarket.dealBreaker) dealBreakerFailed = true;
-      weighted += sub * supermarket.weight;
-      totalWeight += supermarket.weight;
+      weighted += sub * points(supermarket.weight);
+      totalWeight += points(supermarket.weight);
     }
   }
   // Noise: listed with the listing criteria.
@@ -312,8 +317,8 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
       const ok = lookup.level <= noise.value;
       reasons.push({ type: 'noise', level: lookup.level, limit: noise.value, ok, dealBreaker: noise.dealBreaker });
       if (!ok && noise.dealBreaker) dealBreakerFailed = true;
-      weighted += overLimit(lookup.level, noise.value, 10) * noise.weight;
-      totalWeight += noise.weight;
+      weighted += overLimit(lookup.level, noise.value, 10) * points(noise.weight);
+      totalWeight += points(noise.weight);
     }
   }
   const vibe = criteria?.vibe;
@@ -323,13 +328,13 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
       reasons.push({ type: 'vibe-unknown', dealBreaker: vibe.dealBreaker });
       if (vibe.dealBreaker) uncertain = true;
     } else {
-      const actual = classifyVibe(lookup.bars, lookup.food, lookup.late);
+      const actual = classifyVibe(lookup.bars, lookup.food, lookup.late, context.advanced?.vibe);
       const sub = vibeSubScore(actual, vibe.value);
       const ok = sub === 1;
       reasons.push({ type: 'vibe', vibe: actual, bars: lookup.bars, food: lookup.food, late: lookup.late, wanted: vibe.value, ok, dealBreaker: vibe.dealBreaker });
       if (!ok && vibe.dealBreaker) dealBreakerFailed = true;
-      weighted += sub * vibe.weight;
-      totalWeight += vibe.weight;
+      weighted += sub * points(vibe.weight);
+      totalWeight += points(vibe.weight);
     }
   }
   return finish(listing.location, reorder(reasons, placeReasons), weighted, totalWeight, dealBreakerFailed, uncertain, thresholds);
