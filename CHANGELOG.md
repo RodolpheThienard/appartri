@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-01
+
 ### Performance
 - Moving the settings map no longer re-scores every badge on open portal tabs (its position is saved in the profile on each move, which changes no score).
 - The settings map sends its 12,500 shops to the map once; following the criteria only changes a paint expression (before: rebuilt and sent again on every profile change, each map move included).
@@ -296,7 +298,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.22.1...HEAD
+[0.22.1]: https://github.com/RodolpheThienard/appartri/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/RodolpheThienard/appartri/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/RodolpheThienard/appartri/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/RodolpheThienard/appartri/compare/v0.19.0...v0.20.0
