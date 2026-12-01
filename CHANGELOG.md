@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-01
+
 ### Added
 - **Markets with their days** (Île-de-France): markets are a kind of the food shop criterion ("a market within N minutes"), and the badge, the map (pink dots, the popup gives days and hours) and **Shops around** show the days they are held ("Marché Monge (market, Wed, Fri, Sun): 6 min on foot"). Markets also have an information line of their own in every badge ("Nearest market: Marché Monge (Wed, Fri, Sun), 6 min on foot"), apart from the "Shops on foot" line: in "Show all" by default, with its own choice on the advanced settings page. 510 markets from OpenStreetMap, days known for 300 of them; in Paris, days and hours come from the city's "Marchés découverts" open data (ODbL).
 
@@ -301,7 +303,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.22.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/RodolpheThienard/appartri/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/RodolpheThienard/appartri/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/RodolpheThienard/appartri/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/RodolpheThienard/appartri/compare/v0.20.0...v0.21.0
