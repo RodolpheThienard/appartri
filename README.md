@@ -189,4 +189,10 @@ While the project is at `0.x`, the API and the settings format may change withou
 
 ## License
 
-To be defined.
+[PolyForm Noncommercial 1.0.0](LICENSE.md) — source-available, not "open source" in the OSI sense:
+
+- ✅ use, study, change and share Appartri for any **noncommercial** purpose (personal use, research, teaching, nonprofits, public bodies);
+- ✅ reuse its code in your own noncommercial project, **crediting it**: keep the line `Required Notice: Copyright 2026 Rodolphe Thienard (https://github.com/RodolpheThienard/appartri)` and the license (or its URL) with every copy;
+- ❌ no commercial use or resale. For a commercial license, [open an issue](https://github.com/RodolpheThienard/appartri/issues).
+
+Third-party data shipped with the extension (OpenStreetMap, IDFM, DRIEAT) and the website fonts keep their own licenses: see [NOTICE.md](NOTICE.md).

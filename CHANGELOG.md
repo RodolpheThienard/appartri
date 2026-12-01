@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, change and share for noncommercial purposes, crediting the project (required notice); no commercial use. Third-party data and fonts keep their own licenses ([NOTICE.md](NOTICE.md)). Linked from the README and the website footer.
+
 ## [0.17.2] - 2026-12-01
 
 ### Changed
