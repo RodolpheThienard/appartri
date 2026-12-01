@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-01
+
 ### Added
 - **Shops nearby** section in the settings (DATA-21): the grocery store criterion moved there (same settings, nothing to redo), and grocery stores are shown on the map (Île-de-France, from zoom 11): colored by price range, sized by store size, faded when they do not match the criterion; click one for its name. Can be turned off
 - **Shops around** button on every located badge: opens the settings map on the listing with its walking circle, a summary of the stores within that time (by price range and size) and the nearest stores with their walking time
@@ -199,7 +201,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/RodolpheThienard/appartri/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/RodolpheThienard/appartri/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/RodolpheThienard/appartri/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/RodolpheThienard/appartri/compare/v0.12.0...v0.12.1
