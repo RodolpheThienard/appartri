@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Backup** moved to the advanced settings page, and the file now holds **every user setting**: the profile (places, areas, criteria, thresholds, advanced settings, language, map position), listings placed by hand, and now also what the map shows (stores, noise, vibe, density) and the closed sections. What the extension computes (reachable areas, caches) is not exported, and the PRIM API key never is. Older backup files still import (what they do not hold is kept). **Clear cache** moved with it.
+
 ## [0.21.0] - 2026-12-01
 
 ### Added

@@ -94,7 +94,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | MAP-14 | "Show only this on the map": a checkbox per section (places, areas, shops, neighborhood, placed listings) hides what the others draw while it is edited | V1 | done |
 | MAP-08 | Compatibility heatmap (theoretical score per area) | V1 | todo |
 | MAP-09 | Multiple search profiles (e.g. rental alone / purchase as a couple) | V1 | todo |
-| MAP-12 | Settings backup: export to / import from a JSON file (places, areas, thresholds, language) | MVP | done |
+| MAP-12 | Settings backup on the advanced settings page: export to / import from a JSON file with every user setting (profile, placed listings, map display choices, closed sections; not computed data or caches, never the PRIM API key) | MVP | done |
 | MAP-13 | Sync settings across devices (Firefox account, `storage.sync`) | V2 | todo |
 
 **How**

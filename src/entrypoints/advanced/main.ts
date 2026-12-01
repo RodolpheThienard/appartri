@@ -13,6 +13,7 @@ import type { Profile } from '@/lib/profile';
 import { loadProfile, saveAdvanced, watchProfile } from '@/lib/storage';
 import type { VibeScale } from '@/lib/vibe';
 import { $, el } from '../options/dom';
+import { initBackup } from './backup';
 
 let profile: Profile;
 let locale: Locale = 'en';
@@ -162,6 +163,7 @@ async function init(): Promise<void> {
   const version = browser.runtime.getManifest().version;
   for (const element of document.querySelectorAll<HTMLElement>('[data-role="version"]')) element.textContent = `v${version}`;
   render();
+  initBackup(() => locale);
 
   $('reset-advanced').addEventListener('click', () => {
     if (!confirm(tr('advanced.resetConfirm'))) return;

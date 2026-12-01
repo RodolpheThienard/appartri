@@ -281,3 +281,40 @@ export async function loadCollapsedSections(): Promise<string[]> {
 export function saveCollapsedSections(collapsed: string[]): Promise<void> {
   return uiItem.setValue({ collapsed: [...new Set(collapsed)].sort() });
 }
+
+// ---- Backup: everything else stored (settings import / export) --------------------------
+
+/**
+ * User preferences a backup holds besides the profile and the placed listings: what the map shows
+ * and the closed sections. Not what the extension computes (reachable areas, caches: rebuilt), and
+ * never the PRIM API key (a secret).
+ */
+export interface BackupExtras {
+  showStores: boolean;
+  showNoise: boolean;
+  showVibe: boolean;
+  showDensity: boolean;
+  collapsedSections: string[];
+}
+
+export async function loadBackupExtras(): Promise<BackupExtras> {
+  const [showStores, showNoise, showVibe, showDensity, collapsedSections] = await Promise.all([
+    loadShowStores(),
+    loadShowNoise(),
+    loadShowVibe(),
+    loadShowDensity(),
+    loadCollapsedSections(),
+  ]);
+  return { showStores, showNoise, showVibe, showDensity, collapsedSections };
+}
+
+/** Restores what a backup holds (already sanitized); parts absent from the file are kept. */
+export async function restoreBackupExtras(extras: Partial<BackupExtras>): Promise<void> {
+  await Promise.all([
+    extras.showStores !== undefined && saveShowStores(extras.showStores),
+    extras.showNoise !== undefined && saveShowNoise(extras.showNoise),
+    extras.showVibe !== undefined && saveShowVibe(extras.showVibe),
+    extras.showDensity !== undefined && saveShowDensity(extras.showDensity),
+    extras.collapsedSections && saveCollapsedSections(extras.collapsedSections),
+  ]);
+}

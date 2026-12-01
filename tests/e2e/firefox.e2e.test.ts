@@ -32,6 +32,7 @@ const OUTPUT_DIR = resolve(import.meta.dirname, '../../.output');
 // Forced internal UUID, so the moz-extension:// URL is known in advance.
 const EXTENSION_UUID = randomUUID();
 const OPTIONS_URL = `moz-extension://${EXTENSION_UUID}/options.html`;
+const ADVANCED_URL = `moz-extension://${EXTENSION_UUID}/advanced.html`;
 // Firefox saves downloads (settings export) here without asking.
 const DOWNLOAD_DIR = mkdtempSync(resolve(tmpdir(), 'appartri-e2e-'));
 
@@ -80,6 +81,18 @@ async function waitForMap(driver: WebDriver): Promise<string | null> {
     }
   }, 30_000);
   return bodyData(driver, 'map-state');
+}
+
+/** Opens the advanced settings page (backup, tuning) in the current tab. */
+async function openAdvanced(driver: WebDriver): Promise<void> {
+  await driver.get(ADVANCED_URL);
+  await driver.wait(async () => (await bodyData(driver, 'advanced-ready')) === '1', 10_000);
+}
+
+/** Back to the settings page in the current tab. */
+async function openOptions(driver: WebDriver): Promise<void> {
+  await driver.get(OPTIONS_URL);
+  await waitForMap(driver);
 }
 
 /** Reloads the current settings page and waits for the new map. */
@@ -253,7 +266,7 @@ describe('Extension on Firefox', () => {
       await waitForMap(driver);
       const chips = await driver.findElements(By.css('#section-menu .menu-chip'));
       const names = await Promise.all(chips.map((c) => c.getAttribute('data-section')));
-      expect(names).toEqual(['places', 'zones', 'criteria', 'shops', 'neighborhood', 'thresholds', 'placements', 'backup', 'feedback']);
+      expect(names).toEqual(['places', 'zones', 'criteria', 'shops', 'neighborhood', 'thresholds', 'placements', 'feedback']);
       for (const c of chips) expect(await c.getAttribute('aria-pressed')).toBe('true');
     });
 
@@ -274,12 +287,12 @@ describe('Extension on Firefox', () => {
     it('opens and closes sections from the menu', async () => {
       await chip('zones').click();
       expect(await body('zones').isDisplayed()).toBe(true);
-      await chip('backup').click();
-      expect(await body('backup').isDisplayed()).toBe(false);
-      await chip('backup').click();
-      expect(await body('backup').isDisplayed()).toBe(true);
+      await chip('feedback').click();
+      expect(await body('feedback').isDisplayed()).toBe(false);
+      await chip('feedback').click();
+      expect(await body('feedback').isDisplayed()).toBe(true);
       // Leave every section open for the next tests.
-      for (const name of ['places', 'zones', 'criteria', 'shops', 'neighborhood', 'thresholds', 'placements', 'backup', 'feedback']) {
+      for (const name of ['places', 'zones', 'criteria', 'shops', 'neighborhood', 'thresholds', 'placements', 'feedback']) {
         expect(await chip(name).getAttribute('aria-pressed')).toBe('true');
       }
     });
@@ -416,10 +429,16 @@ describe('Extension on Firefox', () => {
 
     beforeAll(async () => {
       await driver.switchTo().window(optionsHandle);
-      await waitForMap(driver);
+      await openAdvanced(driver);
     });
 
-    it('exports the settings to a JSON file', async () => {
+    afterAll(async () => {
+      await openOptions(driver);
+    });
+
+    it('exports every user setting to a JSON file, on the advanced settings page', async () => {
+      // Not on the settings page any more.
+      expect(await driver.findElements(By.css('#section-menu'))).toHaveLength(0);
       const stored = await readStoredProfile(driver);
       await driver.findElement(By.css('#export-settings')).click();
       const exported = () => readdirSync(DOWNLOAD_DIR).filter((f) => /^appartri-settings-.*\.json$/.test(f));
@@ -428,6 +447,9 @@ describe('Extension on Firefox', () => {
       if (!result.ok) throw new Error(`invalid export: ${result.error}`);
       expect(result.profile.places).toEqual(stored.places);
       expect(result.profile.zones).toEqual(stored.zones);
+      // The other preferences too (what the map shows, closed sections); not the caches nor the PRIM key.
+      expect(Object.keys(result.extras).sort()).toEqual(['collapsedSections', 'showDensity', 'showNoise', 'showStores', 'showVibe']);
+      expect(readFileSync(resolve(DOWNLOAD_DIR, exported()[0]!), 'utf8')).not.toMatch(/prim|isochrones|geocodeCache|listingLocations/i);
       expect(await status().getText()).toContain(exported()[0]!);
     });
 
@@ -460,13 +482,14 @@ describe('Extension on Firefox', () => {
       expect(await alert.getText()).toBe(fr['options.backup.confirm']);
       await alert.accept();
       await driver.wait(async () => (await readStoredProfile(driver).catch(() => null))?.places?.[0]?.name === 'Imported place', 10_000);
-      await waitForMap(driver);
+      await driver.wait(async () => (await bodyData(driver, 'advanced-ready').catch(() => null)) === '1', 10_000);
       const profile = await readStoredProfile(driver);
       expect(profile.places).toHaveLength(1);
       expect(profile.zones).toEqual([]);
       expect(profile.thresholds).toEqual({ green: 75, red: 35 });
       // The page reloaded in the imported language and confirms the import.
       await driver.wait(async () => (await status().getText().catch(() => '')) === en['options.backup.imported'], 10_000);
+      await openOptions(driver);
       expect(await driver.findElements(By.css('#places-list .card'))).toHaveLength(1);
     });
   });
@@ -1210,14 +1233,15 @@ describe('Extension on Firefox', () => {
       const cache = await driver.executeAsyncScript<Record<string, unknown>>(
         `const done = arguments[0]; browser.storage.local.get(['geocodeCache', 'listingLocations']).then(done);`,
       );
-      await reloadOptions(driver);
+      await openAdvanced(driver);
       const stats = () => driver.findElement(By.css('#cache-stats'));
       await driver.wait(async () => Number(await stats().getAttribute('data-districts')) > 0, 10_000);
       await driver.findElement(By.css('#clear-cache')).click();
       await driver.wait(async () => (await stats().getAttribute('data-districts')) === '0', 10_000);
       expect(await stats().getAttribute('data-listings')).toBe('0');
       expect((await readStoredProfile(driver)).places).toHaveLength(1);
-      expect(await bodyData(driver, 'placements')).toBe('1');
+      await openOptions(driver);
+      await driver.wait(async () => (await bodyData(driver, 'placements')) === '1', 10_000);
       // Put the cache back for the next tests (pre-located districts).
       expect(await setStorage(cache)).toBe('ok');
     });

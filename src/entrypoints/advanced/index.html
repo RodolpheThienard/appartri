@@ -56,6 +56,21 @@
         <p class="hint-text" data-i18n="advanced.density.hint"></p>
         <div class="fields" id="density-fields"></div>
       </section>
+
+      <section class="panel backup" id="section-backup">
+        <h2 data-i18n="options.backup.title"></h2>
+        <p class="hint-text" data-i18n="options.backup.hint"></p>
+        <div class="row">
+          <button id="export-settings" type="button" class="secondary" data-i18n="options.backup.export"></button>
+          <button id="import-settings" type="button" data-i18n="options.backup.import"></button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden />
+        </div>
+        <p id="backup-status" class="backup-status" role="status" hidden></p>
+        <div class="row cache-row">
+          <p id="cache-stats" class="hint-text"></p>
+          <button id="clear-cache" type="button" data-i18n="options.backup.clearCache"></button>
+        </div>
+      </section>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

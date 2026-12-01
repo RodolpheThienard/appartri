@@ -17,7 +17,7 @@ describe('settings file', () => {
   it('round-trips the whole profile', () => {
     const text = serializeSettings(profile, '0.6.0', new Date('2026-12-01T10:00:00Z'));
     expect(JSON.parse(text)).toMatchObject({ app: 'appartri', type: 'settings', version: '0.6.0', exportedAt: '2026-12-01T10:00:00.000Z' });
-    expect(parseSettingsFile(text)).toEqual({ ok: true, profile, version: '0.6.0', placements: {} });
+    expect(parseSettingsFile(text)).toEqual({ ok: true, profile, version: '0.6.0', placements: {}, extras: {} });
   });
 
   it('names the file after the export date', () => {
@@ -26,7 +26,7 @@ describe('settings file', () => {
 
   it('still imports files exported under the former name (Apapartri)', () => {
     const legacy = JSON.stringify({ ...JSON.parse(serializeSettings(profile, '0.11.0')), app: 'apapartri' });
-    expect(parseSettingsFile(legacy)).toEqual({ ok: true, profile, version: '0.11.0', placements: {} });
+    expect(parseSettingsFile(legacy)).toEqual({ ok: true, profile, version: '0.11.0', placements: {}, extras: {} });
   });
 
   it('carries the listings placed by hand, and leaves them alone for older files', () => {
@@ -36,6 +36,21 @@ describe('settings file', () => {
     // Files from before v0.12 have no placements: the import must not touch the current ones.
     const { placements: _p, ...older } = JSON.parse(text);
     expect('placements' in parseSettingsFile(JSON.stringify(older))).toBe(false);
+  });
+
+  it('carries the other preferences, not what the extension computes nor the PRIM key', () => {
+    const extras = { showStores: false, showNoise: true, showVibe: false, showDensity: true, collapsedSections: ['zones', 'feedback'] };
+    const text = serializeSettings(profile, '0.22.0', new Date('2026-12-01T10:00:00Z'), {}, extras);
+    expect(text).not.toMatch(/prim|isochrones|geocodeCache|listingLocations/i);
+    expect(parseSettingsFile(text)).toMatchObject({ ok: true, extras });
+    // Hand-edited parts are dropped, the rest kept; computed data in a file is ignored.
+    const edited = JSON.parse(text);
+    edited.extras.showNoise = 'yes';
+    edited.extras.collapsedSections = ['zones', '<script>', 4];
+    edited.extras.geocodeCache = { x: { point: null, at: 1 } };
+    const parsed = parseSettingsFile(JSON.stringify(edited));
+    if (!parsed.ok) throw new Error('rejected');
+    expect(parsed.extras).toEqual({ showStores: false, showVibe: false, showDensity: true, collapsedSections: ['zones'] });
   });
 
   it('keeps the listing criteria and travel times', () => {

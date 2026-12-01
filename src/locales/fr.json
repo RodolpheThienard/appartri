@@ -62,7 +62,7 @@
   "search.kind.cableway": "Câble",
   "search.kind.station": "Gare",
   "options.backup.title": "Sauvegarde",
-  "options.backup.hint": "Enregistrez vos lieux, zones et préférences dans un fichier, ou restaurez-les depuis un fichier.",
+  "options.backup.hint": "Enregistrez tous vos réglages dans un fichier, ou restaurez-les : lieux, zones, critères, couleurs des badges, réglages avancés, langue, annonces placées à la main, ce qu’affiche la carte et sections fermées. Pas le cache (reconstruit en naviguant), et jamais votre clé API PRIM.",
   "options.backup.export": "Exporter les réglages",
   "options.backup.import": "Importer des réglages",
   "options.backup.confirm": "Remplacer vos réglages actuels par ceux de ce fichier ?",

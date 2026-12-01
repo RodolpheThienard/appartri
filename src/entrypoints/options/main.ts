@@ -20,7 +20,6 @@ import { parseAroundHash, parsePlacementHash } from '@/lib/placements';
 import type { MapView } from '@/lib/profile';
 import { SITE_ORIGINS } from '@/lib/sites';
 import { loadProfile, saveLanguage, saveMapView, watchProfile } from '@/lib/storage';
-import { initBackup } from './backup';
 import { initFeedback } from './feedback';
 import { CriteriaEditor } from './criteria';
 import { Editor } from './editor';
@@ -145,7 +144,6 @@ async function init(): Promise<void> {
   const locale = applyLanguage(profile.language);
   void initPermissionBanner();
   void initSections(() => currentLocale);
-  initBackup(() => currentLocale);
   initFeedback(() => currentLocale);
 
   const container = document.getElementById('map');
