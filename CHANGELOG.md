@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-01
+
 ### Fixed
 - Firefox ESR end-to-end tests: settings fields are scrolled clear of the sticky section menu before being clicked
 
@@ -180,7 +182,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/RodolpheThienard/appartri/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/RodolpheThienard/appartri/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/RodolpheThienard/appartri/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/RodolpheThienard/appartri/compare/v0.10.0...v0.11.0
