@@ -231,7 +231,7 @@
   "advanced.weights.sharesHint": "Quand une annonce ne dit rien d’un critère, ou qu’une carte ne la couvre pas, cet élément est mis de côté et les autres se partagent ses points. Les zones ne comptent pas dans la note : elles sont éliminatoires.",
   "advanced.weights.none": "Aucun lieu ni critère pour l’instant.",
   "advanced.lines.title": "Lignes affichées dans les pastilles sur les portails",
-  "advanced.lines.hint": "Décochez une ligne pour la masquer des pastilles. La note et la couleur ne changent pas.",
+  "advanced.lines.hint": "Les lignes décochées sont repliées : la pastille les montre après un clic sur « Tout afficher ». La note et la couleur ne changent pas. Par défaut, le détail de la position, l’ambiance et la densité sont repliés.",
   "advanced.lines.location": "Comment la position a été trouvée (approximative, quartier, placée à la main)",
   "advanced.lines.zones": "Zones",
   "advanced.lines.places": "Lieux et temps de trajet",
@@ -249,5 +249,7 @@
   "advanced.vibe.livelyMin": "Animé à partir de (points)",
   "advanced.density.title": "Niveaux de densité de population",
   "advanced.density.hint": "Habitants par km² à partir desquels commence chaque niveau (en dessous du premier : peu peuplé). Les niveaux restent dans l’ordre.",
-  "advanced.density.from": "{level} à partir de (hab./km²)"
+  "advanced.density.from": "{level} à partir de (hab./km²)",
+  "badge.showAll": "Tout afficher ({n} de plus)",
+  "badge.showLess": "Afficher moins"
 }

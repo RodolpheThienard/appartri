@@ -49,10 +49,12 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
   }
 }
 
-/** The result without the lines the user chose to hide (score and color unchanged). */
+/** The result with the lines the user chose to fold moved to `folded` (score and color unchanged). */
 export function withoutHiddenLines(result: ScoreResult, hidden: readonly BadgeLineGroup[]): ScoreResult {
   if (hidden.length === 0) return result;
-  return { ...result, reasons: result.reasons.filter((reason) => !hidden.includes(badgeLineGroup(reason)!)) };
+  const isHidden = (reason: Reason) => hidden.includes(badgeLineGroup(reason)!);
+  const folded = result.reasons.filter(isHidden);
+  return { ...result, reasons: result.reasons.filter((reason) => !isHidden(reason)), ...(folded.length ? { folded } : {}) };
 }
 
 export function describeReason(reason: Reason, locale: Locale): string {
@@ -179,6 +181,13 @@ const STYLE = `
 }
 .badge:hover .details, .badge:focus-within .details { display: block; }
 .details li { margin: 3px 0; }
+.details li.more { display: none; color: #4a4640; }
+.expanded .details li.more { display: list-item; }
+.details li.toggle { list-style: none; margin: 6px 0 0 -16px; }
+.unfold {
+  font: inherit; font-size: 12px; font-weight: 700; color: #141414; background: none; border: none; padding: 0;
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
 .settings {
   margin: 0 10px 10px; font: inherit; font-size: 12px; font-weight: 700; color: #141414;
   background: #a28bf5; border: 2px solid #141414; border-radius: 8px; padding: 4px 10px;
@@ -243,6 +252,37 @@ function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, loc
     const li = doc.createElement('li');
     li.textContent = describeReason(reason, locale);
     details.append(li);
+  }
+  // Lines folded away in the advanced settings: one click shows them (remembered on this badge).
+  const folded = result.folded ?? [];
+  if (folded.length > 0) {
+    for (const reason of folded) {
+      const li = doc.createElement('li');
+      li.className = 'more';
+      li.textContent = describeReason(reason, locale);
+      details.append(li);
+    }
+    const toggle = doc.createElement('li');
+    toggle.className = 'toggle';
+    const unfold = doc.createElement('button');
+    unfold.type = 'button';
+    unfold.className = 'unfold';
+    const label = () => {
+      const expanded = host.dataset.expanded === '1';
+      badge.classList.toggle('expanded', expanded);
+      unfold.textContent = expanded ? t(locale, 'badge.showLess') : t(locale, 'badge.showAll', { n: folded.length });
+      unfold.setAttribute('aria-expanded', String(expanded));
+    };
+    unfold.addEventListener('click', (event) => {
+      // Cards are links: do not open the listing.
+      event.preventDefault();
+      event.stopPropagation();
+      host.dataset.expanded = host.dataset.expanded === '1' ? '0' : '1';
+      label();
+    });
+    toggle.append(unfold);
+    details.append(toggle);
+    label();
   }
 
   const button = (className: string, key: MessageKey, onClick: () => void) => {

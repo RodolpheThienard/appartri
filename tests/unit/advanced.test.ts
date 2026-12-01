@@ -23,7 +23,7 @@ describe('advanced settings', () => {
       weights: [1, 2, 3],
       vibe: { barPoints: 2, foodPoints: 1, latePoints: 2, calmMax: 10, livelyMin: 50 },
       density: { residential: 500, urban: 8000, dense: 15000, veryDense: 30000 },
-      hiddenLines: [],
+      hiddenLines: ['location', 'vibe', 'density'],
     });
     // An older profile gets them, and scores as before.
     expect(sanitizeProfile({ criteria }).advanced).toEqual(defaultAdvanced());
@@ -41,6 +41,8 @@ describe('advanced settings', () => {
     expect(advanced.vibe).toMatchObject({ barPoints: 10, calmMax: 60, livelyMin: 61 });
     expect(advanced.density).toEqual({ residential: 9000, urban: 9001, dense: 15000, veryDense: 15001 });
     expect(advanced.hiddenLines).toEqual(['noise', 'density']);
+    // Everything shown is a choice too.
+    expect(sanitizeAdvanced({ hiddenLines: [] }).hiddenLines).toEqual([]);
     expect(sanitizeAdvanced('nonsense')).toEqual(defaultAdvanced());
   });
 });
@@ -85,7 +87,7 @@ describe('scales', () => {
 });
 
 describe('badge lines', () => {
-  it('hide the groups chosen, never the status lines, without changing the score', () => {
+  it('fold the groups chosen away, never the status lines, without changing the score', () => {
     const work = { id: 'w', name: 'Work', lngLat: [2.36, 48.86] as [number, number], maxDistanceKm: 5, dealBreaker: false, weight: 2 as const };
     const result = scoreListing({ ...listing, location: { ...listing.location!, approximate: true, source: 'district' } }, { ...context(), places: [work] }, {
       density: { status: 'found', perKm2: 12_000 },
@@ -93,6 +95,7 @@ describe('badge lines', () => {
     expect(result.reasons.map(badgeLineGroup)).toEqual(['location', 'places', 'criteria', 'criteria', 'density']);
     const hidden = withoutHiddenLines(result, ['criteria', 'density']);
     expect(hidden.reasons.map((r) => r.type)).toEqual(['location-approximate', 'place']);
+    expect(hidden.folded?.map((r) => r.type)).toEqual(['criterion', 'criterion', 'density']);
     expect(hidden).toMatchObject({ score: result.score, color: result.color });
     expect(badgeLineGroup({ type: 'location-pending' })).toBeNull();
   });

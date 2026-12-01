@@ -96,6 +96,8 @@ export interface ScoreResult {
   /** 0–100, null when it cannot be computed. */
   score: number | null;
   reasons: Reason[];
+  /** Lines folded away (advanced settings), shown by the badge's "show all" button. */
+  folded?: Reason[];
 }
 
 /** What a listing is scored against: the profile, plus the isochrones of its places. */

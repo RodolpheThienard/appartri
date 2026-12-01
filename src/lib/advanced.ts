@@ -19,7 +19,7 @@ export interface AdvancedSettings {
   weights: [number, number, number];
   vibe: VibeScale;
   density: DensityLevels;
-  /** Badge lines not shown on the portals. */
+  /** Badge lines folded away on the portals (a "show all" button in the badge unfolds them). */
   hiddenLines: BadgeLineGroup[];
 }
 
@@ -30,7 +30,8 @@ export function defaultAdvanced(): AdvancedSettings {
     weights: [1, 2, 3],
     vibe: { ...DEFAULT_VIBE_SCALE },
     density: { ...DEFAULT_DENSITY_LEVELS },
-    hiddenLines: [],
+    // Context lines, folded by default: the badge stays short; the criteria that score stay.
+    hiddenLines: ['location', 'vibe', 'density'],
   };
 }
 
@@ -70,7 +71,7 @@ export function sanitizeAdvanced(input: unknown): AdvancedSettings {
     previous = density[key];
   }
 
-  const hidden = Array.isArray(a.hiddenLines) ? a.hiddenLines : [];
+  const hidden = Array.isArray(a.hiddenLines) ? a.hiddenLines : defaults.hiddenLines;
   const hiddenLines = BADGE_LINE_GROUPS.filter((group) => hidden.includes(group));
   return { weights, vibe, density, hiddenLines };
 }

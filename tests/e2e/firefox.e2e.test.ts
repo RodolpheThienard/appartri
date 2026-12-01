@@ -1026,8 +1026,27 @@ describe('Extension on Firefox', () => {
     });
 
     it('tunes the scoring and the badge lines on the advanced settings page, and resets them', async () => {
-      // A place is set: listings are located and the density line shows.
-      await driver.wait(async () => (await badgeText('lbc:1000000001')).includes('Population density'), 20_000);
+      // Lines of a card badge: shown, and folded away until "Show all".
+      const lines = (id: string) =>
+        driver.executeScript<{ shown: string; folded: string; toggle: string }>(
+          `const root = document.querySelector('appartri-card-badge[data-listing-id="${id}"]').shadowRoot;
+           const text = (css) => [...root.querySelectorAll(css)].map((li) => li.textContent).join(' | ');
+           return { shown: text('.details li:not(.more):not(.toggle)'), folded: text('.details li.more'), toggle: text('.details li.toggle') };`,
+        );
+      // A place is set: listings are located; density is folded by default.
+      await driver.wait(async () => (await lines('lbc:1000000001')).folded.includes('Population density'), 20_000);
+      expect((await lines('lbc:1000000001')).shown).not.toContain('Population density');
+      expect((await lines('lbc:1000000001')).toggle).toMatch(/Show all \(\d+ more\)/);
+      // "Show all" unfolds them (kept on this badge).
+      await driver.executeScript(
+        `const root = document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot;
+         root.querySelector('.unfold').click();`,
+      );
+      expect(
+        await driver.executeScript<boolean>(
+          `return document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot.querySelector('.badge').classList.contains('expanded')`,
+        ),
+      ).toBe(true);
 
       await driver.switchTo().window(optionsHandle);
       await driver.findElement(By.css('#open-advanced')).click();
@@ -1035,32 +1054,34 @@ describe('Extension on Firefox', () => {
       expect(await driver.findElement(By.css('.banner.warning')).getText()).toMatch(/Careful|Attention/);
       // How the 100 points are shared: one row per place or criterion.
       expect(await driver.findElement(By.css('#weight-shares')).getText()).toMatch(/\d+ \/ 100/);
+      for (const line of ['location', 'vibe', 'density']) expect(await driver.findElement(By.css(`input[data-line="${line}"]`)).isSelected()).toBe(false);
+      expect(await driver.findElement(By.css('input[data-line="places"]')).isSelected()).toBe(true);
 
       const high = await driver.findElement(By.css('#weight-3'));
       await high.clear();
       await high.sendKeys('10', Key.TAB);
       await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.weights?.[2] === 10, 10_000);
       await driver.findElement(By.css('input[data-line="density"]')).click();
-      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.hiddenLines?.includes('density'), 10_000);
+      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.hiddenLines?.includes('density') === false, 10_000);
       if (process.env.SHOT_ADVANCED) writeFileSync(process.env.SHOT_ADVANCED, await driver.takeScreenshot(), 'base64');
 
       await driver.switchTo().window(listTab);
-      await driver.wait(async () => !(await badgeText('lbc:1000000001')).includes('Population density'), 10_000);
+      await driver.wait(async () => (await lines('lbc:1000000001')).shown.includes('Population density'), 10_000);
 
       await driver.switchTo().window(optionsHandle);
       await driver.findElement(By.css('#reset-advanced')).click();
       await driver.wait(until.alertIsPresent(), 5_000);
       await driver.switchTo().alert().accept();
-      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.hiddenLines?.length === 0, 10_000);
+      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.hiddenLines?.includes('density') === true, 10_000);
       expect((await readStoredProfile(driver)).advanced.weights).toEqual([1, 2, 3]);
-      expect(await driver.findElement(By.css('input[data-line="density"]')).isSelected()).toBe(true);
+      expect(await driver.findElement(By.css('input[data-line="density"]')).isSelected()).toBe(false);
 
       // Back to the settings page, for the next tests.
       await driver.executeScript('delete document.body.dataset.mapState;');
       await driver.findElement(By.css('.topbar .button-link')).click();
       await waitForMap(driver);
       await driver.switchTo().window(listTab);
-      await driver.wait(async () => (await badgeText('lbc:1000000001')).includes('Population density'), 10_000);
+      await driver.wait(async () => (await lines('lbc:1000000001')).folded.includes('Population density'), 10_000);
     });
 
     it('shows the shops around a listing from its badge', async () => {
