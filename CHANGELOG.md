@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-01
+
 ### Added
 - **Project website** (source in `website/`, for appartri.unimplemented.fr): home page, feedback page and privacy notice, in English and French. The feedback page opens a prefilled GitHub issue on this repository (idea or bug issue forms in `.github/ISSUE_TEMPLATE/`)
 - The extension **version** is shown in the settings top bar
@@ -212,7 +214,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/RodolpheThienard/appartri/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/RodolpheThienard/appartri/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/RodolpheThienard/appartri/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/RodolpheThienard/appartri/compare/v0.13.0...v0.14.0
