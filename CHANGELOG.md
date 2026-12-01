@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-01
+
 ### Added
 - **Grocery store within walking distance** (DATA-21, Île-de-France): a new criterion in My criteria, "a store of at least this size (convenience store, supermarket, hypermarket), in these price ranges (hard-discount, low, average, high), within N minutes on foot". The badge names the nearest matching store and its walking time. Stores come from OpenStreetMap and ship with the extension (~100 KB, ~4,200 stores): no position is sent anywhere. Size and price range come from the brand (our reading of public price surveys, an indication only); outside Île-de-France the criterion is skipped
 - `npm run shops:data` rebuilds the store list from OpenStreetMap (one Overpass query)
@@ -193,7 +195,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/RodolpheThienard/appartri/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/RodolpheThienard/appartri/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/RodolpheThienard/appartri/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/RodolpheThienard/appartri/compare/v0.11.1...v0.12.0
