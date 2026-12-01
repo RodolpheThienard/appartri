@@ -64,7 +64,7 @@ Phases: **MVP**, **V1**, **V2**.
 |---|---|---|---|
 | MAP-01 | Full-screen options page with a map (MapLibre + IGN tiles) | MVP | done |
 | MAP-02 | "My places" (work, daycare…) from an address search or dropped on the map, with a max distance (straight line for now; transport mode and travel time come with DATA-01) | MVP | done |
-| MAP-03 | Isochrones around my places: max walking or driving time per place (IGN Géoplateforme, BD TOPO road network), drawn on the map and used for the score (public transport: DATA-01) | MVP | done |
+| MAP-03 | Isochrones around my places: max walking, driving or public transport time per place (IGN Géoplateforme BD TOPO road network; public transport: DATA-01), drawn on the map and used for the score | MVP | done |
 | MAP-04 | Draw "I want" / "I don't want" areas on the map | MVP | done |
 | MAP-10 | Wanted / avoided area as a radius around an address or a transit stop (metro, bus, tram, RER/train) | MVP | done |
 | MAP-11 | Transit stop search outside Île-de-France (bus stops of other networks, e.g. via the national GTFS data) | V1 | todo |
@@ -115,7 +115,7 @@ Phases: **MVP**, **V1**, **V2**.
 
 | ID | Feature | Source | Phase | Status |
 |---|---|---|---|---|
-| DATA-01 | Travel time to my places | Navitia / OTP / Valhalla | MVP | todo |
+| DATA-01 | Travel time to my places by public transport: Île-de-France done (estimate from the rail network shipped with the extension, no key; exact IDFM calculator on PRIM with an optional free API key); buses without a key and other regions todo | Navitia / OTP / Valhalla | MVP | doing |
 | DATA-02 | Actual energy rating (DPE / GES) and building history | ADEME | MVP | todo |
 | DATA-03 | Price per m² vs actual sales in the area | DVF | MVP | todo |
 | DATA-04 | Risks (flooding, clay, radon, polluted soils) | Géorisques | MVP | todo |

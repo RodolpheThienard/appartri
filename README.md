@@ -6,7 +6,7 @@ Browser extension to find an apartment using criteria **that real-estate portals
 
 ## How it works
 
-1. **Settings on a map**: you add your key locations (work, school…) by address or on the map, with a max distance or a max walking / driving time (the reachable area is drawn on the map), set areas as a radius around an address or a metro / bus / tram stop, or draw them, and pick your criteria on the listing itself (budget, price per m², surface, rooms, energy class), either deal-breakers or weighted.
+1. **Settings on a map**: you add your key locations (work, school…) by address or on the map, with a max distance or a max walking, driving or public transport time (the reachable area is drawn on the map; public transport: Île-de-France, estimated from the rail network with no account needed, or exact with an optional free PRIM API key), set areas as a radius around an address or a metro / bus / tram stop, or draw them, and pick your criteria on the listing itself (budget, price per m², surface, rooms, energy class), either deal-breakers or weighted.
 2. **Listing scores**: on SeLoger, Leboncoin and Bien'ici (more portals later), each listing gets a colored dot and a score out of 100.
    - 🟢 matches your expectations
    - 🟡 partial match, or uncertain data
@@ -20,7 +20,7 @@ The app is in **English** by default; the language can be changed in the setting
 
 ## Project status
 
-🚧 **SeLoger, Leboncoin and Bien'ici scored** — on Firefox, set your places and areas on the map; search results and listing pages on these portals then show red / yellow / green badges with a score. Listings without coordinates (SeLoger results until opened, all of Leboncoin and Bien'ici) are placed at their district, or where you placed them yourself. Places can use walking or driving times; public transport times and public data come next.
+🚧 **SeLoger, Leboncoin and Bien'ici scored** — on Firefox, set your places and areas on the map; search results and listing pages on these portals then show red / yellow / green badges with a score. Listings without coordinates (SeLoger results until opened, all of Leboncoin and Bien'ici) are placed at their district, or where you placed them yourself. Places can use walking, driving or public transport times (Île-de-France); public data comes next.
 
 ## Development
 
@@ -98,7 +98,7 @@ Adding a portal: write `src/lib/sites/<site>.ts` exporting a `SiteAdapter` (`par
 
 ## Your settings
 
-Places (and their travel times), areas, listing criteria, badge thresholds, language, map position and which settings sections are open are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change; listings you placed by hand are under `listingPlacements`. The reachable areas of your places (`isochrones`) and the caches (listing positions, districts) are rebuilt when needed; **Clear cache** in the Backup section empties the caches without touching your settings.
+Places (and their travel times), areas, listing criteria, badge thresholds, language, map position and which settings sections are open are saved in the extension's local storage (`browser.storage.local`, key `profile`, see [src/lib/storage.ts](src/lib/storage.ts)) on every change; listings you placed by hand are under `listingPlacements`. Your PRIM API key (public transport times) is under `primApiKey`: it stays on this device and is not included in backups. The reachable areas of your places (`isochrones`) and the caches (listing positions, districts) are rebuilt when needed; **Clear cache** in the Backup section empties the caches without touching your settings.
 
 - **Updating**: install the new `.zip` **over** the installed extension (`about:addons` → ⚙️ → **Install Add-on From File…**, or **Reload** in `about:debugging`): same add-on ID, your settings are kept (covered by an E2E test). The ID, `apapartri@rodolphethienard.github.io`, keeps the project's former name on purpose: changing it would make Firefox treat the extension as a new add-on, without your settings. Older settings formats are converted automatically.
 - **Uninstalling the extension deletes them** (export them first, see Backup below).
@@ -154,6 +154,7 @@ While the project is at `0.x`, the API and the settings format may change withou
 - Automated tests on every supported browser: Vitest (unit), Selenium/geckodriver (Firefox), Playwright (Chrome), safaridriver (Safari), in GitHub Actions CI
 - Map: MapLibre GL + IGN "Plan" base map (Géoplateforme, no key)
 - Data: French open data APIs, OpenStreetMap
+- Public transport: Île-de-France rail network in [src/public/transit/idf.json](src/public/transit/idf.json), built from the [IDFM GTFS](https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites) (© Île-de-France Mobilités, Licence Mobilités). To refresh it, download and unzip `IDFM-gtfs.zip` (~150 MB), then run `npm run transit:network -- <unzipped dir>` (about 20 s)
 
 ## License
 

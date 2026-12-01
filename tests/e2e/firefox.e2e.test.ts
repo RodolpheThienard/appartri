@@ -156,7 +156,7 @@ describe('Extension on Firefox', () => {
       .setPreference('webgl.disabled', false)
       // Portal host names resolve to the local fixture server, over plain HTTP. The geocoding
       // service resolves locally too: unreachable, so the tests never depend on the network.
-      .setPreference('network.dns.localDomains', 'www.seloger.com,www.leboncoin.fr,www.bienici.com,data.geopf.fr')
+      .setPreference('network.dns.localDomains', 'www.seloger.com,www.leboncoin.fr,www.bienici.com,data.geopf.fr,prim.iledefrance-mobilites.fr')
       .setPreference('dom.security.https_first', false)
       .setPreference('dom.security.https_only_mode', false)
       .setPreference('network.stricttransportsecurity.preloadlist', false)
@@ -808,7 +808,7 @@ describe('Extension on Firefox', () => {
       expect((await readStoredProfile(driver)).places[0].travel).toEqual({ mode: 'walk', minutes: 15 });
       // The isochrone service is unreachable in the tests: said so, straight line meanwhile.
       await driver.wait(
-        async () => (await driver.findElement(By.css('[data-isochrone-status]')).getAttribute('data-state')) === 'error',
+        async () => (await driver.findElement(By.css('[data-isochrone-status]')).getAttribute('data-state')) === 'failed',
         10_000,
       );
 
@@ -828,6 +828,50 @@ describe('Extension on Firefox', () => {
       // Versailles is not.
       expect(await lbcBadge('lbc:1000000002').getAttribute('data-color')).toBe('red');
       expect(await badgeText('lbc:1000000002')).toContain('over 15 min on foot');
+    });
+
+    it('measures a place by public transport time: rail network estimate, PRIM key optional', async () => {
+      await driver.switchTo().window(optionsHandle);
+      const measure = await driver.findElement(By.css('#places-list .card select.measure'));
+      await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', measure);
+      await measure.findElement(By.css('option[value="transit"]')).click();
+      await driver.wait(async () => (await readStoredProfile(driver))?.places?.[0]?.travel?.mode === 'transit', 10_000);
+      // No key: estimated in the extension from the rail network it ships.
+      const state = async () => (await driver.findElement(By.css('[data-isochrone-status]')).getAttribute('data-state')) ?? '';
+      await driver.wait(async () => (await state()) === 'estimated', 10_000);
+      const storedIsochrone = () =>
+        driver.executeAsyncScript(`
+          const done = arguments[arguments.length - 1];
+          browser.storage.local.get('isochrones').then((r) => done(r.isochrones?.work ?? null), () => done(null));
+        `) as Promise<{ estimate?: boolean; discs?: unknown[] } | null>;
+      const estimate = await storedIsochrone();
+      expect(estimate?.estimate).toBe(true);
+      expect(estimate?.discs?.length).toBeGreaterThan(5);
+
+      await driver.switchTo().window(listTab);
+      // Jardin des Plantes is reachable in 15 minutes, Versailles is not.
+      await driver.wait(async () => (await badgeText('lbc:1000000001')).includes('under 15 min by public transport'), 10_000);
+      expect(await badgeText('lbc:1000000002')).toContain('over 15 min by public transport');
+
+      // A PRIM key: saved locally, tried; PRIM is unreachable in the tests, so the estimate stays.
+      await driver.switchTo().window(optionsHandle);
+      const keyInput = await driver.findElement(By.css('#places-list input.prim-key'));
+      await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', keyInput);
+      await keyInput.sendKeys('test-key', Key.TAB);
+      await driver.wait(async () => {
+        const stored = await driver.executeAsyncScript(`
+          const done = arguments[arguments.length - 1];
+          browser.storage.local.get('primApiKey').then((r) => done(r.primApiKey ?? null), () => done(null));
+        `);
+        return stored === 'test-key';
+      }, 10_000);
+      await driver.wait(async () => (await state()) === 'estimated', 10_000);
+      expect((await storedIsochrone())?.estimate).toBe(true);
+      // The key is not part of the profile (nor of backups).
+      expect(JSON.stringify(await readStoredProfile(driver))).not.toContain('test-key');
+
+      expect(await setStorage({ primApiKey: '' })).toBe('ok');
+      await driver.switchTo().window(listTab);
     });
 
     it('places a listing by hand from its badge', async () => {

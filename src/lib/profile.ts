@@ -27,9 +27,12 @@ export interface Place {
   travel?: Travel;
 }
 
-/** Travel modes the isochrone service offers (no public transport there). */
-export type TravelMode = 'walk' | 'car';
-export const TRAVEL_MODES: readonly TravelMode[] = ['walk', 'car'];
+/**
+ * Travel modes: walking and driving (IGN service, everywhere in France), public transport
+ * (Île-de-France Mobilités service, Île-de-France only, needs the user's free PRIM API key).
+ */
+export type TravelMode = 'walk' | 'car' | 'transit';
+export const TRAVEL_MODES: readonly TravelMode[] = ['walk', 'car', 'transit'];
 
 export interface Travel {
   mode: TravelMode;

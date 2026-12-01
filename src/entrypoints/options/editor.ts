@@ -3,13 +3,15 @@
  * Every change is saved to the profile immediately (content scripts pick it up live).
  *
  * - Places: searched by address, or dropped on the map; measured by straight-line distance or
- *   by travel time (isochrone drawn on the map, see isochrones.ts).
+ *   by travel time on foot, by car or by public transport (isochrone drawn on the map, see
+ *   isochrones.ts; public transport needs the user's PRIM API key, asked for in the card).
  * - Areas: a radius around an address / a transit stop, or a polygon drawn on the map.
  * - Placing a listing by hand (GEO-04): the next click on the map sets its position.
  */
 import { Marker, type GeoJSONSource, type Map, type MapMouseEvent } from 'maplibre-gl';
 import { distanceKm, type LngLat } from '@/lib/geo';
 import { formatDecimal, parseDecimal, t, type Locale, type MessageKey } from '@/lib/i18n';
+import { PRIM_SIGNUP_URL } from '@/lib/isochrone';
 import type { PlacementTarget } from '@/lib/placements';
 import {
   DEFAULT_MAX_DISTANCE_KM,
@@ -393,6 +395,7 @@ export class Editor {
           straight: 'options.places.straight',
           walk: 'options.places.walk',
           car: 'options.places.car',
+          transit: 'options.places.transit',
         };
         for (const value of ['straight', ...TRAVEL_MODES] as const) {
           measure.append(el('option', { value, textContent: tr(measureKeys[value]), selected: (place.travel?.mode ?? 'straight') === value }));
@@ -444,6 +447,7 @@ export class Editor {
           el('label', {}, tr('options.places.measure'), measure),
           limit,
           ...(place.travel ? [el('p', { className: 'status', dataset: { isochroneStatus: place.id } })] : []),
+          ...(place.travel?.mode === 'transit' ? [this.primKeyField()] : []),
           el('label', { className: 'full' }, tr('options.places.weight'), weight),
           el('div', { className: 'actions' }, el('label', { className: 'check' }, dealBreaker, tr('options.places.dealBreaker')), remove),
         );
@@ -452,13 +456,44 @@ export class Editor {
     this.renderPlaceStatuses();
   }
 
+  /**
+   * PRIM API key field (public transport places), optional: the user's own free key for exact
+   * timetables with buses; kept on this device only (not in backups), sent only to PRIM.
+   */
+  private primKeyField(): HTMLElement {
+    const tr = (key: MessageKey) => t(this.locale, key);
+    const input = el('input', { type: 'password', className: 'prim-key', autocomplete: 'off', spellcheck: false });
+    void this.isochrones.primApiKey().then((key) => {
+      if (document.activeElement !== input) input.value = key;
+    });
+    input.addEventListener('change', () => {
+      for (const other of document.querySelectorAll<HTMLInputElement>('input.prim-key')) other.value = input.value.trim();
+      void this.isochrones.setPrimApiKey(input.value);
+    });
+    const link = el('a', { href: PRIM_SIGNUP_URL, target: '_blank', rel: 'noopener noreferrer', textContent: tr('options.places.primKeyLink') });
+    return el(
+      'div',
+      { className: 'full prim' },
+      el('label', { className: 'full' }, tr('options.places.primKey'), input),
+      el('p', { className: 'hint-text' }, tr('options.places.primKeyHint'), ' ', link),
+    );
+  }
+
   /** Status line of each place measured by travel time (isochrone loading / shown / unavailable). */
   private renderPlaceStatuses(): void {
-    const keys = { loading: 'options.places.isochroneLoading', ready: 'options.places.isochroneReady', error: 'options.places.isochroneError' } as const;
+    const keys = {
+      loading: 'options.places.isochroneLoading',
+      ready: 'options.places.isochroneReady',
+      estimated: 'options.places.isochroneEstimated',
+      outside: 'options.places.isochroneOutside',
+      failed: 'options.places.isochroneError',
+      'key-refused': 'options.places.isochroneKeyRefused',
+      quota: 'options.places.isochroneQuota',
+    } as const;
     for (const line of document.querySelectorAll<HTMLElement>('[data-isochrone-status]')) {
       const status = this.isochrones.status(line.dataset.isochroneStatus!);
       line.textContent = status ? t(this.locale, keys[status]) : '';
-      line.classList.toggle('error', status === 'error');
+      line.classList.toggle('error', status !== undefined && !['loading', 'ready', 'estimated'].includes(status));
       line.dataset.state = status ?? '';
     }
   }

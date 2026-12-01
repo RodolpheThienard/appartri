@@ -8,8 +8,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { describeReason } from '@/lib/badge';
 import type { LngLat } from '@/lib/geo';
 import {
+  commuteDatetime,
   fallbackDistanceKm,
   fetchIsochrone,
+  IsochroneError,
   isInIsochrone,
   isochroneKey,
   isochroneUrl,
@@ -107,6 +109,61 @@ describe('isochrones', () => {
     expect(isochrone).toMatchObject({ key: isochroneKey(travelPlace), at: 42 });
     const failing = vi.fn(async () => new Response('', { status: 503 }));
     await expect(fetchIsochrone(travelPlace, failing as unknown as typeof fetch)).rejects.toThrow();
+  });
+
+  describe('public transport (PRIM / Navitia)', () => {
+    const transitPlace = { lngLat: [2.3522, 48.8466] as LngLat, travel: { mode: 'transit' as const, minutes: 30 } };
+    const square = [[2.3, 48.8], [2.4, 48.8], [2.4, 48.9], [2.3, 48.9], [2.3, 48.8]];
+    const navitia = { isochrones: [{ max_duration: 1800, geojson: { type: 'MultiPolygon', coordinates: [[square], [square]] } }] };
+
+    it('departs next Tuesday at 8:30, local time', () => {
+      expect(commuteDatetime(new Date(2026, 11, 1, 12).getTime())).toBe('20261208T083000'); // a Tuesday → next week
+      expect(commuteDatetime(new Date(2026, 11, 3, 12).getTime())).toBe('20261208T083000'); // Thursday
+      expect(commuteDatetime(new Date(2026, 11, 7, 12).getTime())).toBe('20261208T083000'); // Monday
+    });
+
+    it('asks PRIM for the reachable area from the place', () => {
+      const url = new URL(isochroneUrl(transitPlace.lngLat, transitPlace.travel, new Date(2026, 11, 3).getTime()));
+      expect(url.origin + url.pathname).toBe('https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia/isochrones/isochrones');
+      expect(url.searchParams.get('from')).toBe('2.3522;48.8466');
+      expect(url.searchParams.get('max_duration')).toBe('1800');
+      expect(url.searchParams.get('datetime')).toBe('20261208T083000');
+    });
+
+    it('reads Navitia isochrones', () => {
+      expect(parseIsochrone(navitia)).toHaveLength(2);
+      expect(parseIsochrone({ isochrones: [] })).toBeNull();
+    });
+
+    it('sends the API key to PRIM only, and says why it failed', async () => {
+      const ok = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(navitia)));
+      const isochrone = await fetchIsochrone(transitPlace, ok as unknown as typeof fetch, undefined, 42, 'secret');
+      expect(isochrone.key).toBe(isochroneKey(transitPlace));
+      expect(ok.mock.calls[0]![1]).toMatchObject({ headers: { apiKey: 'secret' } });
+
+      const walk = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(isochroneJson)));
+      await fetchIsochrone(travelPlace, walk as unknown as typeof fetch, undefined, 42, 'secret');
+      expect(JSON.stringify(walk.mock.calls[0]![1])).not.toContain('secret');
+
+      const code = (promise: Promise<unknown>) => promise.then(() => 'ok', (e: unknown) => (e instanceof IsochroneError ? e.code : 'other'));
+      expect(await code(fetchIsochrone(transitPlace, ok as unknown as typeof fetch))).toBe('no-key');
+      const status = (n: number) => (async () => new Response('', { status: n })) as unknown as typeof fetch;
+      expect(await code(fetchIsochrone(transitPlace, status(401), undefined, 0, 'bad'))).toBe('key-refused');
+      expect(await code(fetchIsochrone(transitPlace, status(429), undefined, 0, 'k'))).toBe('quota');
+      expect(await code(fetchIsochrone(transitPlace, status(404), undefined, 0, 'k'))).toBe('failed');
+    });
+
+    it('keeps the mode in profiles, and falls back to 12 km/h', () => {
+      expect(fallbackDistanceKm({ mode: 'transit', minutes: 30 })).toBe(6);
+      const place = sanitizePlace({ id: 'p', name: 'Work', lngLat: [2.35, 48.85], maxDistanceKm: 2, weight: 2, dealBreaker: false, travel: { mode: 'transit', minutes: 40 } });
+      expect(place?.travel).toEqual({ mode: 'transit', minutes: 40 });
+    });
+
+    it('describes the result on the badge', () => {
+      const reason: Reason = { type: 'place-travel', name: 'Work', mode: 'transit', minutes: 30, ok: true, dealBreaker: false };
+      expect(describeReason(reason, 'en')).toBe('Work: under 30 min by public transport');
+      expect(describeReason(reason, 'fr')).toBe('Work : moins de 30 min en transports');
+    });
   });
 
   it('changes key when the mode, the time or the position changes', () => {

@@ -127,6 +127,20 @@ export function saveIsochrones(isochrones: Record<string, Isochrone>): Promise<v
   return isochronesItem.setValue(isochrones);
 }
 
+// ---- PRIM API key (public transport isochrones; secret: never exported in backups) ---
+
+const primKeyItem = storage.defineItem<string>('local:primApiKey', { fallback: '' });
+
+export async function loadPrimApiKey(): Promise<string> {
+  const value = await primKeyItem.getValue();
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+export function savePrimApiKey(key: string): Promise<void> {
+  const clean = key.trim();
+  return clean ? primKeyItem.setValue(clean) : primKeyItem.removeValue();
+}
+
 // ---- Caches (not part of the settings, not exported in backups) ----------------
 
 const rememberedItem = storage.defineItem<Record<string, RememberedLocation>>('local:listingLocations', {

@@ -1,14 +1,24 @@
 /**
- * Isochrones of the places with a travel time (MAP-03): fetched from the IGN service when a
- * place gets or changes its travel time, stored for the content scripts, drawn on the map.
- * One request at a time; a request is cancelled when its place changes again.
+ * Isochrones of the places with a travel time (MAP-03), computed when a place gets or changes
+ * its travel time, stored for the content scripts, drawn on the map:
+ * - walking, driving: IGN service;
+ * - public transport: PRIM calculator when the user gave an API key (exact), otherwise, or when
+ *   PRIM fails, the estimate from the rail network shipped with the extension (transit.ts).
+ * One computation at a time; a request is cancelled when its place changes again.
  */
 import type { GeoJSONSource, Map } from 'maplibre-gl';
-import { fetchIsochrone, isochroneKey, type Isochrone } from '@/lib/isochrone';
+import { fetchIsochrone, IsochroneError, isochroneKey, type Isochrone, type IsochroneErrorCode } from '@/lib/isochrone';
 import type { Place } from '@/lib/profile';
-import { loadIsochrones, saveIsochrones } from '@/lib/storage';
+import { loadIsochrones, loadPrimApiKey, savePrimApiKey, saveIsochrones } from '@/lib/storage';
+import { discsOutline, estimateTransitIsochrone, sanitizeNetwork, TRANSIT_NETWORK_PATH, type TransitNetwork } from '@/lib/transit';
 
-export type IsochroneStatus = 'loading' | 'ready' | 'error';
+/**
+ * - `ready`: exact area; `estimated`: public transport estimate (no key);
+ * - `key-refused`, `quota`: PRIM failed, estimate shown meanwhile;
+ * - `outside`: public transport out of Île-de-France; `failed`: service unavailable
+ *   (both: straight line at average speed meanwhile).
+ */
+export type IsochroneStatus = 'loading' | 'ready' | 'estimated' | 'outside' | Exclude<IsochroneErrorCode, 'no-key'>;
 
 const SOURCE = 'appartri-isochrones';
 
@@ -22,13 +32,16 @@ export class IsochroneManager {
   private places: Place[] = [];
   private running: { id: string; key: string; controller: AbortController } | null = null;
   private ready: Promise<void>;
+  private apiKey = '';
+  private network: Promise<TransitNetwork | null> | null = null;
 
   constructor(
     private map: Map | null,
     private onStatusChange: () => void,
   ) {
-    this.ready = loadIsochrones().then((stored) => {
+    this.ready = Promise.all([loadIsochrones(), loadPrimApiKey()]).then(([stored, apiKey]) => {
       this.isochrones = stored;
+      this.apiKey = apiKey;
     });
     if (map) {
       const addLayers = () => {
@@ -50,6 +63,43 @@ export class IsochroneManager {
     return this.statuses.get(placeId)?.status;
   }
 
+  /** The PRIM API key (public transport), saved locally. */
+  async primApiKey(): Promise<string> {
+    await this.ready;
+    return this.apiKey;
+  }
+
+  /** Saves a new PRIM API key and computes again the public transport areas not exact yet. */
+  async setPrimApiKey(key: string): Promise<void> {
+    await this.ready;
+    this.apiKey = key.trim();
+    await savePrimApiKey(this.apiKey);
+    for (const place of this.places) {
+      if (place.travel?.mode === 'transit' && this.statuses.get(place.id)?.status !== 'ready' && this.running?.id !== place.id) {
+        this.statuses.delete(place.id);
+      }
+    }
+    this.onStatusChange();
+    void this.next();
+  }
+
+  /** The rail network, loaded once (only when a place uses public transport). */
+  private loadNetwork(): Promise<TransitNetwork | null> {
+    this.network ??= fetch(browser.runtime.getURL(TRANSIT_NETWORK_PATH))
+      .then((response) => response.json())
+      .then(sanitizeNetwork)
+      .catch(() => null);
+    return this.network;
+  }
+
+  /** True when the place's stored area should be computed (again). */
+  private needsWork(place: TravelPlace): boolean {
+    if (this.statuses.has(place.id)) return false;
+    const isochrone = this.isochrones[place.id];
+    // An estimate is replaced by PRIM's exact area once a key is given (tried once per page).
+    return !isochrone || (isochrone.estimate === true && this.apiKey !== '');
+  }
+
   /** Brings the stored isochrones in line with the places: drops old ones, fetches missing ones. */
   async sync(places: Place[]): Promise<void> {
     this.places = places;
@@ -64,7 +114,11 @@ export class IsochroneManager {
       }
     }
     for (const [id, { key }] of [...this.statuses]) if (wanted.get(id) !== key) this.statuses.delete(id);
-    for (const [id, key] of wanted) if (this.isochrones[id]) this.statuses.set(id, { key, status: 'ready' });
+    for (const [id, key] of wanted) {
+      const isochrone = this.isochrones[id];
+      if (!isochrone || this.statuses.has(id) || (isochrone.estimate && this.apiKey)) continue;
+      this.statuses.set(id, { key, status: isochrone.estimate ? 'estimated' : 'ready' });
+    }
     if (changed) await saveIsochrones(this.isochrones);
     this.updateLayer();
 
@@ -79,7 +133,7 @@ export class IsochroneManager {
 
   private async next(): Promise<void> {
     if (this.running) return;
-    const place = this.places.filter(hasTravel).find((p) => !this.isochrones[p.id] && this.statuses.get(p.id)?.status !== 'error');
+    const place = this.places.filter(hasTravel).find((p) => this.needsWork(p));
     if (!place) return;
     const key = isochroneKey(place);
     const controller = new AbortController();
@@ -87,16 +141,18 @@ export class IsochroneManager {
     this.statuses.set(place.id, { key, status: 'loading' });
     this.onStatusChange();
     try {
-      const isochrone = await fetchIsochrone(place, fetch, controller.signal);
+      const { isochrone, status } = await this.compute(place, controller.signal);
       if (this.running?.key !== key) return;
-      this.isochrones[place.id] = isochrone;
-      this.statuses.set(place.id, { key, status: 'ready' });
-      await saveIsochrones(this.isochrones);
-      this.updateLayer();
+      this.statuses.set(place.id, { key, status });
+      if (isochrone) {
+        this.isochrones[place.id] = isochrone;
+        await saveIsochrones(this.isochrones);
+        this.updateLayer();
+      }
     } catch {
       if (controller.signal.aborted) return;
-      // Retried when the place changes or the page is reopened; scoring falls back to a straight line.
-      this.statuses.set(place.id, { key, status: 'error' });
+      // Retried when the place or the key changes, or the page is reopened; scoring falls back to a straight line.
+      this.statuses.set(place.id, { key, status: 'failed' });
     } finally {
       if (this.running?.key === key) this.running = null;
       this.onStatusChange();
@@ -104,16 +160,45 @@ export class IsochroneManager {
     }
   }
 
+  /** Area of a place, and the status to show. Throws on network / service errors (abort included). */
+  private async compute(place: TravelPlace, signal: AbortSignal): Promise<{ isochrone?: Isochrone; status: IsochroneStatus }> {
+    if (place.travel.mode !== 'transit') return { isochrone: await fetchIsochrone(place, fetch, signal), status: 'ready' };
+
+    let primError: IsochroneStatus | undefined;
+    if (this.apiKey) {
+      try {
+        return { isochrone: await fetchIsochrone(place, fetch, signal, Date.now(), this.apiKey), status: 'ready' };
+      } catch (error) {
+        if (signal.aborted) throw error;
+        // Refused key or quota: said so. Other failures (outside its area, service down): the estimate speaks.
+        if (error instanceof IsochroneError && (error.code === 'key-refused' || error.code === 'quota')) primError = error.code;
+      }
+    }
+    const network = await this.loadNetwork();
+    if (signal.aborted) throw new Error('aborted');
+    if (!network) return { status: 'failed' };
+    const discs = estimateTransitIsochrone(network, place.lngLat, place.travel.minutes);
+    if (!discs) return { status: 'outside' };
+    return {
+      isochrone: { key: isochroneKey(place), rings: [], discs, at: Date.now(), estimate: true },
+      status: primError ?? 'estimated',
+    };
+  }
+
   private geoJson(): GeoJSON.FeatureCollection {
+    const close = (ring: [number, number][]) => [...ring, ring[0]!];
+    const feature = (placeId: string, polygon: [number, number][][]) => ({
+      type: 'Feature' as const,
+      properties: { placeId },
+      geometry: { type: 'Polygon' as const, coordinates: polygon.map(close) },
+    });
     return {
       type: 'FeatureCollection',
-      features: Object.entries(this.isochrones).flatMap(([id, isochrone]) =>
-        isochrone.rings.map((ring) => ({
-          type: 'Feature' as const,
-          properties: { placeId: id },
-          geometry: { type: 'Polygon' as const, coordinates: [[...ring, ring[0]!]] },
-        })),
-      ),
+      features: Object.entries(this.isochrones).flatMap(([id, isochrone]) => [
+        ...isochrone.rings.map((ring) => feature(id, [ring])),
+        // Public transport estimate: the circles merged into one outline, like the other areas.
+        ...discsOutline(isochrone.discs ?? []).map((polygon) => feature(id, polygon)),
+      ]),
     };
   }
 

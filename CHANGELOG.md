@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Public transport times** (DATA-01, Île-de-France): a place can be measured by "Public transport time". **No account or key needed**: the reachable area is estimated in the extension from the Île-de-France rail network it ships (metro, RER, Transilien / TER, tram, cable car; ~65 KB, built from the Île-de-France Mobilités open timetables): walk to a station, average weekday-morning wait, ride, changes, walk at the end. Buses are not included
+- Optional **PRIM API key** (free, from Île-de-France Mobilités) in the place's card for exact timetables, buses included (weekday 8:30 departure). The key stays on this device, is sent only to PRIM and is never put in backups; if PRIM refuses it or its quota is reached, the estimate is used
+- `npm run transit:network -- <unzipped GTFS dir>` rebuilds the rail network from a newer IDFM GTFS
+
 ## [0.12.1] - 2026-12-01
 
 ### Fixed
