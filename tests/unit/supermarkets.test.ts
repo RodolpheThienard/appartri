@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { describeReason } from '@/lib/badge';
+import { aroundHash, parseAroundHash, parsePlacementHash } from '@/lib/placements';
 import type { LngLat } from '@/lib/geo';
 import type { Listing } from '@/lib/listing';
 import { DEFAULT_THRESHOLDS, sanitizeProfile, type ListingCriteria } from '@/lib/profile';
@@ -18,6 +19,7 @@ import {
   PRICE_LEVELS,
   sanitizeStores,
   sanitizeSupermarketRule,
+  storesAround,
   walkMinutes,
   type StoreData,
   type SupermarketRule,
@@ -123,6 +125,14 @@ describe('nearest store', () => {
     expect((found as { meters: number }).meters).toBeLessThan(500);
   });
 
+  it('lists every store around a point, nearest first', () => {
+    expect(storesAround(tiny, origin, 1000).map((s) => s.name)).toEqual(['Franprix', 'Lidl']);
+    expect(storesAround(tiny, origin, 2000, 2).map((s) => s.name)).toEqual(['Franprix', 'Lidl']);
+    expect(storesAround(tiny, origin, 2000)[2]).toMatchObject({ name: 'Monoprix', size: 'supermarket', price: 'high', lngLat: [2.285, 48.85] });
+    expect(storesAround(tiny, LYON, 2000)).toEqual([]);
+    expect(storesAround(stores, CHATELET, 600, Infinity).length).toBeGreaterThan(5);
+  });
+
   it('keys lookups by position and rule', () => {
     expect(lookupKey(origin, ALL)).toBe(lookupKey([2.300001, 48.850001], { ...ALL, prices: [...PRICE_LEVELS].reverse() }));
     expect(lookupKey(origin, ALL)).not.toBe(lookupKey(origin, { ...ALL, minutes: 11 }));
@@ -176,5 +186,16 @@ describe('scoring with a grocery store nearby', () => {
     expect(describeReason(far!, 'en')).toBe('Nearest matching store Lidl (supermarket, hard-discount): 15 min on foot, over 10 (deal-breaker)');
     const [none] = scoreListing(listing, context(criteria()), { store: { status: 'none' } }).reasons;
     expect(describeReason(none!, 'en')).toBe('No matching grocery store within 10 min on foot');
+  });
+});
+
+describe('"Shops around" link from a badge', () => {
+  it('carries the listing and its position to the settings page', () => {
+    const target = { id: 'lbc:1', label: 'Appartement · Paris 5e', url: 'https://www.leboncoin.fr/ad/1', near: CHATELET };
+    expect(parseAroundHash(aroundHash(target))).toEqual(target);
+    // Not a placement, and useless without a position.
+    expect(parsePlacementHash(aroundHash(target))).toBeNull();
+    expect(parseAroundHash(aroundHash({ id: 'lbc:1', label: 'x' }))).toBeNull();
+    expect(parseAroundHash('#around=%7Bbroken')).toBeNull();
   });
 });

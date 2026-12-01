@@ -201,6 +201,7 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
 .panel.zones, .chip-zones { --section-color: var(--violet); }
 .panel.thresholds, .chip-thresholds { --section-color: var(--yellow); }
 .panel.backup, .chip-backup { --section-color: var(--orange); }
+.panel.shops, .chip-shops { --section-color: var(--pink); }
 
 /* Section menu: stays at the top of the sidebar; a chip opens / closes its section. */
 .section-menu {
@@ -405,3 +406,42 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
   .sidebar { width: auto; max-height: 45vh; }
   .map-wrap { min-height: 55vh; flex: none; }
 }
+
+/* Shops nearby: stores on the map, legend, surroundings of a listing. */
+.show-stores { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-top: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i, .around li i, .around .chip i {
+  display: inline-block; width: 11px; height: 11px; flex: none; border: 2px solid #141414; border-radius: 50%;
+  background: var(--c);
+}
+.legend.off { opacity: 0.45; }
+.around {
+  margin-bottom: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--pink) 45%, var(--surface));
+  border: 2.5px solid var(--line); border-radius: 10px; box-shadow: 3px 3px 0 var(--line);
+}
+.around .head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.around .label { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.around ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.around li { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 2px 0; }
+.around li .what { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.around li .kind { color: var(--muted); font-size: 12px; }
+.around li .time { margin-left: auto; font-weight: 700; white-space: nowrap; }
+.around li:hover b { text-decoration: underline; }
+.around .summary { margin-top: 8px; display: grid; gap: 6px; }
+.around .within { margin: 0; font-weight: 700; font-size: 13px; }
+.around .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.around .chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; font-size: 12px;
+  background: var(--surface); border: 2px solid var(--line); border-radius: 999px;
+}
+.around .section-label { margin: 10px 0 0; }
+.around .head .section-label { margin: 0; }
+.around li.match .time::after { content: ' ✓'; }
+.around .empty { margin: 8px 0 0; font-size: 13px; }
+.around-marker { background: var(--pink) !important; width: 24px !important; height: 24px !important; cursor: default; }
+.store-popup {
+  font: 600 13px/1.4 var(--font); color: #141414; background: #fff; padding: 5px 9px; cursor: pointer;
+  border: 2px solid #141414; border-radius: 8px; box-shadow: 2px 2px 0 #141414; white-space: nowrap;
+}
+.store-popup .kind { font-weight: 500; color: #555; }

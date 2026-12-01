@@ -1,7 +1,7 @@
 /**
  * "My criteria" section (MAP-06): limits on the listing itself (price, price per m², surface,
- * rooms, energy class), and a grocery store within walking distance (DATA-21), each one
- * optional, weighted and possibly a deal-breaker.
+ * rooms, energy class), and, in the "Shops nearby" section, a grocery store within walking
+ * distance (DATA-21); each one optional, weighted and possibly a deal-breaker.
  * Saved to the profile on every change; content scripts re-score live.
  */
 import { formatDecimal, parseDecimal, t, type Locale, type MessageKey } from '@/lib/i18n';
@@ -48,7 +48,9 @@ export class CriteriaEditor {
 
   private render(): void {
     const tr = (key: MessageKey) => t(this.locale, key);
-    $('criteria-list').replaceChildren(...CRITERION_KEYS.map((key) => this.renderCriterion(key, tr)), this.renderSupermarket(tr));
+    $('criteria-list').replaceChildren(...CRITERION_KEYS.map((key) => this.renderCriterion(key, tr)));
+    // Shown in the "Shops nearby" section.
+    $('shops-list').replaceChildren(this.renderSupermarket(tr));
   }
 
   /** Common controls: importance and deal-breaker. */

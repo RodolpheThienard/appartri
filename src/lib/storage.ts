@@ -130,6 +130,16 @@ export function saveIsochrones(isochrones: Record<string, Isochrone>): Promise<v
 // ---- PRIM API key (public transport isochrones; secret: never exported in backups) ---
 
 const primKeyItem = storage.defineItem<string>('local:primApiKey', { fallback: '' });
+/** Grocery stores shown on the settings map (on by default). */
+const showStoresItem = storage.defineItem<boolean>('local:showStores', { fallback: true });
+
+export async function loadShowStores(): Promise<boolean> {
+  return (await showStoresItem.getValue()) !== false;
+}
+
+export function saveShowStores(show: boolean): Promise<void> {
+  return showStoresItem.setValue(show);
+}
 
 export async function loadPrimApiKey(): Promise<string> {
   const value = await primKeyItem.getValue();

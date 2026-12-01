@@ -26,6 +26,7 @@ export interface PlacementTarget {
 export const MAX_PLACEMENTS = 500;
 
 const PLACE_HASH = '#place=';
+const AROUND_HASH = '#around=';
 
 function sanitizeText(v: unknown, max: number): string {
   return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
@@ -99,4 +100,21 @@ export function sanitizeTarget(value: unknown): PlacementTarget | null {
     ...(url ? { url } : {}),
     ...(isValidLngLat(v.near) ? { near: [v.near[0], v.near[1]] as LngLat } : {}),
   };
+}
+
+/** Settings page URL hash carrying a listing whose surroundings to show (it needs a position). */
+export function aroundHash(target: PlacementTarget): string {
+  return AROUND_HASH + encodeURIComponent(JSON.stringify(target));
+}
+
+export function parseAroundHash(hash: string): (PlacementTarget & { near: LngLat }) | null {
+  if (!hash.startsWith(AROUND_HASH)) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(decodeURIComponent(hash.slice(AROUND_HASH.length)));
+  } catch {
+    return null;
+  }
+  const target = sanitizeTarget(value);
+  return target?.near ? { ...target, near: target.near } : null;
 }

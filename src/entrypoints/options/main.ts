@@ -16,7 +16,7 @@ import {
   type Locale,
 } from '@/lib/i18n';
 import { baseStyle } from '@/lib/map-style';
-import { parsePlacementHash } from '@/lib/placements';
+import { parseAroundHash, parsePlacementHash } from '@/lib/placements';
 import type { MapView } from '@/lib/profile';
 import { SITE_ORIGINS } from '@/lib/sites';
 import { loadProfile, saveLanguage, saveMapView } from '@/lib/storage';
@@ -25,12 +25,14 @@ import { CriteriaEditor } from './criteria';
 import { Editor } from './editor';
 import { PlacementsView } from './placements';
 import { initSections } from './sections';
+import { StoresView } from './stores';
 
 setWorkerUrl(workerUrl);
 
 let editor: Editor | null = null;
 let criteria: CriteriaEditor | null = null;
 let placements: PlacementsView | null = null;
+let stores: StoresView | null = null;
 let currentLocale: Locale = 'en';
 
 function browserLanguages(): string[] {
@@ -45,6 +47,7 @@ function applyLanguage(preference: LanguagePreference): Locale {
   editor?.setLocale(locale);
   criteria?.setLocale(locale);
   placements?.setLocale(locale);
+  stores?.setLocale(locale);
   return locale;
 }
 
@@ -139,13 +142,16 @@ async function init(): Promise<void> {
   criteria = new CriteriaEditor(profile.criteria, locale);
   placements = new PlacementsView(map, locale);
   editor = new Editor(profile, locale, map, (id) => placements?.highlight(id));
+  stores = new StoresView(map, locale, profile.criteria.supermarket?.value);
 
-  // Opened from a badge's "Place on map": the listing to place is in the URL hash.
+  // Opened from a badge's "Place on map" or "Shops around": the listing is in the URL hash.
   const placeFromHash = () => {
     const target = parsePlacementHash(location.hash);
-    if (!target) return;
+    const around = parseAroundHash(location.hash);
+    if (!target && !around) return;
     history.replaceState(null, '', location.pathname + location.search);
-    editor?.startListingPlacement(target);
+    if (target) editor?.startListingPlacement(target);
+    if (around) stores?.showAround(around);
   };
   window.addEventListener('hashchange', placeFromHash);
   if (map && !map.loaded()) map.once('load', placeFromHash);

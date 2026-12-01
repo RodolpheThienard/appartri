@@ -117,6 +117,7 @@ const STYLE = `
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 10px 10px; }
 .actions .settings { margin: 0; }
 .settings.place { background: #3cc8b4; }
+.settings.around { background: #ffb8b8; }
 `;
 
 const COLORS: Record<ScoreResult['color'], string> = {
@@ -134,6 +135,8 @@ export interface BadgeActions {
   placeOnMap?: () => void;
   /** The listing was already placed by the user: the button says "move". */
   placed?: boolean;
+  /** Opens the settings map around the listing, with the shops nearby (needs a position). */
+  showAround?: () => void;
 }
 
 function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, locale: Locale, actions: BadgeActions): void {
@@ -192,6 +195,7 @@ function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, loc
   if (actions.placeOnMap) {
     buttons.append(button('settings place', actions.placed ? 'badge.moveOnMap' : 'badge.placeOnMap', actions.placeOnMap));
   }
+  if (actions.showAround) buttons.append(button('settings around', 'badge.shopsAround', actions.showAround));
 
   badge.append(head, details, buttons);
   root.replaceChildren(style, badge);

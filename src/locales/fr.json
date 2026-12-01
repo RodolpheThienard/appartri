@@ -145,5 +145,17 @@
   "badge.storePrice.discount": "hard-discount",
   "badge.storePrice.low": "prix bas",
   "badge.storePrice.mid": "prix moyens",
-  "badge.storePrice.high": "prix élevés"
+  "badge.storePrice.high": "prix élevés",
+  "options.shops.title": "Commerces à proximité",
+  "options.shops.hint": "Les magasins d’alimentation autour de votre futur logement (Île-de-France). Sur une annonce, « Commerces autour » les affiche ici ; cliquez sur un magasin de la carte pour voir son nom.",
+  "options.shops.showOnMap": "Afficher les magasins sur la carte (en zoomant)",
+  "options.shops.priceUnknown": "prix inconnu",
+  "options.shops.legendSize": "Taille du point : supérette < supermarché < hypermarché. Pâli : ne correspond pas à votre critère.",
+  "options.shops.aroundTitle": "Autour de cette annonce",
+  "options.shops.aroundEmpty": "Aucun magasin à moins de {minutes} min à pied (ou pas de données ici : Île-de-France uniquement).",
+  "options.shops.minutes": "{minutes} min",
+  "options.shops.close": "Fermer",
+  "badge.shopsAround": "Commerces autour",
+  "options.shops.within": "À moins de {minutes} min à pied : {count} magasins",
+  "options.shops.nearest": "Magasins les plus proches"
 }

@@ -132,12 +132,12 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   };
 
   /** Score of a listing, locating it through its district when it has no position. */
-  const score = (listing: Listing): { result: ScoreResult; key: string } => {
+  const score = (listing: Listing): { result: ScoreResult; key: string; point?: LngLat } => {
     const known = resolveListingLocation(listing, remembered, null, placements);
     // Listing criteria only, or a known position: no geocoding.
     if (known || !needsLocation(profile)) {
       const scored = known ? { ...listing, location: known } : listing;
-      return scoreAt(scored, `${version}|${JSON.stringify(known ?? null)}`);
+      return { ...scoreAt(scored, `${version}|${JSON.stringify(known ?? null)}`), point: (known ?? listing.location)?.lngLat };
     }
     const query: DistrictQuery = { district: listing.district, city: listing.city, postalCode: listing.postalCode };
     const districtId = districtKey(query);
@@ -151,24 +151,22 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
       const scored = scoreAt(location ? { ...listing, location } : listing, `${version}|${JSON.stringify(location ?? null)}`);
       // Say what the estimate is based on (or that the page had nothing to go on).
       if (scored.result !== PENDING) scored.result.reasons.push({ type: 'location-basis', label: locationLabel(listing) });
-      return scored;
+      return { ...scored, point: location?.lngLat };
     }
     const result = state?.status === 'failed' ? UNAVAILABLE : PENDING;
     return { result, key: `${version}|${state?.status ?? 'pending'}` };
   };
 
-  /** Badge buttons for a listing: settings, and placing it on the settings map. */
-  const actions = (listing: Listing): BadgeActions => {
+  /** Badge buttons for a listing: settings, placing it on the settings map, its surroundings. */
+  const actions = (listing: Listing, point: LngLat | undefined): BadgeActions => {
     const near = resolveListingLocation(listing, remembered, null, placements)?.lngLat;
     const label = [listing.title, locationLabel(listing)].filter(Boolean).join(' · ') || listing.id;
+    const target = { id: listing.id, label, ...(listing.url ? { url: listing.url } : {}) };
     return {
       openSettings,
       placed: placements[listing.id] !== undefined,
-      placeOnMap: () =>
-        void send({
-          type: 'place-listing',
-          target: { id: listing.id, label, ...(listing.url ? { url: listing.url } : {}), ...(near ? { near } : {}) },
-        }),
+      placeOnMap: () => void send({ type: 'place-listing', target: { ...target, ...(near ? { near } : {}) } }),
+      ...(point ? { showAround: () => void send({ type: 'view-around', target: { ...target, near: point } }) } : {}),
     };
   };
 
@@ -180,18 +178,18 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
       return;
     }
     if (listing.location) void rememberListingLocation(listing.id, listing.location);
-    const { result, key: scoreKey } = score(listing);
+    const { result, key: scoreKey, point } = score(listing);
     // Skip identical re-renders.
     const key = JSON.stringify([listing.id, scoreKey]);
     if (key === lastDetailKey && document.querySelector(BADGE_TAG)) return;
     lastDetailKey = key;
-    renderFloatingBadge(document, result, locale(), actions(listing));
+    renderFloatingBadge(document, result, locale(), actions(listing, point));
   };
 
   const updateCards = () => {
     for (const { listing, card } of site.parseSearch(document)) {
-      const { result, key } = score(listing);
-      renderCardBadge(card, listing.id, key, result, locale(), actions(listing));
+      const { result, key, point } = score(listing);
+      renderCardBadge(card, listing.id, key, result, locale(), actions(listing, point));
     }
   };
 

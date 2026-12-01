@@ -145,5 +145,17 @@
   "badge.storePrice.discount": "hard-discount",
   "badge.storePrice.low": "low prices",
   "badge.storePrice.mid": "average prices",
-  "badge.storePrice.high": "high prices"
+  "badge.storePrice.high": "high prices",
+  "options.shops.title": "Shops nearby",
+  "options.shops.hint": "Grocery stores around your future home (Île-de-France). On a listing, “Shops around” shows them here; click a store on the map for its name.",
+  "options.shops.showOnMap": "Show grocery stores on the map (zoom in)",
+  "options.shops.priceUnknown": "price unknown",
+  "options.shops.legendSize": "Dot size: convenience store < supermarket < hypermarket. Faded: does not match your criterion.",
+  "options.shops.aroundTitle": "Around this listing",
+  "options.shops.aroundEmpty": "No grocery store within {minutes} min on foot (or no data here: Île-de-France only).",
+  "options.shops.minutes": "{minutes} min",
+  "options.shops.close": "Close",
+  "badge.shopsAround": "Shops around",
+  "options.shops.within": "Within {minutes} min on foot: {count} stores",
+  "options.shops.nearest": "Nearest stores"
 }

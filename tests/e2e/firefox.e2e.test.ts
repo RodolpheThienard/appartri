@@ -253,7 +253,7 @@ describe('Extension on Firefox', () => {
       await waitForMap(driver);
       const chips = await driver.findElements(By.css('#section-menu .menu-chip'));
       const names = await Promise.all(chips.map((c) => c.getAttribute('data-section')));
-      expect(names).toEqual(['places', 'zones', 'criteria', 'thresholds', 'placements', 'backup']);
+      expect(names).toEqual(['places', 'zones', 'criteria', 'shops', 'thresholds', 'placements', 'backup']);
       for (const c of chips) expect(await c.getAttribute('aria-pressed')).toBe('true');
     });
 
@@ -279,7 +279,7 @@ describe('Extension on Firefox', () => {
       await chip('backup').click();
       expect(await body('backup').isDisplayed()).toBe(true);
       // Leave every section open for the next tests.
-      for (const name of ['places', 'zones', 'criteria', 'thresholds', 'placements', 'backup']) {
+      for (const name of ['places', 'zones', 'criteria', 'shops', 'thresholds', 'placements', 'backup']) {
         expect(await chip(name).getAttribute('aria-pressed')).toBe('true');
       }
     });
@@ -775,7 +775,7 @@ describe('Extension on Firefox', () => {
 
     it('turns a listing criterion on from the settings', async () => {
       const criterion = (css: string) => driver.findElement(By.css(`[data-criterion="maxPrice"] ${css}`));
-      expect(await driver.findElements(By.css('#criteria-list [data-criterion]'))).toHaveLength(6);
+      expect(await driver.findElements(By.css('#criteria-list [data-criterion]'))).toHaveLength(5);
       await clickInSidebar(await criterion('input[type="checkbox"]'));
       const value = await criterion('[data-role="value"]');
       await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', value);
@@ -897,6 +897,36 @@ describe('Extension on Firefox', () => {
       await reloadOptions(driver);
       await driver.switchTo().window(listTab);
       await driver.wait(async () => !(await badgeText('lbc:1000000001')).includes('on foot'), 10_000);
+    });
+
+    it('shows the shops around a listing from its badge', async () => {
+      const before = new Set(await driver.getAllWindowHandles());
+      await driver.executeScript(
+        `document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot.querySelector('.around').click()`,
+      );
+      await driver.wait(async () => (await driver.getAllWindowHandles()).length > before.size, 10_000);
+      const aroundTab = (await driver.getAllWindowHandles()).find((h) => !before.has(h))!;
+      await driver.switchTo().window(aroundTab);
+      expect(await waitForMap(driver)).toBe('ready');
+      const around = await driver.wait(until.elementLocated(By.css('#shops-around:not([hidden])')), 10_000);
+      await driver.wait(async () => Number(await around.getAttribute('data-count')) > 0, 10_000);
+      expect((await around.getText()).toLowerCase()).toContain('around this listing');
+      expect(await around.findElements(By.css('li'))).not.toHaveLength(0);
+      // The stores are drawn on the map, and the listing marked.
+      await driver.wait(async () => Number(await bodyData(driver, 'stores-shown')) > 3000, 10_000);
+      expect(await driver.findElements(By.css('.around-marker'))).toHaveLength(1);
+      // A store of the list: the map shows its name.
+      const first = await around.findElement(By.css('li'));
+      const name = await first.findElement(By.css('b')).getText();
+      await first.click();
+      const label = await driver.wait(until.elementLocated(By.css('.store-popup')), 10_000);
+      expect(await label.getText()).toContain(name);
+      if (process.env.SHOT) {
+        await driver.sleep(2500);
+        writeFileSync(process.env.SHOT, await driver.takeScreenshot(), 'base64');
+      }
+      await driver.close();
+      await driver.switchTo().window(listTab);
     });
 
     it('places a listing by hand from its badge', async () => {

@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Shops nearby** section in the settings (DATA-21): the grocery store criterion moved there (same settings, nothing to redo), and grocery stores are shown on the map (Île-de-France, from zoom 11): colored by price range, sized by store size, faded when they do not match the criterion; click one for its name. Can be turned off
+- **Shops around** button on every located badge: opens the settings map on the listing with its walking circle, a summary of the stores within that time (by price range and size) and the nearest stores with their walking time
+
 ## [0.14.0] - 2026-12-01
 
 ### Added

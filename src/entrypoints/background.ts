@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { createDistrictLocator, geocodeDistrict } from '@/lib/locate';
 import { isMessage } from '@/lib/messages';
-import { placementHash, sanitizeTarget } from '@/lib/placements';
+import { aroundHash, placementHash, sanitizeTarget } from '@/lib/placements';
 import { getCachedDistrict, setCachedDistrict } from '@/lib/storage';
 import { isValidLngLat } from '@/lib/geo';
 import { nearestStore, sanitizeStores, sanitizeSupermarketRule, STORES_PATH, type StoreData } from '@/lib/supermarkets';
@@ -41,6 +41,11 @@ export default defineBackground(() => {
       // The settings page reads the listing from its URL and waits for a click on the map.
       const target = sanitizeTarget(message.target);
       if (target) void browser.tabs.create({ url: browser.runtime.getURL('/options.html') + placementHash(target) });
+      return undefined;
+    }
+    if (message.type === 'view-around') {
+      const target = sanitizeTarget(message.target);
+      if (target?.near) void browser.tabs.create({ url: browser.runtime.getURL('/options.html') + aroundHash(target) });
       return undefined;
     }
     // Returning a promise sends its value back to the content script.

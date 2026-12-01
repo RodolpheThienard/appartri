@@ -241,6 +241,37 @@ export function nearestStore(data: StoreData, point: LngLat, rule: SupermarketRu
   return { status: 'found', name: data.names[data.shops[best * 4 + 2]!] ?? '', size, ...(price ? { price } : {}), meters: Math.round(bestMeters) };
 }
 
+export interface NearbyStore extends StoreClass {
+  name: string;
+  lngLat: LngLat;
+  meters: number;
+}
+
+/** Every store within `maxMeters` of the point, nearest first (at most `limit`). */
+export function storesAround(data: StoreData, point: LngLat, maxMeters: number, limit = 12): NearbyStore[] {
+  const { classes, cells } = indexOf(data);
+  const [lng, lat] = point;
+  const dLat = maxMeters / 111_320;
+  const dLng = dLat / Math.cos((lat * Math.PI) / 180);
+  const found: NearbyStore[] = [];
+  for (let x = Math.floor((lng - dLng) / CELL); x <= Math.floor((lng + dLng) / CELL); x++) {
+    for (let y = Math.floor((lat - dLat) / CELL); y <= Math.floor((lat + dLat) / CELL); y++) {
+      for (const i of cells.get(`${x}|${y}`) ?? []) {
+        const at: LngLat = [data.shops[i * 4]!, data.shops[i * 4 + 1]!];
+        const meters = distanceKm(point, at) * 1000;
+        if (meters <= maxMeters) found.push({ name: data.names[data.shops[i * 4 + 2]!] ?? '', lngLat: at, meters: Math.round(meters), ...classes[i]! });
+      }
+    }
+  }
+  return found.sort((a, b) => a.meters - b.meters).slice(0, limit);
+}
+
+/** Every store with its class, for the settings map. */
+export function allStores(data: StoreData): (StoreClass & { name: string; lngLat: LngLat })[] {
+  const { classes } = indexOf(data);
+  return classes.map((store, i) => ({ ...store, name: data.names[data.shops[i * 4 + 2]!] ?? '', lngLat: [data.shops[i * 4]!, data.shops[i * 4 + 1]!] }));
+}
+
 /** Lookup cache key: position (≈1 m) and rule. */
 export function lookupKey(point: LngLat, rule: SupermarketRule): string {
   return `${point[0].toFixed(5)},${point[1].toFixed(5)}|${rule.minutes}|${rule.size}|${[...rule.prices].sort().join(',')}`;

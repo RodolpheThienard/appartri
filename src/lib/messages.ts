@@ -9,6 +9,8 @@ export type Message =
   | { type: 'locate-district'; query: DistrictQuery }
   /** Opens the settings map to place a listing by hand. */
   | { type: 'place-listing'; target: PlacementTarget }
+  /** Opens the settings map around a listing, with the shops nearby. */
+  | { type: 'view-around'; target: PlacementTarget }
   /** Nearest grocery store matching the rule (the store list lives in the background). */
   | { type: 'nearest-store'; lngLat: LngLat; rule: SupermarketRule };
 
@@ -25,6 +27,7 @@ export function isMessage(value: unknown): value is Message {
     case 'locate-district':
       return typeof message.query === 'object' && message.query !== null;
     case 'place-listing':
+    case 'view-around':
       return typeof message.target === 'object' && message.target !== null;
     case 'nearest-store':
       return Array.isArray((value as { lngLat?: unknown }).lngLat) && typeof (value as { rule?: unknown }).rule === 'object';
