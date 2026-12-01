@@ -244,8 +244,14 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   };
 
   update();
+  // The settings map saves its position on every move: that changes no badge, skip it.
+  const scoringPart = (p: Profile) => JSON.stringify({ ...p, mapView: null });
+  let scored = scoringPart(profile);
   watchProfile((next) => {
     profile = next;
+    const part = scoringPart(next);
+    if (part === scored) return;
+    scored = part;
     changed(true);
   });
   watchRememberedLocations((next) => {

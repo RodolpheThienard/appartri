@@ -1287,6 +1287,16 @@ describe('Extension on Firefox', () => {
       expect(await updates()).toBe(before);
     });
 
+    it('does no work when only the settings map moved (its position is saved in the profile)', async () => {
+      const page = await driver.getWindowHandle();
+      const before = await updates();
+      await driver.switchTo().window(optionsHandle);
+      for (let i = 0; i < 5; i++) await patchStoredProfile(driver, { mapView: { center: [2.3 + i / 100, 48.85], zoom: 12 } });
+      await driver.switchTo().window(page);
+      await driver.sleep(2000);
+      expect(await updates()).toBe(before);
+    });
+
     it('scores new results added to the page (infinite scroll)', async () => {
       const before = await updates();
       await driver.executeScript(`

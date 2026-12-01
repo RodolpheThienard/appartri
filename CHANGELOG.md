@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Performance
+- Moving the settings map no longer re-scores every badge on open portal tabs (its position is saved in the profile on each move, which changes no score).
+- The settings map sends its 12,500 shops to the map once; following the criteria only changes a paint expression (before: rebuilt and sent again on every profile change, each map move included).
+- Nearest shop lookups (food shop criterion, "Shops on foot" line) scan the shops once for every kind instead of once per kind: about 6 times faster per listing.
+
 ## [0.22.0] - 2026-12-01
 
 ### Changed

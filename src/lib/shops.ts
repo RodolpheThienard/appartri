@@ -7,7 +7,7 @@
  * background script. Walking time: same straight-line model as the grocery stores.
  */
 import type { LngLat } from './geo';
-import { POI_CATEGORIES, WALK_METERS_PER_MINUTE, nearestPoi, poiKind, poiName, type StoreData } from './supermarkets';
+import { POI_CATEGORIES, WALK_METERS_PER_MINUTE, nearestPerKind, poiName, type StoreData } from './supermarkets';
 
 /** Food shop kinds, in the order shown. */
 export const FOOD_SHOPS = ['bakery', 'greengrocer', 'butcher', 'cheese', 'seafood', 'deli'] as const;
@@ -33,13 +33,12 @@ export type ShopsLookup =
 
 export function nearestShops(data: StoreData, point: LngLat, rule: ShopsRule): ShopsLookup {
   // Twice the time, so a slightly-too-far shop still scores a bit.
-  const maxMeters = 2 * rule.minutes * WALK_METERS_PER_MINUTE;
+  const found = nearestPerKind(data, point, rule.kinds.map(foodShopKind), 2 * rule.minutes * WALK_METERS_PER_MINUTE);
+  if (found === 'outside') return { status: 'outside' };
   const shops: Partial<Record<FoodShop, { name: string; meters: number }>> = {};
   for (const shop of rule.kinds) {
-    const kind = foodShopKind(shop);
-    const found = nearestPoi(data, point, (i) => poiKind(data, i) === kind, maxMeters);
-    if (found === 'outside') return { status: 'outside' };
-    if (found !== 'none') shops[shop] = { name: poiName(data, found.index), meters: found.meters };
+    const nearest = found.get(foodShopKind(shop));
+    if (nearest) shops[shop] = { name: poiName(data, nearest.index), meters: nearest.meters };
   }
   return { status: 'found', shops };
 }
@@ -53,15 +52,16 @@ export const SUMMARY_MINUTES = 20;
 export type ShopsSummary = { status: 'found'; meters: Partial<Record<SummaryKind, number>> } | { status: 'outside' };
 
 export function shopsSummary(data: StoreData, point: LngLat): ShopsSummary {
-  const maxMeters = SUMMARY_MINUTES * WALK_METERS_PER_MINUTE;
+  // Grocery stores are two kinds (convenience, supermarket): the nearer one counts.
+  const grocery = [POI_CATEGORIES.indexOf('convenience'), POI_CATEGORIES.indexOf('supermarket')];
+  const found = nearestPerKind(data, point, [...grocery, ...FOOD_SHOPS.map(foodShopKind)], SUMMARY_MINUTES * WALK_METERS_PER_MINUTE);
+  if (found === 'outside') return { status: 'outside' };
   const meters: Partial<Record<SummaryKind, number>> = {};
-  const grocery = nearestPoi(data, point, (i) => poiKind(data, i) <= 1, maxMeters);
-  if (grocery === 'outside') return { status: 'outside' };
-  if (grocery !== 'none') meters.grocery = grocery.meters;
+  const groceries = grocery.flatMap((kind) => (found.has(kind) ? [found.get(kind)!.meters] : []));
+  if (groceries.length) meters.grocery = Math.min(...groceries);
   for (const shop of FOOD_SHOPS) {
-    const kind = foodShopKind(shop);
-    const found = nearestPoi(data, point, (i) => poiKind(data, i) === kind, maxMeters);
-    if (typeof found === 'object') meters[shop] = found.meters;
+    const nearest = found.get(foodShopKind(shop));
+    if (nearest) meters[shop] = nearest.meters;
   }
   return { status: 'found', meters };
 }

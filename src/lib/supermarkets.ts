@@ -265,6 +265,45 @@ export function nearestPoi(data: StoreData, point: LngLat, accept: (index: numbe
   return best < 0 ? 'none' : { index: best, meters: Math.round(bestMeters) };
 }
 
+/**
+ * The nearest shop of each kind given (by kind index), within `maxMeters`, in one pass over the
+ * grid cells; 'outside' beyond the data's area. Candidates are compared on a flat-earth distance
+ * (exact enough within a few km), the winners measured exactly.
+ */
+export function nearestPerKind(data: StoreData, point: LngLat, kinds: readonly number[], maxMeters: number): Map<number, { index: number; meters: number }> | 'outside' {
+  const { cells, bbox } = indexOf(data);
+  const [lng, lat] = point;
+  const margin = 0.03;
+  if (lng < bbox[0] - margin || lng > bbox[2] + margin || lat < bbox[1] - margin || lat > bbox[3] + margin) return 'outside';
+  const dLat = maxMeters / 111_320;
+  const cosLat = Math.cos((lat * Math.PI) / 180);
+  const dLng = dLat / cosLat;
+  const maxSquared = dLat * dLat;
+  // Best squared distance (in degrees of latitude) and index, per wanted kind.
+  const best = new Map<number, { index: number; squared: number }>(kinds.map((kind) => [kind, { index: -1, squared: maxSquared }]));
+  const shops = data.shops;
+  for (let x = Math.floor((lng - dLng) / CELL); x <= Math.floor((lng + dLng) / CELL); x++) {
+    for (let y = Math.floor((lat - dLat) / CELL); y <= Math.floor((lat + dLat) / CELL); y++) {
+      for (const i of cells.get(`${x}|${y}`) ?? []) {
+        const slot = best.get(shops[i * 4 + 3]!);
+        if (!slot) continue;
+        const dx = (shops[i * 4]! - lng) * cosLat;
+        const dy = shops[i * 4 + 1]! - lat;
+        const squared = dx * dx + dy * dy;
+        if (squared <= slot.squared) {
+          slot.index = i;
+          slot.squared = squared;
+        }
+      }
+    }
+  }
+  const found = new Map<number, { index: number; meters: number }>();
+  for (const [kind, { index }] of best) {
+    if (index >= 0) found.set(kind, { index, meters: Math.round(distanceKm(point, [shops[index * 4]!, shops[index * 4 + 1]!]) * 1000) });
+  }
+  return found;
+}
+
 /** Kind (index in POI_CATEGORIES) of the shop at `index`. */
 export const poiKind = (data: StoreData, index: number): number => data.shops[index * 4 + 3]!;
 /** Name of the shop at `index` ('' when unnamed). */

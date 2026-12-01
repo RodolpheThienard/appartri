@@ -18,6 +18,7 @@ import { loadShowStores, saveShowStores, watchProfile } from '@/lib/storage';
 import {
   DEFAULT_SUPERMARKET_RULE,
   PRICE_LEVELS,
+  STORE_SIZES,
   STORES_PATH,
   WALK_METERS_PER_MINUTE,
   allStores,
@@ -69,6 +70,10 @@ export class StoresView {
   private around: AroundTarget | null = null;
   private aroundMarker: Marker | null = null;
   private layers: Promise<void> | null = null;
+  /** Criteria the map was last drawn for (JSON). */
+  private rules = '';
+  /** Shops counted when their points were sent to the map (sent once: matching is a paint expression). */
+  private drawn: { stores: number; food: number } | null = null;
   /** Name label of the clicked store (a marker: MapLibre's Popup would bring innerHTML code). */
   private popup: Marker | null = null;
 
@@ -78,6 +83,7 @@ export class StoresView {
     private rule: SupermarketRule | undefined,
     private shopsRule: ShopsRule | undefined,
   ) {
+    this.rules = JSON.stringify([rule, shopsRule]);
     const toggle = $<HTMLInputElement>('show-stores');
     toggle.checked = this.show;
     toggle.addEventListener('change', () => {
@@ -91,6 +97,10 @@ export class StoresView {
       void this.refresh();
     });
     watchProfile((profile) => {
+      // Every change of the profile (the map position on each move…): only the criteria matter here.
+      const rules = JSON.stringify([profile.criteria.supermarket?.value, profile.criteria.shops?.value]);
+      if (rules === this.rules) return;
+      this.rules = rules;
       this.rule = profile.criteria.supermarket?.value;
       this.shopsRule = profile.criteria.shops?.value;
       void this.refresh();
@@ -143,10 +153,6 @@ export class StoresView {
     return this.data;
   }
 
-  private matches(store: StoreClass): boolean {
-    return this.rule ? matchesRule(store, this.rule) : true;
-  }
-
   private async refresh(): Promise<void> {
     const visible = this.show || this.around !== null;
     $('stores-legend').classList.toggle('off', !visible);
@@ -159,26 +165,8 @@ export class StoresView {
     if (!data || !this.map) return;
     await this.ensureLayers(this.map);
     const map = this.map;
-    (map.getSource(STORES_SOURCE) as GeoJSONSource | undefined)?.setData({
-      type: 'FeatureCollection',
-      features: allStores(data).map((store) => ({
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: store.lngLat },
-        properties: { n: store.name, s: store.size, p: store.price ?? 'unknown', r: SIZE_RADIUS[store.size], m: this.matches(store) ? 1 : 0 },
-      })),
-    });
-    const picked = this.shopsRule?.kinds;
-    const food: GeoJSON.Feature[] = [];
-    for (let i = 0; i < data.shops.length / 4; i++) {
-      const shop = foodShopOf(poiKind(data, i));
-      if (!shop) continue;
-      food.push({
-        type: 'Feature',
-        geometry: { type: 'Point', coordinates: [data.shops[i * 4]!, data.shops[i * 4 + 1]!] },
-        properties: { n: poiName(data, i), k: shop, m: !picked || picked.includes(shop) ? 1 : 0 },
-      });
-    }
-    (map.getSource(FOOD_SOURCE) as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: food });
+    this.drawn ??= this.drawPoints(map, data);
+    this.paintMatches(map);
     const radiusKm = (this.ruleOrDefault().minutes * WALK_METERS_PER_MINUTE) / 1000;
     (map.getSource(AROUND_SOURCE) as GeoJSONSource | undefined)?.setData({
       type: 'FeatureCollection',
@@ -188,8 +176,50 @@ export class StoresView {
     });
     map.setLayoutProperty(STORE_LAYER, 'visibility', visible ? 'visible' : 'none');
     map.setLayoutProperty(FOOD_LAYER, 'visibility', visible ? 'visible' : 'none');
-    document.body.dataset.storesShown = visible ? String(data.shops.length / 4 - food.length) : '0';
-    document.body.dataset.foodShown = visible ? String(food.length) : '0';
+    document.body.dataset.storesShown = visible ? String(this.drawn.stores) : '0';
+    document.body.dataset.foodShown = visible ? String(this.drawn.food) : '0';
+  }
+
+  /** Sends every store and food shop to the map, once (about 12,500 points). */
+  private drawPoints(map: Map, data: StoreData): { stores: number; food: number } {
+    const stores = allStores(data);
+    (map.getSource(STORES_SOURCE) as GeoJSONSource | undefined)?.setData({
+      type: 'FeatureCollection',
+      features: stores.map((store) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: store.lngLat },
+        properties: { n: store.name, s: store.size, si: STORE_SIZES.indexOf(store.size), p: store.price ?? 'unknown', r: SIZE_RADIUS[store.size] },
+      })),
+    });
+    const food: GeoJSON.Feature[] = [];
+    for (let i = 0; i < data.shops.length / 4; i++) {
+      const shop = foodShopOf(poiKind(data, i));
+      if (shop) food.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [data.shops[i * 4]!, data.shops[i * 4 + 1]!] }, properties: { n: poiName(data, i), k: shop } });
+    }
+    (map.getSource(FOOD_SOURCE) as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: food });
+    return { stores: stores.length, food: food.length };
+  }
+
+  /** Fades what does not match the criteria: a paint expression, no data sent again (same test as `matchesRule`). */
+  private paintMatches(map: Map): void {
+    const rule = this.rule;
+    const store: unknown = !rule
+      ? true
+      : [
+          'all',
+          ['>=', ['get', 'si'], STORE_SIZES.indexOf(rule.size)],
+          PRICE_LEVELS.every((level) => rule.prices.includes(level)) ? true : ['in', ['get', 'p'], ['literal', rule.prices]],
+        ];
+    const picked = this.shopsRule?.kinds;
+    const food: unknown = picked ? ['in', ['get', 'k'], ['literal', picked]] : true;
+    for (const [layer, match, faded] of [
+      [STORE_LAYER, store, 0.3],
+      [FOOD_LAYER, food, 0.25],
+    ] as const) {
+      const opacity = ['case', match, 1, faded] as never;
+      map.setPaintProperty(layer, 'circle-opacity', opacity);
+      map.setPaintProperty(layer, 'circle-stroke-opacity', opacity);
+    }
   }
 
   private ensureLayers(map: Map): Promise<void> {
@@ -217,8 +247,6 @@ export class StoresView {
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 2, 17, 5] as never,
             'circle-stroke-color': '#141414',
             'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 0.3, 16, 1] as never,
-            'circle-opacity': ['case', ['==', ['get', 'm'], 1], 1, 0.25] as never,
-            'circle-stroke-opacity': ['case', ['==', ['get', 'm'], 1], 1, 0.25] as never,
           },
         });
         const color = ['match', ['get', 'p'], ...PRICE_LEVELS.flatMap((level) => [level, PRICE_COLORS[level]]), PRICE_COLORS.unknown];
@@ -232,8 +260,6 @@ export class StoresView {
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['*', 0.5, ['get', 'r']], 16, ['*', 1.5, ['get', 'r']]] as never,
             'circle-stroke-color': '#141414',
             'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 15, 1.5] as never,
-            'circle-opacity': ['case', ['==', ['get', 'm'], 1], 1, 0.3] as never,
-            'circle-stroke-opacity': ['case', ['==', ['get', 'm'], 1], 1, 0.3] as never,
           },
         });
         map.on('click', STORE_LAYER, (event) => {
