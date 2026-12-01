@@ -230,8 +230,8 @@
   "advanced.weights.points": "Part",
   "advanced.weights.sharesHint": "Quand une annonce ne dit rien d’un critère, ou qu’une carte ne la couvre pas, cet élément est mis de côté et les autres se partagent ses points. Les zones ne comptent pas dans la note : elles sont éliminatoires.",
   "advanced.weights.none": "Aucun lieu ni critère pour l’instant.",
-  "advanced.lines.title": "Lignes principales des pastilles sur les portails",
-  "advanced.lines.hint": "Les lignes cochées sont toujours affichées dans les pastilles. La note et la couleur ne changent pas. Par défaut, la façon dont la position a été trouvée et la densité de population n’en font pas partie.",
+  "advanced.lines.title": "Lignes des pastilles sur les portails",
+  "advanced.lines.hint": "Pour chaque type de ligne : toujours affichée, affichée après un clic sur « Tout afficher » dans la pastille, ou jamais affichée. La note et la couleur ne changent pas. Par défaut, le détail de la position, le bruit et l’ambiance sont dans « Tout afficher », et la densité de population n’est jamais affichée.",
   "advanced.lines.location": "Comment la position a été trouvée (approximative, quartier, placée à la main)",
   "advanced.lines.zones": "Zones",
   "advanced.lines.places": "Lieux et temps de trajet",
@@ -252,7 +252,7 @@
   "advanced.density.from": "{level} à partir de (hab./km²)",
   "badge.showAll": "Tout afficher ({n} de plus)",
   "badge.showLess": "Afficher moins",
-  "advanced.lines.unselected": "Lignes non cochées",
-  "advanced.lines.fold": "Dans « Tout afficher » : un clic dans la pastille les montre",
-  "advanced.lines.hide": "Jamais affichées, même avec « Tout afficher »"
+  "advanced.lines.display.main": "Toujours affichée",
+  "advanced.lines.display.more": "Dans « Tout afficher »",
+  "advanced.lines.display.never": "Jamais affichée"
 }

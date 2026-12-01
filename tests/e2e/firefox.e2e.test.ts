@@ -985,8 +985,9 @@ describe('Extension on Firefox', () => {
 
     it('tells the population density in the badge, and draws it on the map', async () => {
       await driver.switchTo().window(optionsHandle);
-      // A criterion that needs the listing position (density is shown wherever it is known).
-      await patchStoredProfile(driver, { criteria: { noise: { value: 75, dealBreaker: false, weight: 2 } } });
+      // A criterion that needs the listing position (density is shown wherever it is known), and the
+      // density line shown (never by default).
+      await patchStoredProfile(driver, { criteria: { noise: { value: 75, dealBreaker: false, weight: 2 } }, advanced: { version: 4, lines: { density: 'main' } } });
       await reloadOptions(driver);
       await driver.switchTo().window(listTab);
       // Information only: the Jardin des Plantes (Paris 5e) is in Île-de-France.
@@ -1002,7 +1003,7 @@ describe('Extension on Firefox', () => {
       }
       await clickInSidebar(await driver.findElement(By.css('#show-density')));
       await driver.wait(async () => (await bodyData(driver, 'density-shown')) === '0', 10_000);
-      await patchStoredProfile(driver, { criteria: {} });
+      await patchStoredProfile(driver, { criteria: {}, advanced: {} });
       await reloadOptions(driver);
       await driver.switchTo().window(listTab);
     });
@@ -1033,20 +1034,24 @@ describe('Extension on Firefox', () => {
            const text = (css) => [...root.querySelectorAll(css)].map((li) => li.textContent).join(' | ');
            return { shown: text('.details li:not(.more):not(.toggle)'), folded: text('.details li.more'), toggle: text('.details li.toggle') };`,
         );
-      // A place is set: listings are located; density is folded by default.
-      await driver.wait(async () => (await lines('lbc:1000000001')).folded.includes('Population density'), 20_000);
-      expect((await lines('lbc:1000000001')).shown).not.toContain('Population density');
+      // A place is set: listings are located. By default the density is never shown; its position
+      // details are behind "Show all".
+      await driver.wait(async () => /district|Estimated from/.test((await lines('lbc:1000000001')).folded), 20_000);
+      expect(JSON.stringify(await lines('lbc:1000000001'))).not.toContain('Population density');
       expect((await lines('lbc:1000000001')).toggle).toMatch(/Show all \(\d+ more\)/);
-      // "Show all" unfolds them (kept on this badge).
-      await driver.executeScript(
-        `const root = document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot;
-         root.querySelector('.unfold').click();`,
-      );
-      expect(
-        await driver.executeScript<boolean>(
-          `return document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot.querySelector('.badge').classList.contains('expanded')`,
-        ),
-      ).toBe(true);
+      // Really hidden in Firefox until "Show all" (kept on this badge), then hidden again.
+      const foldedShown = () =>
+        driver.executeScript<boolean>(
+          `const li = document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot.querySelector('.details li.more');
+           return getComputedStyle(li).display !== 'none';`,
+        );
+      const unfold = () =>
+        driver.executeScript(`document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot.querySelector('.unfold').click();`);
+      expect(await foldedShown()).toBe(false);
+      await unfold();
+      expect(await foldedShown()).toBe(true);
+      await unfold();
+      expect(await foldedShown()).toBe(false);
 
       await driver.switchTo().window(optionsHandle);
       await driver.findElement(By.css('#open-advanced')).click();
@@ -1054,24 +1059,33 @@ describe('Extension on Firefox', () => {
       expect(await driver.findElement(By.css('.banner.warning')).getText()).toMatch(/Careful|Attention/);
       // How the 100 points are shared: one row per place or criterion.
       expect(await driver.findElement(By.css('#weight-shares')).getText()).toMatch(/\d+ \/ 100/);
-      for (const line of ['location', 'density']) expect(await driver.findElement(By.css(`input[data-line="${line}"]`)).isSelected()).toBe(false);
-      for (const line of ['places', 'vibe']) expect(await driver.findElement(By.css(`input[data-line="${line}"]`)).isSelected()).toBe(true);
+      const display = (line: string) => driver.findElement(By.css(`select[data-line="${line}"]`)).getAttribute('value');
+      const choose = (line: string, value: string) =>
+        driver.executeScript(
+          `const select = document.querySelector('select[data-line="${line}"]'); select.value = '${value}'; select.dispatchEvent(new Event('change'));`,
+        );
+      for (const line of ['location', 'noise', 'vibe']) expect(await display(line)).toBe('more');
+      expect(await display('density')).toBe('never');
+      expect(await display('places')).toBe('main');
 
-      // Unchecked lines not shown at all, even with "Show all".
-      await driver.findElement(By.css('input[name="unselected-lines"][value="hide"]')).click();
-      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.unselectedLines === 'hide', 10_000);
+      // Density behind "Show all", then never again.
+      await choose('density', 'more');
+      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.lines?.density === 'more', 10_000);
       await driver.switchTo().window(listTab);
-      await driver.wait(async () => { const l = await lines('lbc:1000000001'); return !l.folded && !l.toggle && !l.shown.includes('Population density'); }, 10_000);
+      await driver.wait(async () => (await lines('lbc:1000000001')).folded.includes('Population density'), 10_000);
       await driver.switchTo().window(optionsHandle);
-      await driver.findElement(By.css('input[name="unselected-lines"][value="fold"]')).click();
-      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.unselectedLines === 'fold', 10_000);
+      await choose('density', 'never');
+      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.lines?.density === 'never', 10_000);
+      await driver.switchTo().window(listTab);
+      await driver.wait(async () => !JSON.stringify(await lines('lbc:1000000001')).includes('Population density'), 10_000);
+      await driver.switchTo().window(optionsHandle);
 
       const high = await driver.findElement(By.css('#weight-3'));
       await high.clear();
       await high.sendKeys('10', Key.TAB);
       await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.weights?.[2] === 10, 10_000);
-      await driver.findElement(By.css('input[data-line="density"]')).click();
-      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.hiddenLines?.includes('density') === false, 10_000);
+      await choose('density', 'main');
+      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.lines?.density === 'main', 10_000);
       if (process.env.SHOT_ADVANCED) writeFileSync(process.env.SHOT_ADVANCED, await driver.takeScreenshot(), 'base64');
 
       await driver.switchTo().window(listTab);
@@ -1081,16 +1095,16 @@ describe('Extension on Firefox', () => {
       await driver.findElement(By.css('#reset-advanced')).click();
       await driver.wait(until.alertIsPresent(), 5_000);
       await driver.switchTo().alert().accept();
-      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.hiddenLines?.includes('density') === true, 10_000);
+      await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.lines?.density === 'never', 10_000);
       expect((await readStoredProfile(driver)).advanced.weights).toEqual([1, 2, 3]);
-      expect(await driver.findElement(By.css('input[data-line="density"]')).isSelected()).toBe(false);
+      expect(await display('density')).toBe('never');
 
       // Back to the settings page, for the next tests.
       await driver.executeScript('delete document.body.dataset.mapState;');
       await driver.findElement(By.css('.topbar .button-link')).click();
       await waitForMap(driver);
       await driver.switchTo().window(listTab);
-      await driver.wait(async () => (await lines('lbc:1000000001')).folded.includes('Population density'), 10_000);
+      await driver.wait(async () => !JSON.stringify(await lines('lbc:1000000001')).includes('Population density'), 10_000);
     });
 
     it('shows the shops around a listing from its badge', async () => {

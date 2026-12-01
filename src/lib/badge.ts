@@ -6,7 +6,7 @@
  * Hosts expose `data-color` / `data-score` for tests and debugging.
  */
 import { formatNumber, t, type Locale, type MessageKey } from './i18n';
-import type { BadgeLineGroup } from './advanced';
+import type { BadgeLineGroup, LineDisplay } from './advanced';
 import type { Reason, ScoreResult } from './scoring';
 import { VIBE_EXACT_MAX, VIBE_RADIUS } from './vibe';
 
@@ -50,14 +50,16 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
 }
 
 /**
- * The result with only the main lines: the others moved to `folded` ("Show all"), or dropped when
- * `unselected` is 'hide'. Score and color unchanged.
+ * The result with only the main lines; lines shown "more" moved to `folded` (the badge's "Show
+ * all"), lines shown "never" dropped. Status lines are always main. Score and color unchanged.
  */
-export function withoutHiddenLines(result: ScoreResult, hidden: readonly BadgeLineGroup[], unselected: 'fold' | 'hide' = 'fold'): ScoreResult {
-  if (hidden.length === 0) return result;
-  const isHidden = (reason: Reason) => hidden.includes(badgeLineGroup(reason)!);
-  const folded = result.reasons.filter(isHidden);
-  return { ...result, reasons: result.reasons.filter((reason) => !isHidden(reason)), ...(folded.length && unselected === 'fold' ? { folded } : {}) };
+export function arrangeLines(result: ScoreResult, lines: Partial<Record<BadgeLineGroup, LineDisplay>>): ScoreResult {
+  const display = (reason: Reason): LineDisplay => {
+    const group = badgeLineGroup(reason);
+    return group ? (lines[group] ?? 'main') : 'main';
+  };
+  const folded = result.reasons.filter((reason) => display(reason) === 'more');
+  return { ...result, reasons: result.reasons.filter((reason) => display(reason) === 'main'), ...(folded.length ? { folded } : {}) };
 }
 
 export function describeReason(reason: Reason, locale: Locale): string {
@@ -311,12 +313,15 @@ function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, loc
 
   badge.append(head, details, buttons);
   // Updates swap the badge only: the style sheet is parsed once per host.
+  // A host left by an earlier version of the extension (reloaded without reloading the page)
+  // keeps that version's style sheet: replace it.
   const previous = root.querySelector('.badge');
-  if (previous) previous.replaceWith(badge);
+  const style = root.querySelector('style');
+  if (previous && style?.textContent === STYLE) previous.replaceWith(badge);
   else {
-    const style = doc.createElement('style');
-    style.textContent = STYLE;
-    root.replaceChildren(style, badge);
+    const sheet = doc.createElement('style');
+    sheet.textContent = STYLE;
+    root.replaceChildren(sheet, badge);
   }
 }
 

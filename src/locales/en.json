@@ -230,8 +230,8 @@
   "advanced.weights.points": "Share",
   "advanced.weights.sharesHint": "When a listing says nothing about a criterion, or a map does not cover it, that item is left out and the others share its points. Areas are not in the score: they are pass or fail.",
   "advanced.weights.none": "No place or criterion set yet.",
-  "advanced.lines.title": "Main lines of the badges on the portals",
-  "advanced.lines.hint": "Checked lines are always shown in the badges. The score and the color do not change. By default, how the position was found and the population density are not among them.",
+  "advanced.lines.title": "Lines of the badges on the portals",
+  "advanced.lines.hint": "For each kind of line: always shown, shown after a click on “Show all” in the badge, or never shown. The score and the color do not change. By default, the position details, the traffic noise and the vibe are behind “Show all”, and the population density is never shown.",
   "advanced.lines.location": "How the position was found (approximate, district, placed by hand)",
   "advanced.lines.zones": "Areas",
   "advanced.lines.places": "Places and travel times",
@@ -252,7 +252,7 @@
   "advanced.density.from": "{level} from (inhab./km²)",
   "badge.showAll": "Show all ({n} more)",
   "badge.showLess": "Show less",
-  "advanced.lines.unselected": "Unchecked lines",
-  "advanced.lines.fold": "In “Show all”: one click in the badge shows them",
-  "advanced.lines.hide": "Not shown at all, even with “Show all”"
+  "advanced.lines.display.main": "Always shown",
+  "advanced.lines.display.more": "In “Show all”",
+  "advanced.lines.display.never": "Never shown"
 }

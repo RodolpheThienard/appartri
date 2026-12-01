@@ -6,7 +6,7 @@
 import '@fontsource-variable/space-grotesk';
 import '../options/style.css';
 import { browser } from 'wxt/browser';
-import { BADGE_LINE_GROUPS, defaultAdvanced, MAX_WEIGHT_POINTS, sanitizeAdvanced, weightShares, type AdvancedSettings } from '@/lib/advanced';
+import { BADGE_LINE_GROUPS, LINE_DISPLAYS, defaultAdvanced, MAX_WEIGHT_POINTS, sanitizeAdvanced, weightShares, type AdvancedSettings } from '@/lib/advanced';
 import { DENSITY_LEVELS } from '@/lib/density';
 import { resolveLocale, t, translatePage, type Locale, type MessageKey } from '@/lib/i18n';
 import type { Profile } from '@/lib/profile';
@@ -90,23 +90,20 @@ function criterionName(key: string): string {
 function renderLines(): void {
   $('line-fields').replaceChildren(
     ...BADGE_LINE_GROUPS.map((group) => {
-      const box = el('input', { type: 'checkbox', checked: !profile.advanced.hiddenLines.includes(group) });
-      box.dataset.line = group;
-      box.addEventListener('change', () => {
-        pending.hiddenLines = box.checked ? pending.hiddenLines.filter((g) => g !== group) : [...pending.hiddenLines, group];
+      // Always shown / behind "Show all" / never.
+      const select = el('select');
+      select.dataset.line = group;
+      for (const display of LINE_DISPLAYS) {
+        select.append(el('option', { value: display, textContent: tr(`advanced.lines.display.${display}` as MessageKey), selected: profile.advanced.lines[group] === display }));
+      }
+      select.addEventListener('change', () => {
+        pending.lines[group] = select.value as (typeof LINE_DISPLAYS)[number];
         save();
+        select.closest('.line-choice')!.setAttribute('data-display', select.value);
       });
-      return el('label', { className: 'check' }, box, tr(`advanced.lines.${group}` as MessageKey));
+      return el('label', { className: 'line-choice', dataset: { display: profile.advanced.lines[group] } }, el('span', {}, tr(`advanced.lines.${group}` as MessageKey)), select);
     }),
   );
-  for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="unselected-lines"]')) {
-    radio.checked = radio.value === profile.advanced.unselectedLines;
-    radio.onchange = () => {
-      if (!radio.checked) return;
-      pending.unselectedLines = radio.value === 'hide' ? 'hide' : 'fold';
-      save();
-    };
-  }
 }
 
 function renderVibe(): void {
