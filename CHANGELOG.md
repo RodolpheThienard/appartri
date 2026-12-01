@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-01
+
 ### Changed
 - **Renamed to Appartri** (was Apapartri), with the GitHub repository (`RodolpheThienard/appartri`): extension name, settings page, badges, archives (`appartri-<version>-firefox.zip`) and backup files (`appartri-settings-<date>.json`)
 - The Firefox add-on ID is unchanged (`apapartri@rodolphethienard.github.io`), so installing the new version over the old one keeps your settings; backups exported under the old name still import
@@ -163,7 +165,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/RodolpheThienard/appartri/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/RodolpheThienard/appartri/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/RodolpheThienard/appartri/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/RodolpheThienard/appartri/compare/v0.8.0...v0.9.0
