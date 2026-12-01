@@ -1,0 +1,30 @@
+name: 🐞 Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened, and what did you expect?
+      description: Steps to reproduce help a lot. Please don't share personal information.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Portal page
+      description: Link to the listing or search page, if it is about one.
+      placeholder: https://www.seloger.com/…
+  - type: input
+    id: version
+    attributes:
+      label: Appartri version
+      description: Shown in the extension settings, next to the title.
+      placeholder: e.g. 0.16.0
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: e.g. Firefox 140.0

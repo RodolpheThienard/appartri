@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="fbp.title">Feedback — Appartri</title>
+  <meta name="description" content="Suggest a feature or report a bug for the Appartri browser extension.">
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/i18n.js" defer></script>
+  <script src="../assets/feedback.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="../">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></span>
+        Appartri
+      </a>
+      <nav>
+        <a href="../#features" data-i18n="nav.features">Features</a>
+        <a href="../#install" data-i18n="nav.install">Install</a>
+        <button class="lang" type="button" data-lang-toggle>FR</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="wrap">
+        <h1 data-i18n="fbp.h1">Your feedback</h1>
+        <p class="section-intro" data-i18n="fbp.intro">Feedback is collected as GitHub issues, where you can follow the answer. You need a free GitHub account; nothing is sent until you submit it there.</p>
+
+        <form id="feedback-form" novalidate>
+          <fieldset>
+            <legend data-i18n="fbp.kind">What is it about?</legend>
+            <label class="choice"><input type="radio" name="type" value="idea" checked><span data-i18n="fbp.idea">💡 A feature idea</span></label>
+            <label class="choice"><input type="radio" name="type" value="bug"><span data-i18n="fbp.bug">🐞 A bug</span></label>
+          </fieldset>
+
+          <label class="field">
+            <span data-i18n="fbp.summary">In one sentence</span>
+            <input type="text" name="title" maxlength="120" required data-i18n-placeholder="fbp.summaryIdea" placeholder="e.g. Show bakeries near the listing">
+          </label>
+
+          <label class="field">
+            <span data-i18n-type="idea" data-i18n="fbp.detailsIdea">What would it help you do?</span>
+            <span data-i18n-type="bug" data-i18n="fbp.detailsBug" hidden>What happened, and what did you expect?</span>
+            <textarea name="details" maxlength="2000"></textarea>
+            <span class="hint" data-i18n-type="bug" data-i18n="fbp.bugHint" hidden>If it is about a listing, paste its link: it helps a lot. Please don't share personal information.</span>
+          </label>
+
+          <label class="field" data-i18n-type="bug" hidden>
+            <span data-i18n="fbp.page">Portal page (optional)</span>
+            <input type="text" name="page" maxlength="300" placeholder="https://www.seloger.com/…">
+          </label>
+
+          <p class="context" id="context" hidden><span data-i18n="fbp.context">Sent with it:</span> <b id="context-text"></b></p>
+          <p class="hint" id="error" role="alert" hidden data-i18n="fbp.error">Please write one sentence first.</p>
+
+          <div class="buttons">
+            <button class="button" type="submit" data-i18n="fbp.submit">Continue on GitHub</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span data-i18n="footer.data">Data: IGN Géoplateforme, Île-de-France Mobilités, © OpenStreetMap contributors.</span>
+      <nav>
+        <a href="../privacy/" data-i18n="footer.privacy">Privacy</a>
+        <a href="https://github.com/RodolpheThienard/appartri/issues" data-i18n="fbp.all">All feedback</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

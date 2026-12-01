@@ -1,0 +1,21 @@
+name: 💡 Feature idea
+description: Suggest something Appartri should check or do.
+labels: [idea]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: What would it help you do?
+      description: The problem first, then your idea. Screenshots welcome.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Appartri version
+      placeholder: e.g. 0.16.0
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: e.g. Firefox 140.0

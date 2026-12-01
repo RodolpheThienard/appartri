@@ -14,6 +14,7 @@ Browser extension to find an apartment using criteria **that real-estate portals
 3. **Explainable breakdown** on hover: which criteria raise or lower the score.
 4. **Shops around**: on a badge, **Shops around** opens the map on the listing with the grocery stores within walking distance, by price range and size (Île-de-France).
 5. **Place it yourself**: when a portal hides the address and you know where the flat is, **Place on map** on its badge, then click on the map: that position is used from then on.
+6. **Feedback**: in the settings, **Suggest a feature**, **Report a bug** (on [appartri.unimplemented.fr](https://appartri.unimplemented.fr/), with your version and browser filled in) or **Share Appartri**. The version is shown in the top bar.
 
 Data comes mostly from public sources (BAN, ADEME, DVF, Géorisques, IGN, INSEE, OpenStreetMap…) and settings stay stored locally in the browser.
 
@@ -119,6 +120,7 @@ Adding a portal: write `src/lib/sites/<site>.ts` exporting a `SiteAdapter` (`par
 | Document | Content |
 |---|---|
 | [PLAN.md](PLAN.md) | Product vision, extension architecture, data sources, phases |
+| [website/](website/) | Project website [appartri.unimplemented.fr](https://appartri.unimplemented.fr/) (home, feedback, privacy), published to the `appartri-website` repo |
 | [ROADMAP.md](ROADMAP.md) | What comes next, in order: milestones with a chart |
 | [FEATURE.md](FEATURE.md) | Feature list with status, and how each open item will be done |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |

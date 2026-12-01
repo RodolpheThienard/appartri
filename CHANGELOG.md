@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Project website** (source in `website/`, for appartri.unimplemented.fr): home page, feedback page and privacy notice, in English and French. The feedback page opens a prefilled GitHub issue on this repository (idea or bug issue forms in `.github/ISSUE_TEMPLATE/`)
+- The extension **version** is shown in the settings top bar
+- **Feedback** section in the settings: **Suggest a feature** and **Report a bug** open the project website ([appartri.unimplemented.fr](https://appartri.unimplemented.fr/)) with the version and browser filled in (nothing else is sent); **Share Appartri** opens the system share sheet, or copies the link
+
 ## [0.15.1] - 2026-12-01
 
 ### Documentation

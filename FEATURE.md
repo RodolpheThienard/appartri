@@ -40,12 +40,15 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | CORE-16 | Lightweight content scripts: embedded data parsed once, filtered DOM observer, idle scheduling, bounded caches (perf E2E test) | MVP | done |
 | CORE-17 | Settings kept across versions: in-place updates keep storage (E2E test), format migrations, persistent dev profile | MVP | done |
 | CORE-15 | Review the `data_collection_permissions` declaration before publishing on addons.mozilla.org (searches send the typed text to IGN / IDFM) | MVP | todo |
+| CORE-19 | Extension version in the settings; Feedback section (suggest a feature, report a bug, share) linking to the project website | MVP | done |
+| CORE-20 | Project website **appartri.unimplemented.fr** (source `website/`, published to the `appartri-website` repo): presentation, install, feedback page opening a prefilled issue on this repo (`/feedback/?type=idea\|bug&version=…&browser=…`), privacy notice (CORE-15) | MVP | doing |
 | CORE-14 | Portal HTML fixtures (SeLoger, Leboncoin and Bien'ici listing and search pages done) + periodic smoke test on the real sites | MVP | doing |
 
 **How**
 - **CORE-03 API layer** (M). One `fetchCached(source, key, url)` helper in the background: cache in `storage.local` (or IndexedDB once it grows) with a per-source lifetime (DVF: 30 days, Géorisques: 90, DPE: 30), a per-source request pace (like the district geocoder), retries with backoff, and "unavailable" kept apart from "no data". Content scripts ask the background by message, as for districts and stores. Done when: two badges at the same position make one request; tests cover cache hits, expiry and errors.
 - **CORE-08 unit tests** (S, ongoing). Add a test with each new module; target the adapters (all fixtures), scoring and every data parser.
 - **CORE-14 portal smoke test** (M). A scheduled GitHub Action (weekly) loads one public search page per portal in headless Firefox with the extension, and fails if no badge appears. No login, no load: one page per portal per week. Done when: a markup change on a portal turns the scheduled run red.
+- **CORE-20 website** (S left). Built: `website/` (home, `/feedback/`, `/privacy/`, EN + FR, no build step) and the issue forms in `.github/ISSUE_TEMPLATE/`. Left: publish to `RodolpheThienard/appartri-website` with `git subtree push --prefix website website main`, turn on GitHub Pages (a private repo needs a paid plan, otherwise make it public), DNS record `appartri CNAME rodolphethienard.github.io`. Feedback issues need this repo to accept issues from visitors (public repo).
 - **CORE-15 data collection** (S). List what leaves the browser (typed addresses and stop names to IGN / IDFM, listing positions to each data API, PRIM key to PRIM) in `data_collection_permissions` and in a privacy section of the README; done before the AMO listing.
 - **CORE-05, CORE-06/07, CORE-11/12** (V2): see roadmap step 6. WXT already builds Chrome; the work is the E2E harness (Playwright) and the store listings.
 
