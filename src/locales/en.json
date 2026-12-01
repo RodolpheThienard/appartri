@@ -196,10 +196,11 @@
   "badge.vibeFood": "{n} places to eat",
   "options.criteria.vibe": "Neighborhood vibe",
   "options.criteria.vibeWanted": "Wanted",
-  "options.criteria.vibeHint": "Bars (counted twice) and places to eat within 200 m: calm up to 10 points, lively from 45. The vibe next to the one wanted gets half the points. Source: OpenStreetMap.",
+  "options.criteria.vibeHint": "Bars (counted twice) and places to eat within 200 m, 2 more for each one open after midnight: calm up to 10 points, lively from 50. The vibe next to the one wanted gets half the points. Source: OpenStreetMap.",
   "options.neighborhood.showVibe": "Show the neighborhood vibe on the map",
   "options.neighborhood.vibe.calm": "Calm",
   "options.neighborhood.vibe.balanced": "Balanced",
   "options.neighborhood.vibe.lively": "Lively",
-  "options.neighborhood.vibe.veryLively": "Very lively"
+  "options.neighborhood.vibe.veryLively": "Very lively",
+  "badge.vibeLate": "{text}, {late} open after midnight"
 }

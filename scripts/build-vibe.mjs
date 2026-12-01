@@ -8,18 +8,22 @@
  * Usage:
  *   node scripts/build-vibe.mjs              # queries Overpass (one request)
  *   node scripts/build-vibe.mjs places.csv   # uses a saved response
- * Output: src/public/vibe/idf.png (8-bit grayscale, Web Mercator) and idf.json (georeference).
+ * Output: src/public/vibe/idf.png and idf-late.png (8-bit grayscale, Web Mercator, same grid) and
+ * idf.json (georeference).
  *
  * Pixel value: bars step × 16 + places to eat step, where a step is the largest of STEPS not over
  * the count (exact up to 6, then 8, 10, 12, 15, 20, 25, 30, 40, 50: "at least"). Same table as
  * VIBE_STEPS in src/lib/vibe.ts.
  * - bars: amenity=bar, pub, nightclub, biergarten;
  * - places to eat: amenity=restaurant, fast_food, cafe, food_court.
+ * idf-late.png: places open after midnight (any of them, see scripts/lib/hours.mjs; nightclubs
+ * always), as a step too.
  * Everything inside the box is counted (the query is by box, not by region): no "not mapped" value.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { opensLate } from './lib/hours.mjs';
 import { grayPng } from './lib/png.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,7 +31,7 @@ const OUT_DIR = join(ROOT, 'src/public/vibe');
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 /** Île-de-France, with a margin: south, west, north, east. */
 const BOX = [48.1, 1.42, 49.26, 3.58];
-const QUERY = `[out:csv(::lat,::lon,amenity;false)][timeout:180][bbox:${BOX.join(',')}];
+const QUERY = `[out:csv(::lat,::lon,amenity,opening_hours;false)][timeout:180][bbox:${BOX.join(',')}];
 nwr[amenity~"^(bar|pub|nightclub|biergarten|restaurant|fast_food|cafe|food_court)$"];
 out center;`;
 const BARS = new Set(['bar', 'pub', 'nightclub', 'biergarten']);
@@ -61,11 +65,12 @@ const mercY = (lat) => A * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360
 const text = await load();
 const places = [];
 for (const line of text.split('\n')) {
-  const [lat, lng, amenity] = line.split('\t');
+  const [lat, lng, amenity, hours] = line.split('\t');
   const y = Number(lat);
   const x = Number(lng);
   if (!Number.isFinite(x) || !Number.isFinite(y) || !amenity) continue;
-  places.push({ lat: y, lng: x, bar: BARS.has(amenity.trim()) });
+  const kind = amenity.trim();
+  places.push({ lat: y, lng: x, bar: BARS.has(kind), late: kind === 'nightclub' || opensLate(hours) });
 }
 if (places.length < 1000) throw new Error(`only ${places.length} places: wrong input?`);
 
@@ -79,6 +84,7 @@ const height = Math.ceil((maxY - mercY(south)) / cell);
 
 const bars = new Uint16Array(width * height);
 const food = new Uint16Array(width * height);
+const late = new Uint16Array(width * height);
 for (const place of places) {
   const x = mercX(place.lng);
   const y = mercY(place.lat);
@@ -92,7 +98,10 @@ for (const place of places) {
     const cy = maxY - (r + 0.5) * cell;
     for (let c = c0; c <= c1; c++) {
       const cx = minX + (c + 0.5) * cell;
-      if ((cx - x) ** 2 + (cy - y) ** 2 <= radius ** 2) counts[r * width + c]++;
+      if ((cx - x) ** 2 + (cy - y) ** 2 <= radius ** 2) {
+        counts[r * width + c]++;
+        if (place.late) late[r * width + c]++;
+      }
     }
   }
 }
@@ -103,6 +112,8 @@ for (let i = 0; i < out.length; i++) out[i] = (step(bars[i]) << 4) | step(food[i
 mkdirSync(OUT_DIR, { recursive: true });
 const png = grayPng(width, height, out);
 writeFileSync(join(OUT_DIR, 'idf.png'), png);
+const latePng = grayPng(width, height, Uint8Array.from(late, step));
+writeFileSync(join(OUT_DIR, 'idf-late.png'), latePng);
 const meta = {
   v: 1,
   source: '© OpenStreetMap contributors (ODbL)',
@@ -119,6 +130,6 @@ const meta = {
 writeFileSync(join(OUT_DIR, 'idf.json'), JSON.stringify(meta));
 const busy = out.filter((v) => v > 0).length;
 console.log(
-  `vibe: ${places.length} places (${places.filter((p) => p.bar).length} bars), ${width}×${height} px, ` +
-    `${busy} pixels with something within ${RADIUS} m, ${(png.length / 1024).toFixed(0)} KB`,
+  `vibe: ${places.length} places (${places.filter((p) => p.bar).length} bars, ${places.filter((p) => p.late).length} open late), ${width}×${height} px, ` +
+    `${busy} pixels with something within ${RADIUS} m, ${(png.length / 1024).toFixed(0)} + ${(latePng.length / 1024).toFixed(0)} KB`,
 );

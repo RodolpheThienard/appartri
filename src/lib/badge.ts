@@ -54,12 +54,14 @@ export function describeReason(reason: Reason, locale: Locale): string {
         if (n === 1) return t(locale, `badge.vibe${kind}1` as MessageKey);
         return t(locale, `badge.vibe${kind}` as MessageKey, { n: n > VIBE_EXACT_MAX ? `${n}+` : n });
       };
-      const text = t(locale, 'badge.vibe', {
+      const counts = t(locale, 'badge.vibe', {
         vibe: t(locale, `badge.vibeTitle.${reason.vibe}` as MessageKey),
         bars: count(reason.bars, 'Bars'),
         food: count(reason.food, 'Food'),
         radius: VIBE_RADIUS,
       });
+      const late = reason.late > VIBE_EXACT_MAX ? `${reason.late}+` : reason.late;
+      const text = reason.late > 0 ? t(locale, 'badge.vibeLate', { text: counts, late }) : counts;
       const shown = reason.ok ? text : t(locale, 'badge.vibeWanted', { text, wanted: t(locale, `badge.vibeName.${reason.wanted}` as MessageKey) });
       return withDealBreaker(shown, !reason.ok, reason.dealBreaker, locale);
     }

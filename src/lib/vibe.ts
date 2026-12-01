@@ -6,16 +6,19 @@
  * Pixels are ~100 m; value = bars step × 16 + places to eat step (VIBE_STEPS: exact counts up to 6,
  * then "at least" 8, 10, 12, 15, 20, 25, 30, 40, 50).
  * - bars: bars, pubs, nightclubs, beer gardens;
- * - places to eat: restaurants, fast food, cafés, food courts.
+ * - places to eat: restaurants, fast food, cafés, food courts;
+ * - open late, in a second map on the same grid (idf-late.png): any of them closing after midnight
+ *   at least one day, open around the clock, or a nightclub (from OSM `opening_hours`).
  * The whole Île-de-France box is counted: outside it, there is no map.
  *
- * The scale (calm / balanced / lively) weighs a bar twice a place to eat: bars are what keeps a
- * street awake at night.
+ * The scale (calm / balanced / lively) weighs a bar twice a place to eat, and a place open late
+ * 2 more: they are what keeps a street awake at night.
  */
 import type { LngLat } from './geo';
 import { pixelIndex, type Grid } from './raster';
 
 export const VIBE_PATH = '/vibe/idf.png';
+export const VIBE_LATE_PATH = '/vibe/idf-late.png';
 export const VIBE_META_PATH = '/vibe/idf.json';
 /** Counting radius of the map, in meters (shown in the badge). */
 export const VIBE_RADIUS = 200;
@@ -29,24 +32,24 @@ export const DEFAULT_VIBE: Vibe = 'calm';
 
 export type VibeLookup =
   /** Counts within VIBE_RADIUS (lower bounds above VIBE_EXACT_MAX). */
-  | { status: 'found'; bars: number; food: number }
+  | { status: 'found'; bars: number; food: number; late: number }
   /** No map where the listing is. */
   | { status: 'outside' };
 
 /**
- * Activity points: a bar counts twice. Calm up to CALM_MAX, lively from LIVELY_MIN. Calibrated on
- * known places: Rue de Lappe 170, Canal Saint-Martin 50, Batignolles 48, Rue Lecourbe 22, a
- * Boulogne side street 18, Rue de la Pompe 5.
+ * Activity points: a bar counts twice, a place open late 2 more. Calm up to CALM_MAX, lively from LIVELY_MIN. Calibrated on
+ * known places (exact counts): Rue de Lappe 234, Canal Saint-Martin 79, Butte-aux-Cailles 51,
+ * Versailles center 46, Rue Lecourbe 29, a Boulogne side street 18, Rue de la Pompe 5.
  */
 export const CALM_MAX = 10;
-export const LIVELY_MIN = 45;
+export const LIVELY_MIN = 50;
 
-export function activity(bars: number, food: number): number {
-  return 2 * bars + food;
+export function activity(bars: number, food: number, late = 0): number {
+  return 2 * bars + food + 2 * late;
 }
 
-export function classifyVibe(bars: number, food: number): Vibe {
-  const points = activity(bars, food);
+export function classifyVibe(bars: number, food: number, late = 0): Vibe {
+  const points = activity(bars, food, late);
   return points <= CALM_MAX ? 'calm' : points >= LIVELY_MIN ? 'lively' : 'balanced';
 }
 
@@ -55,10 +58,17 @@ export function decodeVibe(value: number): { bars: number; food: number } {
   return { bars: VIBE_STEPS[value >> 4]!, food: VIBE_STEPS[value & 0x0f]! };
 }
 
-export function vibeAt(grid: Grid, point: LngLat): VibeLookup {
+/** Places open late stored in a pixel value of the late map. */
+export function decodeLate(value: number): number {
+  return VIBE_STEPS[value & 0x0f]!;
+}
+
+/** `late`: the late map (same grid), or null when it could not be loaded (counted as none). */
+export function vibeAt(grid: Grid, late: Grid | null, point: LngLat): VibeLookup {
   const index = pixelIndex(grid, point);
   if (index < 0) return { status: 'outside' };
-  return { status: 'found', ...decodeVibe(grid.data[index]!) };
+  const lateCount = late && late.data.length === grid.data.length ? decodeLate(late.data[index]!) : 0;
+  return { status: 'found', ...decodeVibe(grid.data[index]!), late: lateCount };
 }
 
 /** 1 for the vibe wanted, 0.5 next to it, 0 at the other end of the scale. */

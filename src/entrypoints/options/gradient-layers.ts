@@ -3,13 +3,13 @@
  * shipped with the extension, colored here and smoothed by the map (linear resampling), each
  * with its toggle and legend. Loaded only when shown; the choice is remembered.
  */
-import type { Map } from 'maplibre-gl';
+import type { Map as MapLibre } from 'maplibre-gl';
 import { browser, type PublicPath } from 'wxt/browser';
 import { t, type Locale, type MessageKey } from '@/lib/i18n';
 import { NOISE_LEVELS, NOISE_META_PATH, NOISE_PATH } from '@/lib/noise';
 import { gridCorners, loadGrid, type Grid } from '@/lib/raster';
 import { loadShowNoise, loadShowVibe, saveShowNoise, saveShowVibe } from '@/lib/storage';
-import { activity, CALM_MAX, decodeVibe, LIVELY_MIN, VIBE_META_PATH, VIBE_PATH } from '@/lib/vibe';
+import { activity, CALM_MAX, decodeLate, decodeVibe, LIVELY_MIN, VIBE_LATE_PATH, VIBE_META_PATH, VIBE_PATH } from '@/lib/vibe';
 import { $, el } from './dom';
 
 type Rgba = [number, number, number, number];
@@ -23,10 +23,11 @@ interface LegendItem {
 interface GradientConfig {
   /** Map source / layer ids, `show-<name>` toggle, `<name>-legend`, body `data-<name>-shown`. */
   name: string;
-  path: PublicPath;
+  /** One or two maps on the same grid (described by `metaPath`). */
+  paths: [PublicPath] | [PublicPath, PublicPath];
   metaPath: PublicPath;
-  /** Color of a pixel value, null for transparent. */
-  color: (value: number) => Rgba | null;
+  /** Color of a pixel (its value in each map), null for transparent. */
+  color: (value: number, extra: number) => Rgba | null;
   legend: LegendItem[];
   load: () => Promise<boolean>;
   save: (show: boolean) => Promise<void>;
@@ -51,7 +52,7 @@ export const VIBE_COLORS = {
 
 const NOISE: GradientConfig = {
   name: 'noise',
-  path: NOISE_PATH,
+  paths: [NOISE_PATH],
   metaPath: NOISE_META_PATH,
   color: (value) => NOISE_COLORS[value as keyof typeof NOISE_COLORS] ?? null,
   legend: [
@@ -64,11 +65,11 @@ const NOISE: GradientConfig = {
 
 const VIBE: GradientConfig = {
   name: 'vibe',
-  path: VIBE_PATH,
+  paths: [VIBE_PATH, VIBE_LATE_PATH],
   metaPath: VIBE_META_PATH,
-  color: (value) => {
+  color: (value, late) => {
     const { bars, food } = decodeVibe(value);
-    const points = activity(bars, food);
+    const points = activity(bars, food, decodeLate(late));
     if (points <= CALM_MAX) return null;
     if (points < LIVELY_MIN) return VIBE_COLORS.balanced;
     return points < VERY_LIVELY_MIN ? VIBE_COLORS.lively : VIBE_COLORS.veryLively;
@@ -85,12 +86,12 @@ const VIBE: GradientConfig = {
 
 export class GradientLayer {
   private show = false;
-  private grid: Promise<Grid | null> | null = null;
+  private grids: Promise<Grid[] | null> | null = null;
   private added = false;
 
   constructor(
     private config: GradientConfig,
-    private map: Map | null,
+    private map: MapLibre | null,
     private locale: Locale,
   ) {
     const toggle = $<HTMLInputElement>(`show-${config.name}`);
@@ -120,17 +121,26 @@ export class GradientLayer {
     document.body.dataset[`${this.config.name}Shown`] = state;
   }
 
-  private load(): Promise<Grid | null> {
-    this.grid ??= Promise.all([
-      fetch(browser.runtime.getURL(this.config.path)).then((response) => response.arrayBuffer()),
-      fetch(browser.runtime.getURL(this.config.metaPath)).then((response) => response.json()),
-    ])
-      .then(([png, meta]) => loadGrid(new Uint8Array(png), meta))
-      .catch(() => {
-        this.grid = null;
-        return null;
+  private load(): Promise<Grid[] | null> {
+    const { paths, metaPath } = this.config;
+    this.grids ??= fetch(browser.runtime.getURL(metaPath))
+      .then((response) => response.json())
+      .then((meta) =>
+        Promise.all(
+          paths.map((path) =>
+            fetch(browser.runtime.getURL(path))
+              .then((response) => response.arrayBuffer())
+              .then((png) => loadGrid(new Uint8Array(png), meta)),
+          ),
+        ),
+      )
+      .then((grids) => (grids.every((grid) => grid !== null) ? (grids as Grid[]) : null))
+      .catch(() => null)
+      .then((grids) => {
+        if (!grids) this.grids = null;
+        return grids;
       });
-    return this.grid;
+    return this.grids;
   }
 
   private async refresh(): Promise<void> {
@@ -141,12 +151,13 @@ export class GradientLayer {
       if (this.added) this.map.setLayoutProperty(this.layerId, 'visibility', 'none');
       return;
     }
-    const grid = await this.load();
-    if (!grid || !this.show) return;
+    const grids = await this.load();
+    if (!grids || !this.show) return;
+    const grid = grids[0]!;
     const map = this.map;
     const add = () => {
       if (!this.added) {
-        map.addSource(this.config.name, { type: 'image', url: colorize(grid, this.config.color), coordinates: gridCorners(grid) });
+        map.addSource(this.config.name, { type: 'image', url: colorize(grids, this.config.color), coordinates: gridCorners(grid) });
         // Under the stores and the places, over the base map.
         const before = map.getLayer('zones-fill') ? 'zones-fill' : undefined;
         map.addLayer({ id: this.layerId, type: 'raster', source: this.config.name, paint: { 'raster-resampling': 'linear', 'raster-opacity': 0.85 } }, before);
@@ -171,19 +182,24 @@ export class GradientLayer {
   }
 }
 
-export const noiseLayer = (map: Map | null, locale: Locale) => new GradientLayer(NOISE, map, locale);
-export const vibeLayer = (map: Map | null, locale: Locale) => new GradientLayer(VIBE, map, locale);
+export const noiseLayer = (map: MapLibre | null, locale: Locale) => new GradientLayer(NOISE, map, locale);
+export const vibeLayer = (map: MapLibre | null, locale: Locale) => new GradientLayer(VIBE, map, locale);
 
-/** A grid as a colored PNG data URL. Colors are computed once per distinct pixel value. */
-function colorize(grid: Grid, colorOf: (value: number) => Rgba | null): string {
-  const palette = Array.from({ length: 256 }, (_, value) => colorOf(value));
+/** Grids (same size) as a colored PNG data URL. Colors are computed once per distinct pixel. */
+function colorize(grids: Grid[], colorOf: (value: number, extra: number) => Rgba | null): string {
+  const [grid, extra] = grids as [Grid, Grid | undefined];
+  const palette = new Map<number, Rgba | null>();
   const canvas = document.createElement('canvas');
   canvas.width = grid.width;
   canvas.height = grid.height;
   const context = canvas.getContext('2d')!;
   const image = context.createImageData(grid.width, grid.height);
   for (let i = 0; i < grid.data.length; i++) {
-    const color = palette[grid.data[i]!];
+    const value = grid.data[i]!;
+    const second = extra ? extra.data[i]! : 0;
+    const code = value * 256 + second;
+    let color = palette.get(code);
+    if (color === undefined) palette.set(code, (color = colorOf(value, second)));
     if (color) image.data.set(color, i * 4);
   }
   context.putImageData(image, 0, 0);

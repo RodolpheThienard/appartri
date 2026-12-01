@@ -7,7 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ## [Unreleased]
 
 ### Added
-- **Neighborhood vibe** (DATA-18), Île-de-France: a new criterion in the "Neighborhood" section, "calm", "balanced" or "lively", weighted or a deal-breaker (the neighboring vibe gets half the points). It counts bars (counted twice) and places to eat within 200 m of the listing, from a ~100 m gradient map built from OpenStreetMap and shipped with the extension (`npm run vibe:map`). Badge: "Lively neighborhood: 10+ bars, 30+ places to eat within 200 m (you want calm)".
+- **Neighborhood vibe** (DATA-18), Île-de-France: a new criterion in the "Neighborhood" section, "calm", "balanced" or "lively", weighted or a deal-breaker (the neighboring vibe gets half the points). It counts bars (counted twice) and places to eat within 200 m of the listing, plus 2 points for each one open after midnight (from their OpenStreetMap opening hours; nightclubs always), from two ~100 m gradient maps built from OpenStreetMap and shipped with the extension (83 KB, `npm run vibe:map`). Badge: "Lively neighborhood: 10+ bars, 30+ places to eat within 200 m, 8+ open after midnight (you want calm)".
 - Settings map: "Show the neighborhood vibe on the map", colored from balanced to very lively, with its legend.
 
 ### Changed

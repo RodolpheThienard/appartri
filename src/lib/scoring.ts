@@ -78,7 +78,7 @@ export type Reason =
   /** No noise map where the listing is. */
   | { type: 'noise-unknown'; dealBreaker: boolean }
   /** Bars and places to eat around the listing (lower bounds above VIBE_EXACT_MAX), its vibe and the one wanted. */
-  | { type: 'vibe'; vibe: Vibe; bars: number; food: number; wanted: Vibe; ok: boolean; dealBreaker: boolean }
+  | { type: 'vibe'; vibe: Vibe; bars: number; food: number; late: number; wanted: Vibe; ok: boolean; dealBreaker: boolean }
   /** No vibe map where the listing is. */
   | { type: 'vibe-unknown'; dealBreaker: boolean }
   | { type: 'zone-inside'; name: string }
@@ -308,10 +308,10 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
       reasons.push({ type: 'vibe-unknown', dealBreaker: vibe.dealBreaker });
       if (vibe.dealBreaker) uncertain = true;
     } else {
-      const actual = classifyVibe(lookup.bars, lookup.food);
+      const actual = classifyVibe(lookup.bars, lookup.food, lookup.late);
       const sub = vibeSubScore(actual, vibe.value);
       const ok = sub === 1;
-      reasons.push({ type: 'vibe', vibe: actual, bars: lookup.bars, food: lookup.food, wanted: vibe.value, ok, dealBreaker: vibe.dealBreaker });
+      reasons.push({ type: 'vibe', vibe: actual, bars: lookup.bars, food: lookup.food, late: lookup.late, wanted: vibe.value, ok, dealBreaker: vibe.dealBreaker });
       if (!ok && vibe.dealBreaker) dealBreakerFailed = true;
       weighted += sub * vibe.weight;
       totalWeight += vibe.weight;

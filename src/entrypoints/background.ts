@@ -7,7 +7,7 @@ import { getCachedDistrict, setCachedDistrict } from '@/lib/storage';
 import { isValidLngLat } from '@/lib/geo';
 import { NOISE_META_PATH, NOISE_PATH, noiseAt } from '@/lib/noise';
 import { loadGrid, type Grid } from '@/lib/raster';
-import { VIBE_META_PATH, VIBE_PATH, vibeAt } from '@/lib/vibe';
+import { VIBE_LATE_PATH, VIBE_META_PATH, VIBE_PATH, vibeAt } from '@/lib/vibe';
 import { nearestStore, sanitizeStores, sanitizeSupermarketRule, STORES_PATH, type StoreData } from '@/lib/supermarkets';
 
 // The locator keeps only in-memory request bookkeeping, which may be lost at any time without
@@ -44,9 +44,10 @@ function gridLoader(path: PublicPath, metaPath: PublicPath): () => Promise<Grid 
         return null;
       }));
 }
-// Noise: ~240 KB image, ~1.6 MB decoded. Vibe: ~2 MB decoded.
+// Noise: ~240 KB image, ~1.6 MB decoded. Vibe: two maps of ~2 MB decoded each.
 const loadNoise = gridLoader(NOISE_PATH, NOISE_META_PATH);
 const loadVibe = gridLoader(VIBE_PATH, VIBE_META_PATH);
+const loadVibeLate = gridLoader(VIBE_LATE_PATH, VIBE_META_PATH);
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(({ reason }) => {
@@ -79,7 +80,7 @@ export default defineBackground(() => {
     if (message.type === 'vibe-at') {
       if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
       const point = message.lngLat;
-      return loadVibe().then((grid) => (grid ? vibeAt(grid, [point[0], point[1]]) : null));
+      return Promise.all([loadVibe(), loadVibeLate()]).then(([grid, late]) => (grid ? vibeAt(grid, late, [point[0], point[1]]) : null));
     }
     if (message.type === 'nearest-store') {
       const rule = sanitizeSupermarketRule(message.rule);

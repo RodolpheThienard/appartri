@@ -196,10 +196,11 @@
   "badge.vibeFood": "{n} restaurants et cafés",
   "options.criteria.vibe": "Ambiance du quartier",
   "options.criteria.vibeWanted": "Souhaitée",
-  "options.criteria.vibeHint": "Bars (comptés double) et restaurants ou cafés à moins de 200 m : calme jusqu’à 10 points, animé à partir de 45. L’ambiance voisine de celle souhaitée rapporte la moitié des points. Source : OpenStreetMap.",
+  "options.criteria.vibeHint": "Bars (comptés double) et restaurants ou cafés à moins de 200 m, 2 de plus pour chacun ouvert après minuit : calme jusqu’à 10 points, animé à partir de 50. L’ambiance voisine de celle souhaitée rapporte la moitié des points. Source : OpenStreetMap.",
   "options.neighborhood.showVibe": "Afficher l’ambiance sur la carte",
   "options.neighborhood.vibe.calm": "Calme",
   "options.neighborhood.vibe.balanced": "Équilibré",
   "options.neighborhood.vibe.lively": "Animé",
-  "options.neighborhood.vibe.veryLively": "Très animé"
+  "options.neighborhood.vibe.veryLively": "Très animé",
+  "badge.vibeLate": "{text}, dont {late} ouverts après minuit"
 }
