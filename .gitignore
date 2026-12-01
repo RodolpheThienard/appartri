@@ -18,6 +18,9 @@ tests/fixtures/seloger/*
 tests/fixtures/leboncoin/*
 !tests/fixtures/leboncoin/detail-*.html
 !tests/fixtures/leboncoin/list-*.html
+tests/fixtures/bienici/*
+!tests/fixtures/bienici/detail-*.html
+!tests/fixtures/bienici/list-*.html
 
 # Local design references (not part of the project)
 design-idea/

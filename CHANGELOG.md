@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Bien'ici support**: badges on search results and on listing pages (which open over the results). Bien'ici pages give no coordinates, so listings are placed at their district ("75016 Paris 16e (Chaillot)"), shown as approximate (SITE-04)
+- Bien'ici anonymized fixtures (generator script), unit tests on the real saved pages, E2E tests on Bien'ici pages served as www.bienici.com
+
+### Changed
+- Price, rooms and surface text helpers shared by the portal adapters (`src/lib/sites/text.ts`)
+- The site access banner now also covers Bien'ici: after updating, click "Allow access" in the settings if Bien'ici badges do not show
+
 ## [0.10.0] - 2026-11-30
 
 ### Added

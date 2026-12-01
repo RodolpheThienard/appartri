@@ -36,7 +36,7 @@ Phases: **MVP**, **V1**, **V2**.
 | CORE-16 | Lightweight content scripts: embedded data parsed once, filtered DOM observer, idle scheduling, bounded caches (perf E2E test) | MVP | done |
 | CORE-17 | Settings kept across versions: in-place updates keep storage (E2E test), format migrations, persistent dev profile | MVP | done |
 | CORE-15 | Review the `data_collection_permissions` declaration before publishing on addons.mozilla.org (searches send the typed text to IGN / IDFM) | MVP | todo |
-| CORE-14 | Portal HTML fixtures (SeLoger and Leboncoin listing and search pages done) + periodic smoke test on the real sites | MVP | doing |
+| CORE-14 | Portal HTML fixtures (SeLoger, Leboncoin and Bien'ici listing and search pages done) + periodic smoke test on the real sites | MVP | doing |
 
 ## 0b. Design
 
@@ -95,7 +95,7 @@ Phases: **MVP**, **V1**, **V2**.
 | SITE-01 | SeLoger: listing pages and search results (embedded JSON, card markup for results loaded later) | MVP | done |
 | SITE-02 | Leboncoin: search results and listing pages (markup `data-qa-id`; no coordinates on the site: district estimation), real-estate ads only | MVP | done |
 | SITE-03 | PAP | V1 | todo |
-| SITE-04 | Bien'ici | V1 | todo |
+| SITE-04 | Bien'ici: search results and listing pages (markup; no coordinates in the page: district estimation) | V1 | done |
 | SITE-05 | Logic-Immo, Jinka, others | V2 | todo |
 | SITE-06 | LLM extraction from listing text (floor, orientation, elevator, balcony…) | V1 | todo |
 | SITE-07 | Cross-portal duplicate detection | V2 | todo |

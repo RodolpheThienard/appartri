@@ -90,12 +90,13 @@ async function reloadOptions(driver: WebDriver): Promise<void> {
 
 /**
  * Serves the anonymized fixtures (never raw/): tests/fixtures/<site>/*.html, the site being
- * chosen from the host name the page was requested on (www.seloger.com, www.leboncoin.fr).
+ * chosen from the host name the page was requested on (www.seloger.com, www.leboncoin.fr, www.bienici.com).
  */
 async function startFixtureServer(): Promise<Server> {
   const dirs: Record<string, string> = {
     'www.seloger.com': resolve(import.meta.dirname, '../fixtures/seloger'),
     'www.leboncoin.fr': resolve(import.meta.dirname, '../fixtures/leboncoin'),
+    'www.bienici.com': resolve(import.meta.dirname, '../fixtures/bienici'),
   };
   const server = createServer((req, res) => {
     const dir = dirs[(req.headers.host ?? '').split(':')[0]!];
@@ -141,6 +142,7 @@ describe('Extension on Firefox', () => {
   let fixtures: Server;
   let fixturesBase = '';
   let leboncoinBase = '';
+  let bieniciBase = '';
 
   beforeAll(async () => {
     const options = new firefox.Options()
@@ -153,7 +155,7 @@ describe('Extension on Firefox', () => {
       .setPreference('webgl.disabled', false)
       // Portal host names resolve to the local fixture server, over plain HTTP. The geocoding
       // service resolves locally too: unreachable, so the tests never depend on the network.
-      .setPreference('network.dns.localDomains', 'www.seloger.com,www.leboncoin.fr,data.geopf.fr')
+      .setPreference('network.dns.localDomains', 'www.seloger.com,www.leboncoin.fr,www.bienici.com,data.geopf.fr')
       .setPreference('dom.security.https_first', false)
       .setPreference('dom.security.https_only_mode', false)
       .setPreference('network.stricttransportsecurity.preloadlist', false)
@@ -167,6 +169,7 @@ describe('Extension on Firefox', () => {
     fixtures = await startFixtureServer();
     fixturesBase = `http://www.seloger.com:${(fixtures.address() as AddressInfo).port}`;
     leboncoinBase = `http://www.leboncoin.fr:${(fixtures.address() as AddressInfo).port}`;
+    bieniciBase = `http://www.bienici.com:${(fixtures.address() as AddressInfo).port}`;
 
     // Recent Firefox versions refuse to drive moz-extension:// pages (privileged context)
     // unless geckodriver runs with --allow-system-access.
@@ -658,6 +661,65 @@ describe('Extension on Firefox', () => {
 
     it('scores a listing page from its district', async () => {
       await driver.get(`${leboncoinBase}/detail-district.html`);
+      await driver.wait(async () => {
+        const badges = await driver.findElements(By.css('apapartri-badge'));
+        return badges.length === 1 && (await badges[0]!.getAttribute('data-color')) === 'yellow';
+      }, 10_000);
+      expect(await driver.findElement(By.css('apapartri-badge')).getAttribute('data-score')).toBe('100');
+      const text = await driver.executeScript('return document.querySelector("apapartri-badge").shadowRoot.textContent');
+      expect(text).toContain(en['badge.locationDistrict']);
+    });
+  });
+
+  describe("on Bien'ici", () => {
+    const cardBadge = (id: string) => driver.findElement(By.css(`apapartri-card-badge[data-listing-id="${id}"]`));
+
+    beforeAll(async () => {
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, {
+        zones: [],
+        places: [{ id: 'work', name: 'Work', lngLat: [2.3522, 48.8466], maxDistanceKm: 3, dealBreaker: false, weight: 2 }],
+        thresholds: { green: 70, red: 40 },
+      });
+      // Bien'ici pages give no coordinates: districts answered in advance (the background would geocode them).
+      const at = Date.now();
+      const located = {
+        [districtKey({ district: 'Jardin des Plantes', postalCode: '75005' })]: { point: { lngLat: [2.3555, 48.8417], level: 'district' }, at },
+        [districtKey({ district: 'Notre-Dame', postalCode: '78000' })]: { point: { lngLat: [2.1301, 48.8049], level: 'district' }, at },
+        [districtKey({ city: 'Vincennes', postalCode: '94300' })]: { point: { lngLat: [2.4378, 48.8473], level: 'town' }, at },
+      };
+      const result = await driver.executeAsyncScript(
+        `const [located, done] = arguments;
+         browser.storage.local.get('geocodeCache')
+           .then(({ geocodeCache }) => browser.storage.local.set({ geocodeCache: { ...geocodeCache, ...located } }))
+           .then(() => done('ok'), (e) => done(String(e)));`,
+        located,
+      );
+      expect(result).toBe('ok');
+      await driver.switchTo().newWindow('tab');
+    });
+
+    it('puts a badge on every result, placed at its district', async () => {
+      await driver.get(`${bieniciBase}/list-search.html`);
+      await driver.wait(async () => {
+        const badges = await driver.findElements(By.css('apapartri-card-badge'));
+        if (badges.length !== 3) return false;
+        for (const badge of badges) if ((await badge.getAttribute('data-color')) === 'none') return false;
+        return true;
+      }, 10_000);
+      // Paris 5e, ~0.5 km from Work: full score but approximate, so yellow.
+      expect(await cardBadge('bienici:test-agency-0001').getAttribute('data-color')).toBe('yellow');
+      expect(await cardBadge('bienici:test-agency-0001').getAttribute('data-score')).toBe('100');
+      // Versailles, ~17 km away: red.
+      expect(await cardBadge('bienici:test-agency-0002').getAttribute('data-color')).toBe('red');
+      const text = await driver.executeScript(
+        'return document.querySelector(\'apapartri-card-badge[data-listing-id="bienici:test-agency-0001"]\').shadowRoot.textContent',
+      );
+      expect(text).toContain('Jardin des Plantes, Paris 5e, 75005');
+    });
+
+    it('scores an open listing page from its district', async () => {
+      await driver.get(`${bieniciBase}/detail-district.html`);
       await driver.wait(async () => {
         const badges = await driver.findElements(By.css('apapartri-badge'));
         return badges.length === 1 && (await badges[0]!.getAttribute('data-color')) === 'yellow';

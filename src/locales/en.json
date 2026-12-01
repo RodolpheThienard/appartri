@@ -5,7 +5,7 @@
   "options.mapError": "Unable to display the map (is WebGL available?).",
   "options.language": "Language",
   "options.languageAuto": "Automatic (browser language)",
-  "options.permissions.missing": "Apapartri needs access to the listing sites (SeLoger, Leboncoin) to score listings.",
+  "options.permissions.missing": "Apapartri needs access to the listing sites (SeLoger, Leboncoin, Bien’ici) to score listings.",
   "options.permissions.grant": "Allow access",
   "options.places.title": "My places",
   "options.places.add": "Pick on the map",

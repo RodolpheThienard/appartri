@@ -31,7 +31,7 @@ export default defineConfig({
     default_locale: 'en',
     permissions: ['storage'],
     // Portals the content scripts read. Optional on Firefox MV3: the settings page asks for it.
-    host_permissions: ['*://*.seloger.com/*', '*://*.leboncoin.fr/*'],
+    host_permissions: ['*://*.seloger.com/*', '*://*.leboncoin.fr/*', '*://*.bienici.com/*'],
     ...(browser === 'firefox'
       ? {
           browser_specific_settings: {

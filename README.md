@@ -7,7 +7,7 @@ Browser extension to find an apartment using criteria **that real-estate portals
 ## How it works
 
 1. **Settings on a map**: you add your key locations (work, school…) by address or on the map, set areas as a radius around an address or a metro / bus / tram stop, or draw them, and pick your criteria, either deal-breakers or weighted.
-2. **Listing scores**: on SeLoger and Leboncoin (more portals later), each listing gets a colored dot and a score out of 100.
+2. **Listing scores**: on SeLoger, Leboncoin and Bien'ici (more portals later), each listing gets a colored dot and a score out of 100.
    - 🟢 matches your expectations
    - 🟡 partial match, or uncertain data
    - 🔴 at least one deal-breaker not met
@@ -19,7 +19,7 @@ The app is in **English** by default; the language can be changed in the setting
 
 ## Project status
 
-🚧 **SeLoger and Leboncoin scored** — on Firefox, set your places and areas on the map; search results and listing pages on SeLoger and Leboncoin then show red / yellow / green badges with a score. Listings without coordinates (SeLoger results until opened, all of Leboncoin) are placed at their district. Real travel times and public data come next.
+🚧 **SeLoger, Leboncoin and Bien'ici scored** — on Firefox, set your places and areas on the map; search results and listing pages on these portals then show red / yellow / green badges with a score. Listings without coordinates (SeLoger results until opened, all of Leboncoin and Bien'ici) are placed at their district. Real travel times and public data come next.
 
 ## Development
 
@@ -77,7 +77,7 @@ Layout:
 ```
 src/entrypoints/      background + settings page (options/)
 src/lib/              business logic (profile, storage, scoring, geo, i18n, badge)
-src/lib/sites/        one adapter per portal (seloger.ts, leboncoin.ts) for the shared engine (content-runner.ts)
+src/lib/sites/        one adapter per portal (seloger.ts, leboncoin.ts, bienici.ts) for the shared engine (content-runner.ts)
 src/locales/          app translations, one JSON file per language
 src/public/_locales/  extension description per language (manifest)
 tests/unit/           Vitest tests

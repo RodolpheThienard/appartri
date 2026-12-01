@@ -10,6 +10,9 @@
  * Only real-estate categories are scored: other ads (cars, furniture…) get no badge.
  */
 import type { Listing } from '../listing';
+import { parsePrice, parseRoomsAndSurface, text } from './text';
+
+export { parsePrice, parseRoomsAndSurface } from './text';
 
 export const LEBONCOIN_MATCHES = ['*://*.leboncoin.fr/*'];
 export const LEBONCOIN_ORIGINS = ['*://*.leboncoin.fr/*'];
@@ -18,8 +21,6 @@ export const LEBONCOIN_ORIGINS = ['*://*.leboncoin.fr/*'];
 const ID_PREFIX = 'lbc:';
 const REAL_ESTATE_CATEGORIES = new Set(['locations', 'ventes_immobilieres', 'colocations', 'locations_saisonnieres']);
 const CARD_SELECTOR = '[data-qa-id="aditem_container"]';
-
-const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /** "/ad/locations/3318643430" → { category, id }; null for other URLs. */
 export function parseAdUrl(url: string | null | undefined): { category: string; id: string } | null {
@@ -45,23 +46,6 @@ export function parseLocationText(raw: string): Pick<Listing, 'city' | 'postalCo
   if (!match) return clean ? { city: clean } : {};
   const district = match[3]?.replace(/^Quartier\s+/i, '').trim();
   return { city: match[1]!, postalCode: match[2]!, ...(district ? { district } : {}) };
-}
-
-/** First number of a price text ("1 850 € Prix: 1 850 €." → 1850). */
-export function parsePrice(raw: string | undefined): number | undefined {
-  const match = /(\d[\d\s  ]*)(?:[.,]\d+)?\s*€/.exec(raw ?? '');
-  const n = match ? Number(match[1]!.replace(/\D/g, '')) : NaN;
-  return Number.isFinite(n) && n > 0 ? n : undefined;
-}
-
-/** Rooms and surface from "Appartement · 2 pièces · 42m²" or "Appartement, 3 pièces, 87 mètres carrés." */
-export function parseRoomsAndSurface(raw: string | undefined): Pick<Listing, 'rooms' | 'surface'> {
-  const result: Pick<Listing, 'rooms' | 'surface'> = {};
-  const rooms = /(\d+)\s*pi[eè]ces?/i.exec(raw ?? '');
-  if (rooms) result.rooms = Number(rooms[1]);
-  const surface = /(\d+(?:[.,]\d+)?)\s*(?:m²|m2|mètres? carrés?)/i.exec(raw ?? '');
-  if (surface) result.surface = Number(surface[1]!.replace(',', '.'));
-  return result;
 }
 
 /** Result cards (search pages, "similar ads" on listing pages), real-estate ads only. */
