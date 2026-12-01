@@ -4,6 +4,8 @@ import { createDistrictLocator, geocodeDistrict } from '@/lib/locate';
 import { isMessage } from '@/lib/messages';
 import { placementHash, sanitizeTarget } from '@/lib/placements';
 import { getCachedDistrict, setCachedDistrict } from '@/lib/storage';
+import { isValidLngLat } from '@/lib/geo';
+import { nearestStore, sanitizeStores, sanitizeSupermarketRule, STORES_PATH, type StoreData } from '@/lib/supermarkets';
 
 // The locator keeps only in-memory request bookkeeping, which may be lost at any time without
 // harm: the background must work both as an event page (Firefox) and a service worker.
@@ -12,6 +14,17 @@ const locateDistrict = createDistrictLocator({
   setCached: setCachedDistrict,
   geocode: (query) => geocodeDistrict(query),
 });
+
+// Grocery stores: loaded on the first lookup, kept while the background lives (~100 KB).
+let stores: Promise<StoreData | null> | null = null;
+const loadStores = () =>
+  (stores ??= fetch(browser.runtime.getURL(STORES_PATH))
+    .then((response) => response.json())
+    .then(sanitizeStores)
+    .catch(() => {
+      stores = null;
+      return null;
+    }));
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(({ reason }) => {
@@ -31,6 +44,12 @@ export default defineBackground(() => {
       return undefined;
     }
     // Returning a promise sends its value back to the content script.
+    if (message.type === 'nearest-store') {
+      const rule = sanitizeSupermarketRule(message.rule);
+      if (!rule || !isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      const point = message.lngLat;
+      return loadStores().then((data) => (data ? nearestStore(data, [point[0], point[1]], rule) : null));
+    }
     return locateDistrict(message.query);
   });
 });

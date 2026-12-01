@@ -272,6 +272,9 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
 .card.criterion.off { background: var(--surface); box-shadow: none; }
 .card.criterion.off > :not(.full) { display: none; }
 .card.criterion .full.check { font-size: 13px; }
+.card.criterion .field-label { font-size: 12px; font-weight: 700; color: var(--muted); }
+.card.criterion .prices { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.card.criterion .hint-text { margin: 0; font-size: 12px; }
 .card.placement .label { grid-column: 1 / -1; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .card.placement a { color: var(--ink); font-weight: 700; }
 .card.placement.target { background: color-mix(in srgb, var(--yellow) 40%, var(--surface)); }

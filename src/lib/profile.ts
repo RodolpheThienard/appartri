@@ -1,6 +1,7 @@
 /** User search profile, stored locally in the browser. */
 import { circleRing, isValidLngLat, type LngLat } from './geo';
 import { isLanguagePreference, type LanguagePreference } from './i18n';
+import { sanitizeSupermarketRule, type SupermarketRule } from './supermarkets';
 
 export interface MapView {
   center: LngLat;
@@ -63,9 +64,12 @@ export interface ListingCriteria {
   minRooms?: Criterion;
   /** Worst energy class accepted. */
   energyClass?: Criterion<EnergyClass>;
+  /** A grocery store nearby (needs the listing's position, unlike the others). */
+  supermarket?: Criterion<SupermarketRule>;
 }
 
-export type CriterionKey = keyof ListingCriteria;
+/** Criteria read from the listing itself. */
+export type CriterionKey = Exclude<keyof ListingCriteria, 'supermarket'>;
 export const CRITERION_KEYS: readonly CriterionKey[] = ['maxPrice', 'maxPricePerM2', 'minSurface', 'minRooms', 'energyClass'];
 
 /** Value offered when the user turns a criterion on. */
@@ -218,6 +222,10 @@ export function sanitizeCriteria(input: unknown): ListingCriteria {
       criteria[key] = { value: clamp(item.value, min, max), ...common };
     }
   }
+  // Added in v0.14.
+  const supermarket = asRecord(c.supermarket);
+  const rule = sanitizeSupermarketRule(supermarket?.value);
+  if (supermarket && rule) criteria.supermarket = { value: rule, dealBreaker: supermarket.dealBreaker === true, weight: sanitizeWeight(supermarket.weight) };
   return criteria;
 }
 

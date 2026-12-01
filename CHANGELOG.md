@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Grocery store within walking distance** (DATA-21, Île-de-France): a new criterion in My criteria, "a store of at least this size (convenience store, supermarket, hypermarket), in these price ranges (hard-discount, low, average, high), within N minutes on foot". The badge names the nearest matching store and its walking time. Stores come from OpenStreetMap and ship with the extension (~100 KB, ~4,200 stores): no position is sent anywhere. Size and price range come from the brand (our reading of public price surveys, an indication only); outside Île-de-France the criterion is skipped
+- `npm run shops:data` rebuilds the store list from OpenStreetMap (one Overpass query)
+
 ## [0.13.0] - 2026-12-01
 
 ### Added

@@ -129,5 +129,21 @@
   "badge.criterionName.energyClass": "Classe énergie",
   "badge.placeOnMap": "Placer sur la carte",
   "badge.moveOnMap": "Déplacer sur la carte",
-  "options.criteria.value": "Limite"
+  "options.criteria.value": "Limite",
+  "options.criteria.supermarket": "Supermarché à pied",
+  "options.criteria.supermarketMinutes": "Marche max (min)",
+  "options.criteria.supermarketSize": "Au moins",
+  "options.criteria.supermarketPrices": "Niveau de prix",
+  "options.criteria.supermarketHint": "Île-de-France uniquement. Niveau de prix selon l’enseigne (notre lecture des comparatifs de prix publics), à titre indicatif. Magasins : © les contributeurs d’OpenStreetMap (ODbL).",
+  "badge.supermarketOk": "{name} ({kind}) : {minutes} min à pied (max {limit})",
+  "badge.supermarketTooFar": "Magasin le plus proche {name} ({kind}) : {minutes} min à pied, plus de {limit}",
+  "badge.supermarketNone": "Aucun magasin correspondant à moins de {limit} min à pied",
+  "badge.supermarketUnknown": "Supermarchés : pas de données ici (Île-de-France uniquement)",
+  "badge.storeSize.convenience": "supérette",
+  "badge.storeSize.supermarket": "supermarché",
+  "badge.storeSize.hypermarket": "hypermarché",
+  "badge.storePrice.discount": "hard-discount",
+  "badge.storePrice.low": "prix bas",
+  "badge.storePrice.mid": "prix moyens",
+  "badge.storePrice.high": "prix élevés"
 }

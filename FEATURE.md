@@ -135,7 +135,7 @@ Phases: **MVP**, **V1**, **V2**.
 | DATA-18 | Neighborhood vibe, quiet / lively (noise + density of bars, restaurants, nightlife) | Noise maps, OSM | V1 | todo |
 | DATA-19 | Activities nearby (sport, culture, leisure, parks) | OSM, data.gouv (sports facilities) | V1 | todo |
 | DATA-20 | Shops nearby, by category (groceries, bakery, restaurants, services…) | OSM | V1 | todo |
-| DATA-21 | Supermarkets: size (hypermarket / supermarket / convenience) and price range (hard-discount → premium, by brand) | OSM (`shop=supermarket`, `brand`) | V1 | todo |
+| DATA-21 | Supermarkets: size (hypermarket / supermarket / convenience) and price range (hard-discount → premium, by brand), as a "store within N min on foot" criterion: Île-de-France done (store list shipped with the extension); other regions todo | OSM (`shop=supermarket`, `brand`) | V1 | doing |
 | DATA-22 | Markets: distance, days and hours | OSM (`amenity=marketplace`), city open data | V1 | todo |
 
 ## 7. Later

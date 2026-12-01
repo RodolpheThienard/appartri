@@ -27,6 +27,19 @@ export function describeReason(reason: Reason, locale: Locale): string {
       const text = t(locale, `badge.criterion.${reason.key}` as MessageKey, { actual: format(reason.actual), limit: format(reason.limit) });
       return withDealBreaker(reason.ok ? text : t(locale, 'badge.criterionNotMet', { text }), !reason.ok, reason.dealBreaker, locale);
     }
+    case 'supermarket': {
+      if (!reason.store) {
+        return withDealBreaker(t(locale, 'badge.supermarketNone', { limit: reason.limit }), true, reason.dealBreaker, locale);
+      }
+      const { name, size, price, minutes } = reason.store;
+      const kind = [t(locale, `badge.storeSize.${size}` as MessageKey), price ? t(locale, `badge.storePrice.${price}` as MessageKey) : '']
+        .filter(Boolean)
+        .join(', ');
+      const params = { name: name || t(locale, `badge.storeSize.${size}` as MessageKey), kind, minutes, limit: reason.limit };
+      return withDealBreaker(t(locale, reason.ok ? 'badge.supermarketOk' : 'badge.supermarketTooFar', params), !reason.ok, reason.dealBreaker, locale);
+    }
+    case 'supermarket-unknown':
+      return t(locale, 'badge.supermarketUnknown');
     case 'criterion-unknown':
       return t(locale, 'badge.criterionUnknown', { name: t(locale, `badge.criterionName.${reason.key}` as MessageKey) });
     case 'no-criteria':

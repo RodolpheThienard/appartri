@@ -129,5 +129,21 @@
   "badge.criterionName.energyClass": "Energy class",
   "badge.placeOnMap": "Place on map",
   "badge.moveOnMap": "Move on map",
-  "options.criteria.value": "Limit"
+  "options.criteria.value": "Limit",
+  "options.criteria.supermarket": "Grocery store within walking distance",
+  "options.criteria.supermarketMinutes": "Max walk (min)",
+  "options.criteria.supermarketSize": "At least",
+  "options.criteria.supermarketPrices": "Price range",
+  "options.criteria.supermarketHint": "Île-de-France only. Price range by brand (our reading of public price surveys), an indication only. Stores: © OpenStreetMap contributors (ODbL).",
+  "badge.supermarketOk": "{name} ({kind}): {minutes} min on foot (max {limit})",
+  "badge.supermarketTooFar": "Nearest matching store {name} ({kind}): {minutes} min on foot, over {limit}",
+  "badge.supermarketNone": "No matching grocery store within {limit} min on foot",
+  "badge.supermarketUnknown": "Grocery stores: no data here (Île-de-France only)",
+  "badge.storeSize.convenience": "convenience store",
+  "badge.storeSize.supermarket": "supermarket",
+  "badge.storeSize.hypermarket": "hypermarket",
+  "badge.storePrice.discount": "hard-discount",
+  "badge.storePrice.low": "low prices",
+  "badge.storePrice.mid": "average prices",
+  "badge.storePrice.high": "high prices"
 }

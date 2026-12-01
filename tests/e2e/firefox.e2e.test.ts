@@ -775,7 +775,7 @@ describe('Extension on Firefox', () => {
 
     it('turns a listing criterion on from the settings', async () => {
       const criterion = (css: string) => driver.findElement(By.css(`[data-criterion="maxPrice"] ${css}`));
-      expect(await driver.findElements(By.css('#criteria-list [data-criterion]'))).toHaveLength(5);
+      expect(await driver.findElements(By.css('#criteria-list [data-criterion]'))).toHaveLength(6);
       await clickInSidebar(await criterion('input[type="checkbox"]'));
       const value = await criterion('[data-role="value"]');
       await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', value);
@@ -872,6 +872,31 @@ describe('Extension on Firefox', () => {
 
       expect(await setStorage({ primApiKey: '' })).toBe('ok');
       await driver.switchTo().window(listTab);
+    });
+
+    it('checks for a grocery store within walking distance, from the store list it ships', async () => {
+      await driver.switchTo().window(optionsHandle);
+      const card = (css: string) => driver.findElement(By.css(`[data-criterion="supermarket"] ${css}`));
+      await clickInSidebar(await card('input[type="checkbox"]'));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.supermarket !== undefined, 10_000);
+      expect((await readStoredProfile(driver)).criteria.supermarket).toEqual({
+        value: { minutes: 10, size: 'supermarket', prices: ['discount', 'low', 'mid', 'high'] },
+        dealBreaker: false,
+        weight: 2,
+      });
+      // Hard-discount only.
+      for (const level of ['low', 'mid', 'high']) await clickInSidebar(await card(`input[data-price="${level}"]`));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.supermarket?.value?.prices?.join() === 'discount', 10_000);
+
+      await driver.switchTo().window(listTab);
+      // Jardin des Plantes (Paris 5e): a hard-discount supermarket within 20 minutes' walk.
+      await driver.wait(async () => /\(supermarket, hard-discount\): \d+ min on foot/.test(await badgeText('lbc:1000000001')), 10_000);
+
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, { criteria: {} });
+      await reloadOptions(driver);
+      await driver.switchTo().window(listTab);
+      await driver.wait(async () => !(await badgeText('lbc:1000000001')).includes('on foot'), 10_000);
     });
 
     it('places a listing by hand from its badge', async () => {

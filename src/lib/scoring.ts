@@ -6,6 +6,9 @@
  * - Each place contributes a sub-score: 1 within its max distance, then linearly down to 0
  *   at twice the max distance. With a travel time, 1 inside its isochrone and 0 outside (while
  *   the isochrone is not known, a straight-line distance at an average speed stands in).
+ * - A grocery store nearby (supermarket criterion): 1 within the walking time, then down to 0
+ *   at twice that time; no data where the listing is (outside Île-de-France) is like a criterion
+ *   the listing does not mention.
  * - Listing criteria (price, price per m², surface, rooms, energy class) contribute a sub-score
  *   too: 1 when met, then down to 0 (25 % over budget / under surface, 2 rooms or 2 classes off).
  *   A criterion the listing does not say anything about is skipped, but keeps it from green
@@ -21,6 +24,7 @@
 import { distanceKm, isPointInPolygon, type LngLat } from './geo';
 import { fallbackDistanceKm, isInIsochrone, isochroneKey, type Isochrone } from './isochrone';
 import type { Listing } from './listing';
+import { walkMinutes, type PriceLevel, type StoreLookup, type StoreSize } from './supermarkets';
 import {
   CRITERION_KEYS,
   ENERGY_CLASSES,
@@ -53,6 +57,16 @@ export type Reason =
   | { type: 'criterion'; key: CriterionKey; actual: number | string; limit: number | string; ok: boolean; dealBreaker: boolean }
   /** The listing does not give what the criterion needs. */
   | { type: 'criterion-unknown'; key: CriterionKey; dealBreaker: boolean }
+  /** Nearest matching grocery store; no `store` when none is within twice the time. */
+  | {
+      type: 'supermarket';
+      limit: number;
+      store?: { name: string; size: StoreSize; price?: PriceLevel; minutes: number };
+      ok: boolean;
+      dealBreaker: boolean;
+    }
+  /** No store data where the listing is. */
+  | { type: 'supermarket-unknown'; dealBreaker: boolean }
   | { type: 'zone-inside'; name: string }
   | { type: 'zone-outside-all' }
   | { type: 'zone-excluded'; name: string };
@@ -70,9 +84,15 @@ export type ScoringContext = Pick<Profile, 'places' | 'zones' | 'thresholds'> & 
   isochrones?: Record<string, Isochrone>;
 };
 
-/** True when scoring needs the listing's position (places or areas are set). */
-export function needsLocation(context: Pick<Profile, 'places' | 'zones'>): boolean {
-  return context.places.length > 0 || context.zones.length > 0;
+/** True when scoring needs the listing's position (places, areas or a nearby-store criterion). */
+export function needsLocation(context: Pick<Profile, 'places' | 'zones'> & { criteria?: ListingCriteria }): boolean {
+  return context.places.length > 0 || context.zones.length > 0 || context.criteria?.supermarket !== undefined;
+}
+
+/** What scoring a listing needs besides the profile: the store lookup around its position. */
+export interface Nearby {
+  /** Undefined: not looked up (treated as no data). */
+  store?: StoreLookup;
 }
 
 /** Criteria the user turned on. */
@@ -155,7 +175,18 @@ function placeResult(
   };
 }
 
-export function scoreListing(listing: Listing, context: ScoringContext): ScoreResult {
+function supermarketResult(criterion: NonNullable<ListingCriteria['supermarket']>, lookup: StoreLookup | undefined) {
+  const { dealBreaker } = criterion;
+  const limit = criterion.value.minutes;
+  if (!lookup || lookup.status === 'outside') return { reason: { type: 'supermarket-unknown', dealBreaker } as Reason, sub: null, ok: true };
+  if (lookup.status === 'none') return { reason: { type: 'supermarket', limit, ok: false, dealBreaker } as Reason, sub: 0, ok: false };
+  const minutes = Math.max(1, Math.round(walkMinutes(lookup.meters)));
+  const ok = minutes <= limit;
+  const store = { name: lookup.name, size: lookup.size, ...(lookup.price ? { price: lookup.price } : {}), minutes };
+  return { reason: { type: 'supermarket', limit, store, ok, dealBreaker } as Reason, sub: overLimit(minutes, limit, limit), ok };
+}
+
+export function scoreListing(listing: Listing, context: ScoringContext, nearby: Nearby = {}): ScoreResult {
   const { places, zones, thresholds, criteria } = context;
   const criterionKeys = activeCriteria(criteria);
   const usesLocation = needsLocation(context);
@@ -219,12 +250,27 @@ export function scoreListing(listing: Listing, context: ScoringContext): ScoreRe
     weighted += sub * place.weight;
     totalWeight += place.weight;
   }
+
+  // Grocery store nearby: listed with the listing criteria.
+  const supermarket = criteria?.supermarket;
+  if (supermarket) {
+    const { reason, sub, ok } = supermarketResult(supermarket, nearby.store);
+    reasons.push(reason);
+    if (sub === null) {
+      if (supermarket.dealBreaker) uncertain = true;
+    } else {
+      if (!ok && supermarket.dealBreaker) dealBreakerFailed = true;
+      weighted += sub * supermarket.weight;
+      totalWeight += supermarket.weight;
+    }
+  }
   return finish(listing.location, reorder(reasons, placeReasons), weighted, totalWeight, dealBreakerFailed, uncertain, thresholds);
 }
 
 /** Areas, then places, then listing criteria. */
 function reorder(reasons: Reason[], placeReasons: Reason[]): Reason[] {
-  const isCriterion = (r: Reason) => r.type === 'criterion' || r.type === 'criterion-unknown';
+  const isCriterion = (r: Reason) =>
+    r.type === 'criterion' || r.type === 'criterion-unknown' || r.type === 'supermarket' || r.type === 'supermarket-unknown';
   return [...reasons.filter((r) => !isCriterion(r)), ...placeReasons, ...reasons.filter(isCriterion)];
 }
 

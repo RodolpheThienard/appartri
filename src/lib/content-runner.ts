@@ -18,6 +18,7 @@
  */
 import { browser } from 'wxt/browser';
 import { BADGE_TAG, CARD_BADGE_TAG, removeBadge, renderCardBadge, renderFloatingBadge, type BadgeActions } from './badge';
+import type { LngLat } from './geo';
 import type { Isochrone } from './isochrone';
 import { resolveLocale, type Locale } from './i18n';
 import type { Listing } from './listing';
@@ -29,11 +30,12 @@ import {
   type DistrictQuery,
   type RememberedLocation,
 } from './locate';
-import type { LocateDistrictResponse, Message } from './messages';
+import type { LocateDistrictResponse, Message, NearestStoreResponse } from './messages';
 import type { ListingPlacement } from './placements';
 import type { Profile } from './profile';
 import { needsLocation, scoreListing, type ScoreResult, type ScoringContext } from './scoring';
 import type { SiteAdapter } from './sites/types';
+import { lookupKey, type StoreLookup } from './supermarkets';
 import {
   loadDebugFlag,
   loadIsochrones,
@@ -57,6 +59,8 @@ const send = (message: Message) => browser.runtime.sendMessage(message);
 const openSettings = () => void send({ type: 'open-options' });
 
 const PENDING: ScoreResult = { color: 'none', score: null, reasons: [{ type: 'location-pending' }] };
+/** Grocery stores lookups kept per page (position + rule). */
+const MAX_STORE_LOOKUPS = 2000;
 const UNAVAILABLE: ScoreResult = { color: 'none', score: null, reasons: [{ type: 'location-unavailable' }] };
 
 /** "Gros Caillou, Paris 7ème arrondissement, 75007" — what a district estimate is based on. */
@@ -79,6 +83,32 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   let lastDetailKey = '';
   let lastHref = location.href;
   let updates = 0;
+
+  /** Nearest-store lookups: pending (absent from the map while in flight) or answered. */
+  const stores = new Map<string, StoreLookup | 'pending' | 'failed'>();
+  const lookupStore = (lngLat: LngLat): { state: StoreLookup | 'pending' | 'failed' | undefined; key: string } => {
+    const rule = profile.criteria.supermarket?.value;
+    if (!rule) return { state: undefined, key: '' };
+    const key = lookupKey(lngLat, rule);
+    const state = stores.get(key);
+    if (state !== undefined) return { state, key };
+    if (stores.size >= MAX_STORE_LOOKUPS) stores.clear();
+    stores.set(key, 'pending');
+    send({ type: 'nearest-store', lngLat, rule })
+      .then((response: NearestStoreResponse) => stores.set(key, response ?? 'failed'))
+      .catch(() => stores.set(key, 'failed'))
+      .finally(schedule);
+    return { state: 'pending', key };
+  };
+
+  /** Scores a listing whose position is settled, once its nearby stores are known. */
+  const scoreAt = (listing: Listing, baseKey: string): { result: ScoreResult; key: string } => {
+    const point = listing.location?.lngLat;
+    const { state, key } = point ? lookupStore(point) : { state: undefined, key: '' };
+    if (state === 'pending') return { result: PENDING, key: `${baseKey}|stores-pending` };
+    const store = state === 'failed' ? undefined : state;
+    return { result: scoreListing(listing, context, { store }), key: `${baseKey}|${key}` };
+  };
 
   const locale = (): Locale => resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);
 
@@ -107,7 +137,7 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     // Listing criteria only, or a known position: no geocoding.
     if (known || !needsLocation(profile)) {
       const scored = known ? { ...listing, location: known } : listing;
-      return { result: scoreListing(scored, context), key: `${version}|${JSON.stringify(known ?? null)}` };
+      return scoreAt(scored, `${version}|${JSON.stringify(known ?? null)}`);
     }
     const query: DistrictQuery = { district: listing.district, city: listing.city, postalCode: listing.postalCode };
     const districtId = districtKey(query);
@@ -118,10 +148,10 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     }
     if (state?.status === 'found' || state?.status === 'not-found') {
       const location = resolveListingLocation(listing, remembered, state.status === 'found' ? state.point : null, placements);
-      const result = scoreListing(location ? { ...listing, location } : listing, context);
+      const scored = scoreAt(location ? { ...listing, location } : listing, `${version}|${JSON.stringify(location ?? null)}`);
       // Say what the estimate is based on (or that the page had nothing to go on).
-      result.reasons.push({ type: 'location-basis', label: locationLabel(listing) });
-      return { result, key: `${version}|${JSON.stringify(location ?? null)}` };
+      if (scored.result !== PENDING) scored.result.reasons.push({ type: 'location-basis', label: locationLabel(listing) });
+      return scored;
     }
     const result = state?.status === 'failed' ? UNAVAILABLE : PENDING;
     return { result, key: `${version}|${state?.status ?? 'pending'}` };

@@ -1,6 +1,7 @@
 /**
  * "My criteria" section (MAP-06): limits on the listing itself (price, price per m², surface,
- * rooms, energy class), each one optional, weighted and possibly a deal-breaker.
+ * rooms, energy class), and a grocery store within walking distance (DATA-21), each one
+ * optional, weighted and possibly a deal-breaker.
  * Saved to the profile on every change; content scripts re-score live.
  */
 import { formatDecimal, parseDecimal, t, type Locale, type MessageKey } from '@/lib/i18n';
@@ -15,6 +16,13 @@ import {
   type ListingCriteria,
 } from '@/lib/profile';
 import { saveCriteria } from '@/lib/storage';
+import {
+  DEFAULT_SUPERMARKET_RULE,
+  MAX_SUPERMARKET_MINUTES,
+  PRICE_LEVELS,
+  STORE_SIZES,
+  type SupermarketRule,
+} from '@/lib/supermarkets';
 import { $, clamp, el, weightSelect } from './dom';
 
 export class CriteriaEditor {
@@ -30,7 +38,7 @@ export class CriteriaEditor {
     this.render();
   }
 
-  private update(key: CriterionKey, criterion: Criterion<number | EnergyClass> | undefined): void {
+  private update(key: CriterionKey | 'supermarket', criterion: Criterion<number | EnergyClass | SupermarketRule> | undefined): void {
     const next: Record<string, unknown> = { ...this.criteria };
     if (criterion) next[key] = criterion;
     else delete next[key];
@@ -40,7 +48,86 @@ export class CriteriaEditor {
 
   private render(): void {
     const tr = (key: MessageKey) => t(this.locale, key);
-    $('criteria-list').replaceChildren(...CRITERION_KEYS.map((key) => this.renderCriterion(key, tr)));
+    $('criteria-list').replaceChildren(...CRITERION_KEYS.map((key) => this.renderCriterion(key, tr)), this.renderSupermarket(tr));
+  }
+
+  /** Common controls: importance and deal-breaker. */
+  private weighting(current: Criterion<unknown>, save: () => void, tr: (key: MessageKey) => string): HTMLElement[] {
+    const weight = weightSelect(current.weight, [tr('options.places.weightLow'), tr('options.places.weightMedium'), tr('options.places.weightHigh')]);
+    weight.addEventListener('change', () => {
+      current.weight = Number(weight.value) as Criterion['weight'];
+      save();
+    });
+    const dealBreaker = el('input', { type: 'checkbox', checked: current.dealBreaker });
+    dealBreaker.addEventListener('change', () => {
+      current.dealBreaker = dealBreaker.checked;
+      save();
+    });
+    return [
+      el('label', {}, tr('options.places.weight'), weight),
+      el('div', { className: 'actions' }, el('label', { className: 'check' }, dealBreaker, tr('options.places.dealBreaker'))),
+    ];
+  }
+
+  private renderSupermarket(tr: (key: MessageKey) => string): HTMLElement {
+    const current = this.criteria.supermarket;
+    const card = el('div', { className: `card criterion${current ? '' : ' off'}`, dataset: { criterion: 'supermarket' } });
+    const enabled = el('input', { type: 'checkbox', checked: current !== undefined });
+    enabled.addEventListener('change', () => {
+      const value = { ...DEFAULT_SUPERMARKET_RULE, prices: [...DEFAULT_SUPERMARKET_RULE.prices] };
+      this.update('supermarket', enabled.checked ? { value, dealBreaker: false, weight: 2 } : undefined);
+      this.render();
+    });
+    card.append(el('label', { className: 'full check' }, enabled, tr('options.criteria.supermarket')));
+    if (!current) return card;
+    const save = () => this.update('supermarket', { ...current, value: { ...current.value, prices: [...current.value.prices] } });
+
+    const minutes = el('input', { type: 'text', inputMode: 'numeric', value: String(current.value.minutes) });
+    minutes.dataset.role = 'minutes';
+    minutes.addEventListener('change', () => {
+      const typed = parseDecimal(minutes.value);
+      current.value.minutes = Math.round(clamp(typed ?? current.value.minutes, 1, MAX_SUPERMARKET_MINUTES));
+      minutes.value = String(current.value.minutes);
+      save();
+    });
+
+    const size = el('select');
+    size.dataset.role = 'size';
+    for (const option of STORE_SIZES) {
+      size.append(el('option', { value: option, textContent: tr(`badge.storeSize.${option}` as MessageKey), selected: current.value.size === option }));
+    }
+    size.addEventListener('change', () => {
+      current.value.size = size.value as SupermarketRule['size'];
+      save();
+    });
+
+    // Price ranges: at least one stays checked.
+    const prices = el('div', { className: 'full prices' });
+    const boxes = PRICE_LEVELS.map((level) => {
+      const box = el('input', { type: 'checkbox', checked: current.value.prices.includes(level), value: level });
+      box.dataset.price = level;
+      box.addEventListener('change', () => {
+        const next = PRICE_LEVELS.filter((l) => boxes.find((b) => b.value === l)?.checked);
+        if (next.length === 0) {
+          box.checked = true;
+          return;
+        }
+        current.value.prices = next;
+        save();
+      });
+      prices.append(el('label', { className: 'check' }, box, tr(`badge.storePrice.${level}` as MessageKey)));
+      return box;
+    });
+
+    card.append(
+      el('label', {}, tr('options.criteria.supermarketMinutes'), minutes),
+      el('label', {}, tr('options.criteria.supermarketSize'), size),
+      el('span', { className: 'full field-label', textContent: tr('options.criteria.supermarketPrices') }),
+      prices,
+      ...this.weighting(current, save, tr),
+      el('p', { className: 'full hint-text', textContent: tr('options.criteria.supermarketHint') }),
+    );
+    return card;
   }
 
   private renderCriterion(key: CriterionKey, tr: (key: MessageKey) => string): HTMLElement {
@@ -79,23 +166,7 @@ export class CriteriaEditor {
     value.dataset.role = 'value';
     value.setAttribute('aria-label', tr(`options.criteria.${key}` as MessageKey));
 
-    const weight = weightSelect(current.weight, [tr('options.places.weightLow'), tr('options.places.weightMedium'), tr('options.places.weightHigh')]);
-    weight.addEventListener('change', () => {
-      current.weight = Number(weight.value) as Criterion['weight'];
-      this.update(key, { ...current });
-    });
-
-    const dealBreaker = el('input', { type: 'checkbox', checked: current.dealBreaker });
-    dealBreaker.addEventListener('change', () => {
-      current.dealBreaker = dealBreaker.checked;
-      this.update(key, { ...current });
-    });
-
-    card.append(
-      el('label', {}, tr('options.criteria.value'), value),
-      el('label', {}, tr('options.places.weight'), weight),
-      el('div', { className: 'actions' }, el('label', { className: 'check' }, dealBreaker, tr('options.places.dealBreaker'))),
-    );
+    card.append(el('label', {}, tr('options.criteria.value'), value), ...this.weighting(current, () => this.update(key, { ...current }), tr));
     return card;
   }
 }
