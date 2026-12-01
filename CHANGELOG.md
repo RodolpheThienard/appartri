@@ -12,7 +12,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   - which lines the badges show on the portals (position, areas, places, listing criteria, grocery store, noise, vibe, density); unchecked lines are folded away behind a **Show all** link in the badge, and the score and color do not change. Folded by default: how the position was found, the vibe and the density;
   - the neighborhood vibe scale (points per bar, per place to eat, per place open late; where calm ends and lively starts), also used to color the map;
   - the population density levels.
-  Saved in the profile (backups included); older profiles get the former fixed values.
+  Saved in the profile (backups included, with a format version so defaults can change later); older profiles get the former fixed values.
 
 ## [0.19.0] - 2026-12-01
 

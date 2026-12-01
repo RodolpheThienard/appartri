@@ -5,6 +5,9 @@
  *
  * Rule for new tunable values (thresholds, points, scales): add them here, with a default equal to
  * the current behavior, a sanitizer and a control on the advanced settings page.
+ *
+ * Every save stores the whole object, defaults included: to change a default later, bump
+ * ADVANCED_VERSION and say in `sanitizeAdvanced` which stored values an older version gives up.
  */
 import { DEFAULT_DENSITY_LEVELS, type DensityLevels } from './density';
 import type { Profile } from './profile';
@@ -14,7 +17,11 @@ import { DEFAULT_VIBE_SCALE, type VibeScale } from './vibe';
 export const BADGE_LINE_GROUPS = ['location', 'zones', 'places', 'criteria', 'shops', 'noise', 'vibe', 'density'] as const;
 export type BadgeLineGroup = (typeof BADGE_LINE_GROUPS)[number];
 
+/** Format of the stored settings; see `sanitizeAdvanced`. */
+export const ADVANCED_VERSION = 1;
+
 export interface AdvancedSettings {
+  version: typeof ADVANCED_VERSION;
   /** Points of the importance levels low, medium and high in the weighted average. */
   weights: [number, number, number];
   vibe: VibeScale;
@@ -27,6 +34,7 @@ export const MAX_WEIGHT_POINTS = 100;
 
 export function defaultAdvanced(): AdvancedSettings {
   return {
+    version: ADVANCED_VERSION,
     weights: [1, 2, 3],
     vibe: { ...DEFAULT_VIBE_SCALE },
     density: { ...DEFAULT_DENSITY_LEVELS },
@@ -71,9 +79,12 @@ export function sanitizeAdvanced(input: unknown): AdvancedSettings {
     previous = density[key];
   }
 
-  const hidden = Array.isArray(a.hiddenLines) ? a.hiddenLines : defaults.hiddenLines;
+  // Version 1 folded lines by default; before it (unreleased first build), nothing was folded and
+  // every save stored that empty list: it is not a choice, the defaults apply.
+  const current = a.version === ADVANCED_VERSION;
+  const hidden = current && Array.isArray(a.hiddenLines) ? a.hiddenLines : defaults.hiddenLines;
   const hiddenLines = BADGE_LINE_GROUPS.filter((group) => hidden.includes(group));
-  return { weights, vibe, density, hiddenLines };
+  return { version: ADVANCED_VERSION, weights, vibe, density, hiddenLines };
 }
 
 /** Points of an importance level (1 low, 2 medium, 3 high). */
