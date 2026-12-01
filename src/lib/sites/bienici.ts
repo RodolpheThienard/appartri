@@ -10,6 +10,7 @@
  */
 import type { Listing } from '../listing';
 import { parsePrice, parseRoomsAndSurface, text } from './text';
+import { affectsListings as affectsAnyListing } from './observe';
 
 export const BIENICI_MATCHES = ['*://*.bienici.com/*'];
 export const BIENICI_ORIGINS = ['*://*.bienici.com/*'];
@@ -111,20 +112,13 @@ export function parseBieniciDetail(doc: Document): Listing | null {
 
 const WATCHED = `${CARD_SELECTOR}, ${DETAIL_SELECTOR}, .fullAddress`;
 
-function touchesListings(node: Node, ownTags: readonly string[]): boolean {
-  if (node.nodeType !== 1) return false;
-  const element = node as Element;
-  if (ownTags.includes(element.localName)) return true;
+function touchesListings(element: Element): boolean {
   return element.matches(WATCHED) || element.querySelector(WATCHED) !== null;
 }
 
 /** True when DOM changes may affect the listings (see the SeLoger adapter). */
 export function affectsBieniciListings(records: readonly MutationRecord[], ownTags: readonly string[] = []): boolean {
-  for (const record of records) {
-    for (const node of record.addedNodes) if (touchesListings(node, ownTags)) return true;
-    for (const node of record.removedNodes) if (touchesListings(node, ownTags)) return true;
-  }
-  return false;
+  return affectsAnyListing(records, ownTags, touchesListings);
 }
 
 export const bieniciAdapter = {

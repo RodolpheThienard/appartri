@@ -14,6 +14,7 @@
  */
 import type { LngLat } from '../geo';
 import type { Listing } from '../listing';
+import { affectsListings as affectsAnyListing } from './observe';
 
 export const SELOGER_MATCHES = ['*://*.seloger.com/*'];
 export const SELOGER_ORIGINS = ['*://*.seloger.com/*'];
@@ -71,10 +72,7 @@ function parseState(text: string | null | undefined): Json | null {
 const SCRIPT_IDS = new Set([STATE_SCRIPT_ID, SEARCH_SCRIPT_ID]);
 const CARD_SELECTOR = `[data-testid^="${CARD_PREFIX}"]`;
 
-function touchesListings(node: Node, ownTags: readonly string[]): boolean {
-  if (node.nodeType !== 1) return false;
-  const element = node as Element;
-  if (ownTags.includes(element.localName)) return true;
+function touchesListings(element: Element): boolean {
   if (element.localName === 'script') return SCRIPT_IDS.has(element.id);
   return element.matches(CARD_SELECTOR) || element.querySelector(CARD_SELECTOR) !== null;
 }
@@ -85,11 +83,7 @@ function touchesListings(node: Node, ownTags: readonly string[]): boolean {
  * is ignored, so the content script stays idle on busy pages.
  */
 export function affectsListings(records: readonly MutationRecord[], ownTags: readonly string[] = []): boolean {
-  for (const record of records) {
-    for (const node of record.addedNodes) if (touchesListings(node, ownTags)) return true;
-    for (const node of record.removedNodes) if (touchesListings(node, ownTags)) return true;
-  }
-  return false;
+  return affectsAnyListing(records, ownTags, touchesListings);
 }
 
 function isLngLat(v: unknown): v is LngLat {

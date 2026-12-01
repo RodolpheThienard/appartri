@@ -11,6 +11,7 @@
  */
 import type { Listing } from '../listing';
 import { parsePrice, parseRoomsAndSurface, text } from './text';
+import { affectsListings as affectsAnyListing } from './observe';
 
 export { parsePrice, parseRoomsAndSurface } from './text';
 
@@ -105,10 +106,7 @@ export function parseLeboncoinDetail(doc: Document): Listing | null {
   return listing;
 }
 
-function touchesListings(node: Node, ownTags: readonly string[]): boolean {
-  if (node.nodeType !== 1) return false;
-  const element = node as Element;
-  if (ownTags.includes(element.localName)) return true;
+function touchesListings(element: Element): boolean {
   return (
     element.matches(CARD_SELECTOR) ||
     element.querySelector(CARD_SELECTOR) !== null ||
@@ -119,11 +117,7 @@ function touchesListings(node: Node, ownTags: readonly string[]): boolean {
 
 /** True when DOM changes may affect the listings (see the SeLoger adapter). */
 export function affectsLeboncoinListings(records: readonly MutationRecord[], ownTags: readonly string[] = []): boolean {
-  for (const record of records) {
-    for (const node of record.addedNodes) if (touchesListings(node, ownTags)) return true;
-    for (const node of record.removedNodes) if (touchesListings(node, ownTags)) return true;
-  }
-  return false;
+  return affectsAnyListing(records, ownTags, touchesListings);
 }
 
 export const leboncoinAdapter = {

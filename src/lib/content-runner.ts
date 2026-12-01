@@ -17,7 +17,7 @@
  * listing-related nodes, our badges or a new URL count), and the work runs when the browser is idle.
  */
 import { browser } from 'wxt/browser';
-import { BADGE_TAG, CARD_BADGE_TAG, removeBadge, renderCardBadge, renderFloatingBadge, type BadgeActions } from './badge';
+import { BADGE_TAG, CARD_BADGE_TAG, removeBadge, renderCardBadges, renderFloatingBadge, type BadgeActions } from './badge';
 import type { LngLat } from './geo';
 import type { Isochrone } from './isochrone';
 import { resolveLocale, type Locale } from './i18n';
@@ -118,7 +118,7 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     return { result: scoreListing(listing, context, { store: answer(store), noise: answer(noise) }), key };
   };
 
-  const locale = (): Locale => resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);
+  const currentLocale = (): Locale => resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);
 
   const locate = (key: string, query: DistrictQuery) => {
     districts.set(key, { status: 'pending' });
@@ -178,7 +178,7 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     };
   };
 
-  const updateDetail = () => {
+  const updateDetail = (locale: Locale) => {
     const listing = site.parseDetail(document);
     if (!listing) {
       if (lastDetailKey) removeBadge(document);
@@ -191,21 +191,23 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     const key = JSON.stringify([listing.id, scoreKey]);
     if (key === lastDetailKey && document.querySelector(BADGE_TAG)) return;
     lastDetailKey = key;
-    renderFloatingBadge(document, result, locale(), actions(listing, point));
+    renderFloatingBadge(document, result, locale, actions(listing, point));
   };
 
-  const updateCards = () => {
-    for (const { listing, card } of site.parseSearch(document)) {
+  const updateCards = (locale: Locale) => {
+    const badges = site.parseSearch(document).map(({ listing, card }) => {
       const { result, key, point } = score(listing);
-      renderCardBadge(card, listing.id, key, result, locale(), actions(listing, point));
-    }
+      return { card, listingId: listing.id, key, result, actions: () => actions(listing, point) };
+    });
+    renderCardBadges(badges, locale);
   };
 
   const update = () => {
     pending = false;
     lastHref = location.href;
-    updateDetail();
-    updateCards();
+    const locale = currentLocale();
+    updateDetail(locale);
+    updateCards(locale);
     if (debug) document.documentElement.dataset.appartriUpdates = String(++updates);
   };
 
@@ -242,6 +244,8 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     changed(true);
   });
   new MutationObserver((records) => {
+    // An update is already on its way: it will see these changes too.
+    if (pending) return;
     // Portals are single-page apps: react to new results / pages, ignore everything else.
     if (location.href !== lastHref || site.affectsListings(records, [BADGE_TAG, CARD_BADGE_TAG])) schedule();
   }).observe(document.body ?? document.documentElement, { childList: true, subtree: true });

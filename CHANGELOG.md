@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- Lighter on portal pages: drawing the badges no longer triggers another full pass over the results, DOM changes are not inspected while an update is already on its way, the layout of new result cards is read once per pass instead of once per card, and a badge's style sheet is parsed once rather than on every update.
+
 ## [0.17.1] - 2026-12-01
 
 ### Added

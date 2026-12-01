@@ -94,9 +94,20 @@ describe("Bien'ici pages (anonymized fixtures)", () => {
       affectsBieniciListings(await records((r) => (r.innerHTML = '<div><div class="adOverview" data-realestateadid="x"></div></div>'))),
     ).toBe(true);
     expect(affectsBieniciListings(await records((r) => (r.innerHTML = '<div class="detailedSheetContainer"></div>')))).toBe(true);
+    // Our own badges: added by us (no new pass), removed by the portal (draw them again).
     expect(affectsBieniciListings(await records((r) => r.append(document.createElement('appartri-card-badge'))), ['appartri-card-badge'])).toBe(
-      true,
+      false,
     );
+    expect(
+      affectsBieniciListings(
+        await records((r) => {
+          const badge = document.createElement('appartri-card-badge');
+          r.append(badge);
+          badge.remove();
+        }),
+        ['appartri-card-badge'],
+      ),
+    ).toBe(true);
   });
 });
 

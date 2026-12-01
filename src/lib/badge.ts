@@ -152,9 +152,6 @@ function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, loc
   host.dataset.score = result.score === null ? '' : String(result.score);
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
 
-  const style = doc.createElement('style');
-  style.textContent = STYLE;
-
   const badge = doc.createElement('div');
   badge.className = `badge ${variant}`;
   badge.style.setProperty('--c', COLORS[result.color]);
@@ -205,7 +202,14 @@ function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, loc
   if (actions.showAround) buttons.append(button('settings around', 'badge.shopsAround', actions.showAround));
 
   badge.append(head, details, buttons);
-  root.replaceChildren(style, badge);
+  // Updates swap the badge only: the style sheet is parsed once per host.
+  const previous = root.querySelector('.badge');
+  if (previous) previous.replaceWith(badge);
+  else {
+    const style = doc.createElement('style');
+    style.textContent = STYLE;
+    root.replaceChildren(style, badge);
+  }
 }
 
 /** Creates or updates the floating badge of a listing page. Returns the host element. */
@@ -228,28 +232,36 @@ export function removeBadge(doc: Document): void {
   doc.querySelector(BADGE_TAG)?.remove();
 }
 
+/** A result card's badge: `key` identifies what is rendered (unchanged key: nothing is touched). */
+export interface CardBadge {
+  card: HTMLElement;
+  listingId: string;
+  key: string;
+  result: ScoreResult;
+  /** Built only for the badges that are (re)drawn. */
+  actions: () => BadgeActions;
+}
+
 /**
- * Creates or updates the badge of a search result card. `key` identifies what was rendered:
- * nothing is touched when it did not change (the page observer also sees our own updates).
+ * Creates or updates the badges of search result cards. Badges whose key did not change are left
+ * alone (the page observer also sees our own updates). Layout is read for every new card first,
+ * then the DOM is written: one style computation per pass instead of one per card.
  */
-export function renderCardBadge(
-  card: HTMLElement,
-  listingId: string,
-  key: string,
-  result: ScoreResult,
-  locale: Locale,
-  actions: BadgeActions,
-): HTMLElement {
-  let host = card.querySelector<HTMLElement>(`:scope > ${CARD_BADGE_TAG}`);
-  if (host?.dataset.key === key) return host;
-  if (!host) {
-    host = card.ownerDocument.createElement(CARD_BADGE_TAG);
-    host.dataset.listingId = listingId;
-    // The badge is positioned against the card.
-    if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
-    card.prepend(host);
-  }
-  host.dataset.key = key;
-  fillBadge(host, 'card', result, locale, actions);
-  return host;
+export function renderCardBadges(badges: readonly CardBadge[], locale: Locale): void {
+  const changed = badges
+    .map((badge) => ({ badge, host: badge.card.querySelector<HTMLElement>(`:scope > ${CARD_BADGE_TAG}`) }))
+    .filter(({ badge, host }) => host?.dataset.key !== badge.key);
+  const unpositioned = changed.map(({ badge, host }) => !host && getComputedStyle(badge.card).position === 'static');
+  changed.forEach(({ badge, host }, i) => {
+    const { card } = badge;
+    if (!host) {
+      host = card.ownerDocument.createElement(CARD_BADGE_TAG);
+      host.dataset.listingId = badge.listingId;
+      // The badge is positioned against the card.
+      if (unpositioned[i]) card.style.position = 'relative';
+      card.prepend(host);
+    }
+    host.dataset.key = badge.key;
+    fillBadge(host, 'card', badge.result, locale, badge.actions());
+  });
 }
