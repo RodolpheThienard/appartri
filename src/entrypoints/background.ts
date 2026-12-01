@@ -7,6 +7,7 @@ import { getCachedDistrict, setCachedDistrict } from '@/lib/storage';
 import { isValidLngLat } from '@/lib/geo';
 import { NOISE_META_PATH, NOISE_PATH, noiseAt } from '@/lib/noise';
 import { loadGrid, type Grid } from '@/lib/raster';
+import { DENSITY_META_PATH, DENSITY_PATH, densityAt } from '@/lib/density';
 import { VIBE_LATE_PATH, VIBE_META_PATH, VIBE_PATH, vibeAt } from '@/lib/vibe';
 import { nearestStore, sanitizeStores, sanitizeSupermarketRule, STORES_PATH, type StoreData } from '@/lib/supermarkets';
 
@@ -48,6 +49,8 @@ function gridLoader(path: PublicPath, metaPath: PublicPath): () => Promise<Grid 
 const loadNoise = gridLoader(NOISE_PATH, NOISE_META_PATH);
 const loadVibe = gridLoader(VIBE_PATH, VIBE_META_PATH);
 const loadVibeLate = gridLoader(VIBE_LATE_PATH, VIBE_META_PATH);
+// Density: ~1 MB decoded.
+const loadDensity = gridLoader(DENSITY_PATH, DENSITY_META_PATH);
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(({ reason }) => {
@@ -81,6 +84,11 @@ export default defineBackground(() => {
       if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
       const point = message.lngLat;
       return Promise.all([loadVibe(), loadVibeLate()]).then(([grid, late]) => (grid ? vibeAt(grid, late, [point[0], point[1]]) : null));
+    }
+    if (message.type === 'density-at') {
+      if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      const point = message.lngLat;
+      return loadDensity().then((grid) => (grid ? densityAt(grid, [point[0], point[1]]) : null));
     }
     if (message.type === 'nearest-store') {
       const rule = sanitizeSupermarketRule(message.rule);

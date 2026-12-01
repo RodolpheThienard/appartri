@@ -26,7 +26,8 @@ import { CriteriaEditor } from './criteria';
 import { Editor } from './editor';
 import { PlacementsView } from './placements';
 import { initSections } from './sections';
-import { noiseLayer, vibeLayer, type GradientLayer } from './gradient-layers';
+import { densityLayer, noiseLayer, vibeLayer, type GradientLayer } from './gradient-layers';
+import { MapFocus } from './map-focus';
 import { StoresView } from './stores';
 
 setWorkerUrl(workerUrl);
@@ -149,11 +150,14 @@ async function init(): Promise<void> {
 
   const container = document.getElementById('map');
   const map = container ? initMap(container, profile.mapView, locale) : null;
+  // First: it watches the layers the other views add.
+  new MapFocus(map);
+  translatePage(document, locale);
   criteria = new CriteriaEditor(profile.criteria, locale);
   placements = new PlacementsView(map, locale);
   editor = new Editor(profile, locale, map, (id) => placements?.highlight(id));
   stores = new StoresView(map, locale, profile.criteria.supermarket?.value);
-  gradients = [noiseLayer(map, locale), vibeLayer(map, locale)];
+  gradients = [noiseLayer(map, locale), vibeLayer(map, locale), densityLayer(map, locale)];
 
   // Opened from a badge's "Place on map" or "Shops around": the listing is in the URL hash.
   const placeFromHash = () => {

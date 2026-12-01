@@ -30,9 +30,10 @@ import {
   type DistrictQuery,
   type RememberedLocation,
 } from './locate';
-import type { LocateDistrictResponse, Message, NearestStoreResponse, NoiseAtResponse, VibeAtResponse } from './messages';
+import type { DensityAtResponse, LocateDistrictResponse, Message, NearestStoreResponse, NoiseAtResponse, VibeAtResponse } from './messages';
 import { noiseKey, type NoiseLookup } from './noise';
 import { vibeKey, type VibeLookup } from './vibe';
+import { densityKey, type DensityLookup } from './density';
 import type { ListingPlacement } from './placements';
 import type { Profile } from './profile';
 import { needsLocation, scoreListing, type ScoreResult, type ScoringContext } from './scoring';
@@ -61,7 +62,7 @@ const send = (message: Message) => browser.runtime.sendMessage(message);
 const openSettings = () => void send({ type: 'open-options' });
 
 const PENDING: ScoreResult = { color: 'none', score: null, reasons: [{ type: 'location-pending' }] };
-/** Lookups around positions (stores, noise, vibe) kept per page. */
+/** Lookups around positions (stores, noise, vibe, density) kept per page. */
 const MAX_LOOKUPS = 2000;
 const UNAVAILABLE: ScoreResult = { color: 'none', score: null, reasons: [{ type: 'location-unavailable' }] };
 
@@ -105,6 +106,7 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   const stores = new Map<string, Lookup<StoreLookup>>();
   const noises = new Map<string, Lookup<NoiseLookup>>();
   const vibes = new Map<string, Lookup<VibeLookup>>();
+  const densities = new Map<string, Lookup<DensityLookup>>();
 
   /** Scores a listing whose position is settled, once what is around it is known. */
   const scoreAt = (listing: Listing, baseKey: string): { result: ScoreResult; key: string } => {
@@ -115,11 +117,13 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     const noiseCriterion = profile.criteria.noise;
     const noise = point && noiseCriterion ? cached(noises, noiseKey(point), () => send({ type: 'noise-at', lngLat: point }) as Promise<NoiseAtResponse>) : undefined;
     const vibe = point && profile.criteria.vibe ? cached(vibes, vibeKey(point), () => send({ type: 'vibe-at', lngLat: point }) as Promise<VibeAtResponse>) : undefined;
-    if (store === 'pending' || noise === 'pending' || vibe === 'pending') return { result: PENDING, key: `${baseKey}|nearby-pending` };
+    // Information shown whenever the position is known (and something is scored).
+    const density = point ? cached(densities, densityKey(point), () => send({ type: 'density-at', lngLat: point }) as Promise<DensityAtResponse>) : undefined;
+    if (store === 'pending' || noise === 'pending' || vibe === 'pending' || density === 'pending') return { result: PENDING, key: `${baseKey}|nearby-pending` };
     const answer = <T,>(state: Lookup<T> | undefined): T | undefined => (state === 'failed' || state === 'pending' ? undefined : state);
     const found = (state: Lookup<unknown> | undefined) => (state && state !== 'failed' ? JSON.stringify(state) : '');
-    const key = `${baseKey}|${storeKey}|${found(noise)}|${found(vibe)}`;
-    return { result: scoreListing(listing, context, { store: answer(store), noise: answer(noise), vibe: answer(vibe) }), key };
+    const key = `${baseKey}|${storeKey}|${found(noise)}|${found(vibe)}|${found(density)}`;
+    return { result: scoreListing(listing, context, { store: answer(store), noise: answer(noise), vibe: answer(vibe), density: answer(density) }), key };
   };
 
   const currentLocale = (): Locale => resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);

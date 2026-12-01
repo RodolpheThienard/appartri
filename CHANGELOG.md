@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Population density** (DATA-23), Île-de-France: shown as information at the end of the badge, e.g. "Population density 24,300 inhab./km² (dense)", whenever the listing's position is known; no effect on the score. From the INSEE Filosofi 2021 200 m grid, on a ~200 m gradient map shipped with the extension (71 KB, `npm run density:map`).
+- Settings map: "Show population density on the map", from residential to very dense, with its legend.
+- **"Show only this on the map"**: a checkbox at the top of each section that draws on the map (places, areas, shops, neighborhood, placed listings) hides everything the other sections draw while it is checked; one at a time.
+
+### Fixed
+- Settings map: a gradient layer (noise, vibe) turned on while another map image was still loading could never appear.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

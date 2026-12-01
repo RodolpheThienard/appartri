@@ -67,6 +67,11 @@ export function describeReason(reason: Reason, locale: Locale): string {
     }
     case 'vibe-unknown':
       return t(locale, 'badge.vibeUnknown');
+    case 'density':
+      return t(locale, 'badge.density', {
+        density: formatNumber(locale, Math.round(reason.perKm2 / 100) * 100, 0),
+        level: t(locale, `badge.densityLevel.${reason.level}` as MessageKey),
+      });
     case 'criterion-unknown':
       return t(locale, 'badge.criterionUnknown', { name: t(locale, `badge.criterionName.${reason.key}` as MessageKey) });
     case 'no-criteria':

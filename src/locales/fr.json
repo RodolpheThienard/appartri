@@ -173,7 +173,7 @@
   "badge.noiseTooLoud": "Bruit routier et ferroviaire {band}, plus de {limit} dB",
   "badge.noiseUnknown": "Bruit : pas de carte ici (Grand Paris uniquement)",
   "options.neighborhood.title": "Quartier",
-  "options.neighborhood.hint": "L’ambiance autour du logement. Bruit : Grand Paris ; ambiance : Île-de-France.",
+  "options.neighborhood.hint": "L’ambiance autour du logement. Bruit : Grand Paris ; ambiance et densité : Île-de-France.",
   "options.criteria.noise": "Bruit routier et ferroviaire",
   "options.criteria.noiseMax": "Le plus fort accepté",
   "options.criteria.noiseHint": "Lden : moyenne sur 24 h, soirée et nuit pondérées, côté rue à 4 m. Un logement sur cour ou en étage élevé est souvent plus calme. Source : cartes de bruit stratégiques 2022, DRIEAT Île-de-France (Licence Ouverte).",
@@ -202,5 +202,15 @@
   "options.neighborhood.vibe.balanced": "Équilibré",
   "options.neighborhood.vibe.lively": "Animé",
   "options.neighborhood.vibe.veryLively": "Très animé",
-  "badge.vibeLate": "{text}, dont {late} ouverts après minuit"
+  "badge.vibeLate": "{text}, dont {late} ouverts après minuit",
+  "options.focus": "Voir seul sur la carte",
+  "badge.density": "Densité {density} hab./km² ({level})",
+  "badge.densityLevel.sparse": "peu peuplé",
+  "badge.densityLevel.residential": "résidentiel",
+  "badge.densityLevel.urban": "urbain",
+  "badge.densityLevel.dense": "dense",
+  "badge.densityLevel.veryDense": "très dense",
+  "options.neighborhood.showDensity": "Afficher la densité de population sur la carte",
+  "options.neighborhood.density.sparse": "Peu peuplé",
+  "options.neighborhood.densityHint": "Densité de population (information dans la pastille, pas un critère) : habitants par km² dans un rayon de 300 m. Source : INSEE Filosofi 2021, carreaux de 200 m."
 }

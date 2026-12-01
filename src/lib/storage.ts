@@ -152,6 +152,17 @@ export function saveShowNoise(show: boolean): Promise<void> {
   return showNoiseItem.setValue(show);
 }
 
+/** Population density shown on the settings map (off by default). */
+const showDensityItem = storage.defineItem<boolean>('local:showDensity', { fallback: false });
+
+export async function loadShowDensity(): Promise<boolean> {
+  return (await showDensityItem.getValue()) === true;
+}
+
+export function saveShowDensity(show: boolean): Promise<void> {
+  return showDensityItem.setValue(show);
+}
+
 /** Neighborhood vibe shown on the settings map (off by default). */
 const showVibeItem = storage.defineItem<boolean>('local:showVibe', { fallback: false });
 

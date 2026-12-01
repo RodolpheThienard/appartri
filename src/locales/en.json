@@ -173,7 +173,7 @@
   "badge.noiseTooLoud": "Traffic noise {band}, over {limit} dB",
   "badge.noiseUnknown": "Traffic noise: no map here (Grand Paris only)",
   "options.neighborhood.title": "Neighborhood",
-  "options.neighborhood.hint": "What it is like around the flat. Noise: Grand Paris; vibe: Île-de-France.",
+  "options.neighborhood.hint": "What it is like around the flat. Noise: Grand Paris; vibe and density: Île-de-France.",
   "options.criteria.noise": "Road and rail noise",
   "options.criteria.noiseMax": "Loudest accepted",
   "options.criteria.noiseHint": "Lden: 24-hour average, evening and night weighted, street side at 4 m. A flat on a courtyard or high up is often quieter. Source: strategic noise maps 2022, DRIEAT Île-de-France (Licence Ouverte).",
@@ -202,5 +202,15 @@
   "options.neighborhood.vibe.balanced": "Balanced",
   "options.neighborhood.vibe.lively": "Lively",
   "options.neighborhood.vibe.veryLively": "Very lively",
-  "badge.vibeLate": "{text}, {late} open after midnight"
+  "badge.vibeLate": "{text}, {late} open after midnight",
+  "options.focus": "Show only this on the map",
+  "badge.density": "Population density {density} inhab./km² ({level})",
+  "badge.densityLevel.sparse": "sparsely populated",
+  "badge.densityLevel.residential": "residential",
+  "badge.densityLevel.urban": "urban",
+  "badge.densityLevel.dense": "dense",
+  "badge.densityLevel.veryDense": "very dense",
+  "options.neighborhood.showDensity": "Show population density on the map",
+  "options.neighborhood.density.sparse": "Sparse",
+  "options.neighborhood.densityHint": "Population density (information in the badge, not a criterion): inhabitants per km² within 300 m. Source: INSEE Filosofi 2021, 200 m grid."
 }

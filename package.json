@@ -25,7 +25,8 @@
     "predev": "node -e \"require('fs').mkdirSync('.dev-profile/firefox', { recursive: true })\"",
     "site:publish": "git subtree push --prefix website origin gh-pages",
     "noise:map": "node scripts/build-noise.mjs",
-    "vibe:map": "node scripts/build-vibe.mjs"
+    "vibe:map": "node scripts/build-vibe.mjs",
+    "density:map": "node scripts/build-density.mjs"
   },
   "devDependencies": {
     "@types/selenium-webdriver": "^4.35.7",

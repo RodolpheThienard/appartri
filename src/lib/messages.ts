@@ -4,6 +4,7 @@ import type { DistrictQuery, LocateResult } from './locate';
 import type { PlacementTarget } from './placements';
 import type { NoiseLookup } from './noise';
 import type { VibeLookup } from './vibe';
+import type { DensityLookup } from './density';
 import type { StoreLookup, SupermarketRule } from './supermarkets';
 
 export type Message =
@@ -18,7 +19,9 @@ export type Message =
   /** Road / rail noise band at a position (the noise map lives in the background). */
   | { type: 'noise-at'; lngLat: LngLat }
   /** Bars and places to eat around a position (the vibe map lives in the background). */
-  | { type: 'vibe-at'; lngLat: LngLat };
+  | { type: 'vibe-at'; lngLat: LngLat }
+  /** Population density around a position (information; the map lives in the background). */
+  | { type: 'density-at'; lngLat: LngLat };
 
 export type LocateDistrictResponse = LocateResult;
 /** Null when the store list could not be loaded. */
@@ -27,6 +30,8 @@ export type NearestStoreResponse = StoreLookup | null;
 export type NoiseAtResponse = NoiseLookup | null;
 /** Null when the vibe map could not be loaded. */
 export type VibeAtResponse = VibeLookup | null;
+/** Null when the density map could not be loaded. */
+export type DensityAtResponse = DensityLookup | null;
 
 export function isMessage(value: unknown): value is Message {
   if (typeof value !== 'object' || value === null) return false;
@@ -41,6 +46,7 @@ export function isMessage(value: unknown): value is Message {
       return typeof message.target === 'object' && message.target !== null;
     case 'noise-at':
     case 'vibe-at':
+    case 'density-at':
       return Array.isArray((value as { lngLat?: unknown }).lngLat);
     case 'nearest-store':
       return Array.isArray((value as { lngLat?: unknown }).lngLat) && typeof (value as { rule?: unknown }).rule === 'object';

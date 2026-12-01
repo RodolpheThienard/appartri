@@ -89,7 +89,8 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | MAP-11 | Transit stop search outside Île-de-France (bus stops of other networks, e.g. via the national GTFS data) | V1 | todo |
 | MAP-05 | Select neighborhoods / towns / districts | V1 | todo |
 | MAP-06 | "My criteria": max price, max price per m², min surface, min rooms, worst energy class; each optional, weighted, possibly a deal-breaker | MVP | done |
-| MAP-07 | Toggleable data layers (noise, risks, DVF prices, air, fiber, schools, green spaces) | V1 | todo |
+| MAP-07 | Toggleable data layers (noise, risks, DVF prices, air, fiber, schools, green spaces): stores, noise, vibe and population density done | V1 | doing |
+| MAP-14 | "Show only this on the map": a checkbox per section (places, areas, shops, neighborhood, placed listings) hides what the others draw while it is edited | V1 | done |
 | MAP-08 | Compatibility heatmap (theoretical score per area) | V1 | todo |
 | MAP-09 | Multiple search profiles (e.g. rental alone / purchase as a couple) | V1 | todo |
 | MAP-12 | Settings backup: export to / import from a JSON file (places, areas, thresholds, language) | MVP | done |
@@ -172,6 +173,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | DATA-15 | Rent caps | City open data | V1 | todo |
 | DATA-16 | Town-level crime, neighborhood profile | SSMSI, INSEE | V2 | todo |
 | DATA-17 | Cell towers | ANFR | V2 | todo |
+| DATA-23 | Population density, as information in the badge and a map layer (not a criterion: noise and vibe say more about daily life): Île-de-France done (gradient map shipped with the extension) | INSEE Filosofi 200 m grid | V1 | doing |
 | DATA-18 | Neighborhood vibe, calm / balanced / lively (density of bars, restaurants, nightlife): Île-de-France done (gradient map shipped with the extension); other regions todo | OSM | V1 | doing |
 | DATA-19 | Activities nearby (sport, culture, leisure, parks) | OSM, data.gouv (sports facilities) | V1 | todo |
 | DATA-20 | Shops nearby, by category (groceries, bakery, restaurants, services…) | OSM | V1 | todo |
@@ -185,6 +187,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 - **DATA-22 markets** (S once the POI pack exists). `amenity=marketplace` with `opening_hours`: parse the days (simple `Mo,We,Sa 07:00-13:30` forms; show the raw text otherwise); city open data (Paris "marchés découverts") to fill gaps. Badge: "Market Monge, Wed, Fri, Sun: 6 min".
 - **DATA-19 activities** (S). Categories above; one criterion per category the user picks (e.g. "swimming pool within 15 min").
 - **DATA-13 healthcare and green spaces** (S). Pharmacies and doctors from OSM first; parks as polygons → distance to the nearest edge (store the polygon centroid and area, or a few points per park).
+- **DATA-23 population density** (S, Île-de-France done). INSEE Filosofi 2021 population on a 200 m grid (cells named by their ETRS89-LAEA corner, `scripts/lib/laea.mjs`) → `scripts/build-density.mjs`: inhabitants per km² within 300 m of every ~200 m pixel, ÷ 400 in a grayscale PNG (71 KB). Levels: sparse < 500, residential < 8,000, urban < 15,000, dense < 30,000, very dense. Information line at the end of the badge, whenever the listing position is known. Left: other regions (the national file has every region).
 - **DATA-18 vibe** (M, Île-de-France done). One Overpass query (CSV) → `scripts/build-vibe.mjs` counts bars (bar, pub, nightclub, biergarten) and places to eat (restaurant, fast food, café, food court) within 200 m of every ~100 m pixel; PNG value = bars × 16 + places to eat, each stored as a step (exact up to 6, then at least 8 … 50). A second map counts places open after midnight (OSM `opening_hours` closing after 00:00 at least one day, 24/7, evening open end; nightclubs always; `scripts/lib/hours.mjs`). Scale: 2 × bars + places to eat + 2 × open late, calm ≤ 10, lively ≥ 50 (calibrated on known streets); the user picks the vibe wanted, the neighboring one gets half the points. Left: other regions with the data packs (COVER-04); opening hours are tagged on ~40 % of places.
 
 *MVP data (roadmap step 2, all through CORE-03)*

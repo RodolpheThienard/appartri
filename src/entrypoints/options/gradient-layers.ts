@@ -1,5 +1,6 @@
 /**
- * Gradient maps on the settings map: traffic noise (DATA-05) and neighborhood vibe (DATA-18),
+ * Gradient maps on the settings map: traffic noise (DATA-05), neighborhood vibe (DATA-18) and
+ * population density,
  * shipped with the extension, colored here and smoothed by the map (linear resampling), each
  * with its toggle and legend. Loaded only when shown; the choice is remembered.
  */
@@ -8,7 +9,8 @@ import { browser, type PublicPath } from 'wxt/browser';
 import { t, type Locale, type MessageKey } from '@/lib/i18n';
 import { NOISE_LEVELS, NOISE_META_PATH, NOISE_PATH } from '@/lib/noise';
 import { gridCorners, loadGrid, type Grid } from '@/lib/raster';
-import { loadShowNoise, loadShowVibe, saveShowNoise, saveShowVibe } from '@/lib/storage';
+import { DENSITY_LEVELS, DENSITY_META_PATH, DENSITY_PATH, decodeDensity, densityLevel, type DensityLevel } from '@/lib/density';
+import { loadShowDensity, loadShowNoise, loadShowVibe, saveShowDensity, saveShowNoise, saveShowVibe } from '@/lib/storage';
 import { activity, CALM_MAX, decodeLate, decodeVibe, LIVELY_MIN, VIBE_LATE_PATH, VIBE_META_PATH, VIBE_PATH } from '@/lib/vibe';
 import { $, el } from './dom';
 
@@ -82,6 +84,33 @@ const VIBE: GradientConfig = {
   ],
   load: loadShowVibe,
   save: saveShowVibe,
+};
+
+/** Density levels; sparsely populated stays transparent. */
+export const DENSITY_COLORS: Record<Exclude<DensityLevel, 'sparse'>, Rgba> = {
+  residential: [255, 216, 77, 80],
+  urban: [255, 155, 94, 115],
+  dense: [255, 107, 107, 145],
+  veryDense: [130, 50, 170, 170],
+};
+
+const DENSITY: GradientConfig = {
+  name: 'density',
+  paths: [DENSITY_PATH],
+  metaPath: DENSITY_META_PATH,
+  color: (value) => {
+    const level = densityLevel(decodeDensity(value));
+    return level === 'sparse' ? null : DENSITY_COLORS[level];
+  },
+  legend: [
+    ...DENSITY_LEVELS.slice(1).map(([level, min], i, levels) => ({
+      color: DENSITY_COLORS[level as Exclude<DensityLevel, 'sparse'>],
+      label: i + 1 < levels.length ? `${min / 1000}–${levels[i + 1]![1] / 1000}k /km²` : `≥ ${min / 1000}k /km²`,
+    })),
+    { color: null, label: { key: 'options.neighborhood.density.sparse' } },
+  ],
+  load: loadShowDensity,
+  save: saveShowDensity,
 };
 
 export class GradientLayer {
@@ -166,8 +195,10 @@ export class GradientLayer {
       map.setLayoutProperty(this.layerId, 'visibility', this.show ? 'visible' : 'none');
       this.setShown('1');
     };
+    // The style can be busy long after the map loaded (another image source loading): wait for
+    // the map to be idle then, which always comes, unlike a second 'load'.
     if (map.isStyleLoaded()) add();
-    else map.once('load', add);
+    else map.once('idle', add);
   }
 
   private renderLegend(): void {
@@ -184,6 +215,7 @@ export class GradientLayer {
 
 export const noiseLayer = (map: MapLibre | null, locale: Locale) => new GradientLayer(NOISE, map, locale);
 export const vibeLayer = (map: MapLibre | null, locale: Locale) => new GradientLayer(VIBE, map, locale);
+export const densityLayer = (map: MapLibre | null, locale: Locale) => new GradientLayer(DENSITY, map, locale);
 
 /** Grids (same size) as a colored PNG data URL. Colors are computed once per distinct pixel. */
 function colorize(grids: Grid[], colorOf: (value: number, extra: number) => Rgba | null): string {

@@ -463,3 +463,16 @@ a.button:hover { transform: translate(-1px, -1px); }
 .feedback-buttons { flex-wrap: wrap; }
 .panel.feedback .about { margin-top: 12px; }
 .panel.feedback .about a { color: var(--ink); font-weight: 700; }
+
+/* "Show only this on the map" (map-focus.ts): markers of the other sections are hidden. */
+.check.map-focus {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 6px 10px; font-size: 13px; font-weight: 700;
+  background: color-mix(in srgb, var(--section-color, var(--teal)) 18%, transparent); border-radius: 8px;
+}
+body[data-map-focus]:not([data-map-focus='places']) .place-marker,
+body[data-map-focus]:not([data-map-focus='shops']) .around-marker,
+body[data-map-focus]:not([data-map-focus='shops']) .store-popup,
+body[data-map-focus]:not([data-map-focus='placements']) .listing-marker:not(.around-marker) {
+  visibility: hidden;
+  pointer-events: none;
+}

@@ -13,6 +13,7 @@
  *   bands (10 dB) louder; no map where the listing is (outside the Grand Paris) is skipped.
  * - Neighborhood vibe (vibe criterion): 1 for the vibe wanted (calm / balanced / lively), 0.5 next
  *   to it, 0 at the other end; no map where the listing is (outside Île-de-France) is skipped.
+ * - Population density is information only: a line at the end of the badge, no effect on the score.
  * - Listing criteria (price, price per m², surface, rooms, energy class) contribute a sub-score
  *   too: 1 when met, then down to 0 (25 % over budget / under surface, 2 rooms or 2 classes off).
  *   A criterion the listing does not say anything about is skipped, but keeps it from green
@@ -29,6 +30,7 @@ import { distanceKm, isPointInPolygon, type LngLat } from './geo';
 import { fallbackDistanceKm, isInIsochrone, isochroneKey, type Isochrone } from './isochrone';
 import type { Listing } from './listing';
 import type { NoiseLookup } from './noise';
+import { densityLevel, type DensityLevel, type DensityLookup } from './density';
 import { classifyVibe, vibeSubScore, type Vibe, type VibeLookup } from './vibe';
 import { walkMinutes, type PriceLevel, type StoreLookup, type StoreSize } from './supermarkets';
 import {
@@ -81,6 +83,8 @@ export type Reason =
   | { type: 'vibe'; vibe: Vibe; bars: number; food: number; late: number; wanted: Vibe; ok: boolean; dealBreaker: boolean }
   /** No vibe map where the listing is. */
   | { type: 'vibe-unknown'; dealBreaker: boolean }
+  /** Population density around the listing (information only). */
+  | { type: 'density'; perKm2: number; level: DensityLevel }
   | { type: 'zone-inside'; name: string }
   | { type: 'zone-outside-all' }
   | { type: 'zone-excluded'; name: string };
@@ -115,6 +119,8 @@ export interface Nearby {
   store?: StoreLookup;
   noise?: NoiseLookup;
   vibe?: VibeLookup;
+  /** Information only. */
+  density?: DensityLookup;
 }
 
 /** Criteria the user turned on. */
@@ -209,6 +215,15 @@ function supermarketResult(criterion: NonNullable<ListingCriteria['supermarket']
 }
 
 export function scoreListing(listing: Listing, context: ScoringContext, nearby: Nearby = {}): ScoreResult {
+  const result = scoreCriteria(listing, context, nearby);
+  // Population density: information at the end, whenever something was scored.
+  if (nearby.density?.status === 'found' && result.score !== null) {
+    result.reasons.push({ type: 'density', perKm2: nearby.density.perKm2, level: densityLevel(nearby.density.perKm2) });
+  }
+  return result;
+}
+
+function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby): ScoreResult {
   const { places, zones, thresholds, criteria } = context;
   const criterionKeys = activeCriteria(criteria);
   const usesLocation = needsLocation(context);

@@ -983,6 +983,48 @@ describe('Extension on Firefox', () => {
       await driver.wait(async () => !(await badgeText('lbc:1000000001')).includes('neighborhood:'), 10_000);
     });
 
+    it('tells the population density in the badge, and draws it on the map', async () => {
+      await driver.switchTo().window(optionsHandle);
+      // A criterion that needs the listing position (density is shown wherever it is known).
+      await patchStoredProfile(driver, { criteria: { noise: { value: 75, dealBreaker: false, weight: 2 } } });
+      await reloadOptions(driver);
+      await driver.switchTo().window(listTab);
+      // Information only: the Jardin des Plantes (Paris 5e) is in Île-de-France.
+      await driver.wait(async () => /Population density [\d,]+ inhab\.\/km² \(\w[\w ]*\)/.test(await badgeText('lbc:1000000001')), 20_000);
+
+      await driver.switchTo().window(optionsHandle);
+      await clickInSidebar(await driver.findElement(By.css('#show-density')));
+      await driver.wait(async () => (await bodyData(driver, 'density-shown')) === '1', 10_000);
+      if (process.env.SHOT_DENSITY) {
+        await driver.executeScript('document.querySelector("#section-neighborhood").scrollIntoView()');
+        await driver.sleep(1500);
+        writeFileSync(process.env.SHOT_DENSITY, await driver.takeScreenshot(), 'base64');
+      }
+      await clickInSidebar(await driver.findElement(By.css('#show-density')));
+      await driver.wait(async () => (await bodyData(driver, 'density-shown')) === '0', 10_000);
+      await patchStoredProfile(driver, { criteria: {} });
+      await reloadOptions(driver);
+      await driver.switchTo().window(listTab);
+    });
+
+    it('shows only one section on the map while it is checked', async () => {
+      await driver.switchTo().window(optionsHandle);
+      const markerHidden = () =>
+        driver.executeScript<boolean>('const m = document.querySelector(".place-marker"); return !!m && getComputedStyle(m).visibility === "hidden";');
+      expect(await markerHidden()).toBe(false);
+      await clickInSidebar(await driver.findElement(By.css('input[data-focus="zones"]')));
+      await driver.wait(async () => (await bodyData(driver, 'map-focus')) === 'zones', 10_000);
+      expect(await markerHidden()).toBe(true);
+      // One at a time.
+      await clickInSidebar(await driver.findElement(By.css('input[data-focus="places"]')));
+      await driver.wait(async () => (await bodyData(driver, 'map-focus')) === 'places', 10_000);
+      expect(await driver.findElement(By.css('input[data-focus="zones"]')).isSelected()).toBe(false);
+      expect(await markerHidden()).toBe(false);
+      await clickInSidebar(await driver.findElement(By.css('input[data-focus="places"]')));
+      await driver.wait(async () => (await bodyData(driver, 'map-focus')) === null, 10_000);
+      await driver.switchTo().window(listTab);
+    });
+
     it('shows the shops around a listing from its badge', async () => {
       const before = new Set(await driver.getAllWindowHandles());
       await driver.executeScript(

@@ -60,6 +60,7 @@ Goal: from "a supermarket nearby" to "what daily life looks like here". Builds o
 2. **Greengrocers, bakeries, butchers, cheese shops** (DATA-20) and **markets with their days** (DATA-22).
 3. **Activities and green spaces** (DATA-19, DATA-13): parks, sport, culture; then healthcare.
 4. **Neighborhood vibe** (DATA-18): bar / restaurant / nightlife density — ✅ Île-de-France (v0.18).
+5. **Population density** (DATA-23): information and map layer — ✅ Île-de-France (v0.19).
 
 Done when: the "Shops around" view shows every category, each can be a criterion, still Île-de-France only, the extension stays under ~1 MB of shipped data.
 
