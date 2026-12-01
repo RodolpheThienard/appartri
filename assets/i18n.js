@@ -1,0 +1,137 @@
+// Website translations: English (in the HTML) and French. Elements with data-i18n="key" get their
+// text, data-i18n-placeholder their placeholder; blocks with data-lang="en|fr" show for one
+// language. The choice follows the browser, can be switched, and is remembered on this device.
+(() => {
+  const FR = {
+    'home.title': 'Appartri — notez les annonces sur ce que les portails ne montrent pas',
+    'nav.features': 'Fonctionnalités',
+    'nav.install': 'Installer',
+    'nav.feedback': 'Votre avis',
+    'home.tag': 'Extension de navigateur · Firefox',
+    'home.h1': 'Trouvez un appartement sur ce que les annonces ne disent pas.',
+    'home.lead': 'Appartri met une pastille de couleur et une note sur chaque annonce de SeLoger, Leboncoin et Bien’ici, selon vos propres critères : temps de trajet jusqu’au travail, quartiers voulus, commerces à proximité, budget, classe énergie.',
+    'home.cta': 'Installer pour Firefox',
+    'home.how': 'Comment ça marche',
+    'mock.work': 'Travail : moins de 25 min en transports',
+    'mock.area': 'Dans votre zone souhaitée « Paris 11e »',
+    'mock.shop': 'Lidl (supermarché, hard-discount) : 6 min à pied',
+    'mock.price': 'Prix 1 380 € (max 1 500 €)',
+    'how.title': 'Comment ça marche',
+    'how.s1.title': 'Réglez votre recherche sur une carte',
+    'how.s1.text': 'Ajoutez les lieux qui comptent (travail, école, famille) avec un temps maximal à pied, en voiture ou en transports, dessinez les zones voulues ou à éviter, et choisissez vos critères : budget, prix au m², surface, pièces, classe énergie, un supermarché proche.',
+    'how.s2.title': 'Naviguez sur les portails comme d’habitude',
+    'how.s2.text': 'Sur SeLoger, Leboncoin et Bien’ici, chaque annonce — résultats de recherche et pages d’annonce — reçoit une pastille et une note sur 100.',
+    'how.s3.title': 'Voyez pourquoi en un coup d’œil',
+    'how.s3.text': 'Survolez la pastille : les critères remplis, ceux qui ne le sont pas, et la fiabilité de la position. « Commerces autour » ouvre la carte sur l’annonce avec les magasins à distance de marche.',
+    'how.green': 'Correspond à votre recherche',
+    'how.yellow': 'Correspondance partielle, ou données incertaines',
+    'how.red': 'Un critère éliminatoire n’est pas rempli',
+    'features.title': 'Ce qu’Appartri vérifie',
+    'features.intro': 'Les données les plus riches concernent aujourd’hui l’Île-de-France ; le reste de la France arrive ensuite.',
+    'f.travel.title': 'De vrais temps de trajet',
+    'f.travel.text': 'À pied, en voiture et en transports, tracés sur la carte. Les transports marchent sans compte, à partir du réseau ferré d’Île-de-France.',
+    'f.areas.title': 'Vos zones',
+    'f.areas.text': 'Un rayon autour d’une adresse ou d’un arrêt de métro, ou n’importe quelle forme dessinée sur la carte : voulue ou à éviter.',
+    'f.shops.title': 'Commerces à proximité',
+    'f.shops.text': 'Les supermarchés à distance de marche, par taille et niveau de prix, du hard-discount au premium.',
+    'f.criteria.title': 'Vos critères',
+    'f.criteria.text': 'Budget, prix au m², surface, pièces, classe énergie : chacun pondéré, ou éliminatoire.',
+    'f.place.title': 'Adresses cachées',
+    'f.place.text': 'Les portails floutent l’adresse : Appartri l’estime à partir du quartier, et vous pouvez placer une annonce vous-même.',
+    'f.private.title': 'Confidentiel par principe',
+    'f.private.text': 'Ni compte, ni pistage. Vos réglages restent dans votre navigateur ; seuls des services publics de données sont interrogés.',
+    'next.title': 'Prochainement',
+    'next.now': 'En cours',
+    'next.now.text': 'La vie quotidienne : primeurs, boulangeries, marchés et leurs jours, parcs, sport, culture.',
+    'next.soon': 'Ensuite',
+    'next.soon.text': 'Prix au m² comparé aux ventes réelles à proximité, DPE réel, risques d’inondation et autres, bruit.',
+    'next.v1.text': 'Publication sur addons.mozilla.org.',
+    'next.later': 'Plus tard',
+    'next.later.text': 'Toute la France, les écoles, la fibre ; puis Chrome, Safari et l’Europe.',
+    'install.title': 'Installer',
+    'install.intro': 'Appartri fonctionne dans Firefox (ordinateur). Il sera sur addons.mozilla.org avec la version 1.0 ; d’ici là, il s’installe depuis son fichier.',
+    'install.step1': '1. Téléchargez le dernier .zip d’Appartri sur la page des versions.',
+    'install.step2': '2. Sur Firefox ESR, Developer Edition ou Nightly : dans about:config, mettez xpinstall.signatures.required à false, puis dans about:addons, ⚙️ → Installer un module depuis un fichier… et choisissez le .zip.',
+    'install.step3': '3. Sur Firefox standard : ouvrez about:debugging, Ce Firefox → Charger un module complémentaire temporaire… (retiré à la fermeture de Firefox).',
+    'install.download': 'Télécharger la dernière version',
+    'fb.title': 'Une idée, un bug, un portail qui a changé ?',
+    'fb.text': 'Appartri est jeune et se construit avec ses utilisateurs. Dites-nous ce dont vous avez besoin ou ce qui ne va pas.',
+    'fb.idea': 'Proposer une idée',
+    'fb.bug': 'Signaler un bug',
+    'footer.data': 'Données : Géoplateforme de l’IGN, Île-de-France Mobilités, © les contributeurs d’OpenStreetMap.',
+    'footer.privacy': 'Confidentialité',
+    'footer.home': 'Accueil',
+    'fbp.title': 'Votre avis — Appartri',
+    'fbp.h1': 'Votre avis',
+    'fbp.intro': 'Les retours sont recueillis sous forme d’issues GitHub, où vous pouvez suivre la réponse. Il faut un compte GitHub gratuit ; rien n’est envoyé avant que vous validiez sur GitHub.',
+    'fbp.kind': 'De quoi s’agit-il ?',
+    'fbp.idea': '💡 Une idée',
+    'fbp.bug': '🐞 Un bug',
+    'fbp.summary': 'En une phrase',
+    'fbp.summaryIdea': 'ex. Afficher les boulangeries près de l’annonce',
+    'fbp.summaryBug': 'ex. Pas de pastille sur une page de recherche Leboncoin',
+    'fbp.detailsIdea': 'À quoi cela vous servirait-il ?',
+    'fbp.detailsBug': 'Que s’est-il passé, et qu’attendiez-vous ?',
+    'fbp.bugHint': 'Si cela concerne une annonce, collez son lien : ça aide beaucoup. Merci de ne pas partager d’informations personnelles.',
+    'fbp.page': 'Page du portail (facultatif)',
+    'fbp.context': 'Envoyé avec :',
+    'fbp.error': 'Écrivez d’abord une phrase.',
+    'fbp.submit': 'Continuer sur GitHub',
+    'fbp.all': 'Tous les retours',
+    'privacy.title': 'Confidentialité — Appartri',
+  };
+  const EN_EXTRA = {
+    'fbp.summaryBug': 'e.g. No badge on a Leboncoin search page',
+  };
+  const KEY = 'appartri-lang';
+
+  const read = () => {
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (saved === 'en' || saved === 'fr') return saved;
+    } catch {}
+    return (navigator.languages || [navigator.language]).some((l) => /^fr\b/i.test(l || '')) ? 'fr' : 'en';
+  };
+
+  // English texts are the ones in the HTML: remember them before translating.
+  const english = new Map();
+  const remember = (element, attr) => {
+    if (!english.has(element)) english.set(element, {});
+    const store = english.get(element);
+    if (!(attr in store)) store[attr] = attr === 'text' ? element.textContent : element.getAttribute(attr);
+    return store[attr];
+  };
+
+  let lang = read();
+  const apply = () => {
+    document.documentElement.lang = lang;
+    for (const element of document.querySelectorAll('[data-i18n]')) {
+      const base = remember(element, 'text');
+      const key = element.dataset.i18n;
+      element.textContent = lang === 'fr' ? (FR[key] ?? base) : (EN_EXTRA[key] ?? base);
+    }
+    for (const element of document.querySelectorAll('[data-i18n-placeholder]')) {
+      const key = element.dataset.i18nPlaceholder;
+      const base = remember(element, 'placeholder');
+      const text = lang === 'fr' ? FR[key] : EN_EXTRA[key];
+      element.setAttribute('placeholder', text ?? base);
+    }
+    for (const element of document.querySelectorAll('[data-lang]')) element.hidden = element.dataset.lang !== lang;
+    for (const button of document.querySelectorAll('[data-lang-toggle]')) {
+      button.textContent = lang === 'fr' ? 'EN' : 'FR';
+      button.setAttribute('aria-label', lang === 'fr' ? 'Switch to English' : 'Passer en français');
+    }
+  };
+
+  window.appartriI18n = { apply };
+  for (const button of document.querySelectorAll('[data-lang-toggle]')) {
+    button.addEventListener('click', () => {
+      lang = lang === 'fr' ? 'en' : 'fr';
+      try {
+        localStorage.setItem(KEY, lang);
+      } catch {}
+      apply();
+    });
+  }
+  apply();
+})();
