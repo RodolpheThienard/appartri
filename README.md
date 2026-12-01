@@ -120,7 +120,7 @@ Adding a portal: write `src/lib/sites/<site>.ts` exporting a `SiteAdapter` (`par
 | Document | Content |
 |---|---|
 | [PLAN.md](PLAN.md) | Product vision, extension architecture, data sources, phases |
-| [website/](website/) | Project website [appartri.unimplemented.fr](https://appartri.unimplemented.fr/) (home, feedback, privacy), published to the `appartri-website` repo |
+| [website/](website/) | Project website [appartri.unimplemented.fr](https://appartri.unimplemented.fr/) (home, feedback, privacy), served from the `gh-pages` branch: `npm run site:publish` after changing it |
 | [ROADMAP.md](ROADMAP.md) | What comes next, in order: milestones with a chart |
 | [FEATURE.md](FEATURE.md) | Feature list with status, and how each open item will be done |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |

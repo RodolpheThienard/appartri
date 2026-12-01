@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- The repository is public: the website is served from its `gh-pages` branch (`npm run site:publish`), and ideas / bug reports from the website open issues here for everyone
+
 ## [0.16.0] - 2026-12-01
 
 ### Added

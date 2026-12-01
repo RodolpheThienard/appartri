@@ -1,8 +1,7 @@
 #!/bin/sh
 # Every push to main must be a release: the pushed commit must carry the tag v<VERSION>.
 # Create one with `npm run release` (see scripts/release.mjs). Bypass: git push --no-verify.
-# Only this repository: other remotes (e.g. the website, `git subtree push --prefix website website main`)
-# have their own history.
+# Only main of this repository (the website's gh-pages branch, `npm run site:publish`, is not a release).
 [ "$1" = "origin" ] || exit 0
 zero=0000000000000000000000000000000000000000
 status=0
