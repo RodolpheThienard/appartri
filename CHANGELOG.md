@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
 ### Added
 - **Neighborhood vibe** (DATA-18), Île-de-France: a new criterion in the "Neighborhood" section, "calm", "balanced" or "lively", weighted or a deal-breaker (the neighboring vibe gets half the points). It counts bars (counted twice) and places to eat within 200 m of the listing, plus 2 points for each one open after midnight (from their OpenStreetMap opening hours; nightclubs always), from two ~100 m gradient maps built from OpenStreetMap and shipped with the extension (83 KB, `npm run vibe:map`). Badge: "Lively neighborhood: 10+ bars, 30+ places to eat within 200 m, 8+ open after midnight (you want calm)".
 - Settings map: "Show the neighborhood vibe on the map", colored from balanced to very lively, with its legend.
@@ -254,7 +256,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.17.3...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/RodolpheThienard/appartri/compare/v0.17.3...v0.18.0
 [0.17.3]: https://github.com/RodolpheThienard/appartri/compare/v0.17.2...v0.17.3
 [0.17.2]: https://github.com/RodolpheThienard/appartri/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/RodolpheThienard/appartri/compare/v0.17.0...v0.17.1

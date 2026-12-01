@@ -1,6 +1,6 @@
 {
   "name": "appartri",
-  "version": "0.17.3",
+  "version": "0.18.0",
   "description": "Browser extension that scores real-estate listings against criteria the portals do not show.",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
