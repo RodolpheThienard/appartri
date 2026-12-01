@@ -6,6 +6,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Neighborhood vibe** (DATA-18), Île-de-France: a new criterion in the "Neighborhood" section, "calm", "balanced" or "lively", weighted or a deal-breaker (the neighboring vibe gets half the points). It counts bars (counted twice) and places to eat within 200 m of the listing, from a ~100 m gradient map built from OpenStreetMap and shipped with the extension (`npm run vibe:map`). Badge: "Lively neighborhood: 10+ bars, 30+ places to eat within 200 m (you want calm)".
+- Settings map: "Show the neighborhood vibe on the map", colored from balanced to very lively, with its legend.
+
+### Changed
+- The noise and vibe maps share one gradient-map reader (`src/lib/raster.ts`) and one map layer (`gradient-layers.ts`); the build scripts share one PNG writer.
+
 ## [0.17.3] - 2026-12-01
 
 ### Added

@@ -152,6 +152,17 @@ export function saveShowNoise(show: boolean): Promise<void> {
   return showNoiseItem.setValue(show);
 }
 
+/** Neighborhood vibe shown on the settings map (off by default). */
+const showVibeItem = storage.defineItem<boolean>('local:showVibe', { fallback: false });
+
+export async function loadShowVibe(): Promise<boolean> {
+  return (await showVibeItem.getValue()) === true;
+}
+
+export function saveShowVibe(show: boolean): Promise<void> {
+  return showVibeItem.setValue(show);
+}
+
 export async function loadPrimApiKey(): Promise<string> {
   const value = await primKeyItem.getValue();
   return typeof value === 'string' ? value.trim() : '';

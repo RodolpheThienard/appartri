@@ -26,7 +26,7 @@ import { CriteriaEditor } from './criteria';
 import { Editor } from './editor';
 import { PlacementsView } from './placements';
 import { initSections } from './sections';
-import { NoiseLayer } from './noise';
+import { noiseLayer, vibeLayer, type GradientLayer } from './gradient-layers';
 import { StoresView } from './stores';
 
 setWorkerUrl(workerUrl);
@@ -35,7 +35,7 @@ let editor: Editor | null = null;
 let criteria: CriteriaEditor | null = null;
 let placements: PlacementsView | null = null;
 let stores: StoresView | null = null;
-let noise: NoiseLayer | null = null;
+let gradients: GradientLayer[] = [];
 let currentLocale: Locale = 'en';
 
 function browserLanguages(): string[] {
@@ -51,7 +51,7 @@ function applyLanguage(preference: LanguagePreference): Locale {
   criteria?.setLocale(locale);
   placements?.setLocale(locale);
   stores?.setLocale(locale);
-  noise?.setLocale(locale);
+  for (const layer of gradients) layer.setLocale(locale);
   return locale;
 }
 
@@ -153,7 +153,7 @@ async function init(): Promise<void> {
   placements = new PlacementsView(map, locale);
   editor = new Editor(profile, locale, map, (id) => placements?.highlight(id));
   stores = new StoresView(map, locale, profile.criteria.supermarket?.value);
-  noise = new NoiseLayer(map, locale);
+  gradients = [noiseLayer(map, locale), vibeLayer(map, locale)];
 
   // Opened from a badge's "Place on map" or "Shops around": the listing is in the URL hash.
   const placeFromHash = () => {

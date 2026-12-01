@@ -1,7 +1,7 @@
 /**
  * "My criteria" section (MAP-06): limits on the listing itself (price, price per m², surface,
  * rooms, energy class), and, in the "Shops nearby" section, a grocery store within walking
- * distance (DATA-21); each one optional, weighted and possibly a deal-breaker.
+ * distance (DATA-21), and in the "Neighborhood" section noise (DATA-05) and vibe (DATA-18); each one optional, weighted and possibly a deal-breaker.
  * Saved to the profile on every change; content scripts re-score live.
  */
 import { formatDecimal, parseDecimal, t, type Locale, type MessageKey } from '@/lib/i18n';
@@ -16,6 +16,7 @@ import {
   type ListingCriteria,
 } from '@/lib/profile';
 import { DEFAULT_MAX_NOISE, NOISE_LEVELS } from '@/lib/noise';
+import { DEFAULT_VIBE, VIBES, type Vibe } from '@/lib/vibe';
 import { saveCriteria } from '@/lib/storage';
 import {
   DEFAULT_SUPERMARKET_RULE,
@@ -39,7 +40,10 @@ export class CriteriaEditor {
     this.render();
   }
 
-  private update(key: CriterionKey | 'supermarket' | 'noise', criterion: Criterion<number | EnergyClass | SupermarketRule> | undefined): void {
+  private update(
+    key: CriterionKey | 'supermarket' | 'noise' | 'vibe',
+    criterion: Criterion<number | EnergyClass | SupermarketRule | Vibe> | undefined,
+  ): void {
     const next: Record<string, unknown> = { ...this.criteria };
     if (criterion) next[key] = criterion;
     else delete next[key];
@@ -53,7 +57,7 @@ export class CriteriaEditor {
     // Shown in the "Shops nearby" section.
     $('shops-list').replaceChildren(this.renderSupermarket(tr));
     // Shown in the "Neighborhood" section.
-    $('neighborhood-list').replaceChildren(this.renderNoise(tr));
+    $('neighborhood-list').replaceChildren(this.renderNoise(tr), this.renderVibe(tr));
   }
 
   private renderNoise(tr: (key: MessageKey) => string): HTMLElement {
@@ -83,6 +87,35 @@ export class CriteriaEditor {
       el('label', {}, tr('options.criteria.noiseMax'), max),
       ...this.weighting(current, save, tr),
       el('p', { className: 'full hint-text', textContent: tr('options.criteria.noiseHint') }),
+    );
+    return card;
+  }
+
+  private renderVibe(tr: (key: MessageKey) => string): HTMLElement {
+    const current = this.criteria.vibe;
+    const card = el('div', { className: `card criterion${current ? '' : ' off'}`, dataset: { criterion: 'vibe' } });
+    const enabled = el('input', { type: 'checkbox', checked: current !== undefined });
+    enabled.addEventListener('change', () => {
+      this.update('vibe', enabled.checked ? { value: DEFAULT_VIBE, dealBreaker: false, weight: 2 } : undefined);
+      this.render();
+    });
+    card.append(el('label', { className: 'full check' }, enabled, tr('options.criteria.vibe')));
+    if (!current) return card;
+    const save = () => this.update('vibe', { ...current });
+
+    const wanted = el('select');
+    wanted.dataset.role = 'value';
+    for (const vibe of VIBES) {
+      wanted.append(el('option', { value: vibe, textContent: tr(`options.neighborhood.vibe.${vibe}` as MessageKey), selected: current.value === vibe }));
+    }
+    wanted.addEventListener('change', () => {
+      current.value = wanted.value as Vibe;
+      save();
+    });
+    card.append(
+      el('label', {}, tr('options.criteria.vibeWanted'), wanted),
+      ...this.weighting(current, save, tr),
+      el('p', { className: 'full hint-text', textContent: tr('options.criteria.vibeHint') }),
     );
     return card;
   }

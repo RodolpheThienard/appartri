@@ -7,6 +7,7 @@
  */
 import { formatNumber, t, type Locale, type MessageKey } from './i18n';
 import type { Reason, ScoreResult } from './scoring';
+import { VIBE_EXACT_MAX, VIBE_RADIUS } from './vibe';
 
 export const BADGE_TAG = 'appartri-badge';
 export const CARD_BADGE_TAG = 'appartri-card-badge';
@@ -47,6 +48,23 @@ export function describeReason(reason: Reason, locale: Locale): string {
     }
     case 'noise-unknown':
       return t(locale, 'badge.noiseUnknown');
+    case 'vibe': {
+      const count = (n: number, kind: 'Bars' | 'Food') => {
+        if (n === 0) return t(locale, `badge.vibe${kind}0` as MessageKey);
+        if (n === 1) return t(locale, `badge.vibe${kind}1` as MessageKey);
+        return t(locale, `badge.vibe${kind}` as MessageKey, { n: n > VIBE_EXACT_MAX ? `${n}+` : n });
+      };
+      const text = t(locale, 'badge.vibe', {
+        vibe: t(locale, `badge.vibeTitle.${reason.vibe}` as MessageKey),
+        bars: count(reason.bars, 'Bars'),
+        food: count(reason.food, 'Food'),
+        radius: VIBE_RADIUS,
+      });
+      const shown = reason.ok ? text : t(locale, 'badge.vibeWanted', { text, wanted: t(locale, `badge.vibeName.${reason.wanted}` as MessageKey) });
+      return withDealBreaker(shown, !reason.ok, reason.dealBreaker, locale);
+    }
+    case 'vibe-unknown':
+      return t(locale, 'badge.vibeUnknown');
     case 'criterion-unknown':
       return t(locale, 'badge.criterionUnknown', { name: t(locale, `badge.criterionName.${reason.key}` as MessageKey) });
     case 'no-criteria':

@@ -946,6 +946,43 @@ describe('Extension on Firefox', () => {
       await driver.wait(async () => !(await badgeText('lbc:1000000001')).includes('Traffic noise'), 10_000);
     });
 
+    it('checks the neighborhood vibe from the vibe map it ships, and draws it on the map', async () => {
+      await driver.switchTo().window(optionsHandle);
+      const card = (css: string) => driver.findElement(By.css(`[data-criterion="vibe"] ${css}`));
+      await clickInSidebar(await card('input[type="checkbox"]'));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.vibe !== undefined, 10_000);
+      expect((await readStoredProfile(driver)).criteria.vibe).toEqual({ value: 'calm', dealBreaker: false, weight: 2 });
+      await driver.executeScript(
+        `const select = document.querySelector('[data-criterion="vibe"] select[data-role="value"]');
+         select.value = 'lively';
+         select.dispatchEvent(new Event('change'));`,
+      );
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.vibe?.value === 'lively', 10_000);
+
+      await driver.switchTo().window(listTab);
+      // Jardin des Plantes (Paris 5e) and Versailles are both in Île-de-France.
+      const counts = /(Calm|Balanced|Lively) neighborhood: (no bar|1 bar|\d+\+? bars), .* within 200 m/;
+      await driver.wait(async () => counts.test(await badgeText('lbc:1000000001')), 10_000);
+      await driver.wait(async () => counts.test(await badgeText('lbc:1000000002')), 10_000);
+
+      // The gradient map, shown on demand.
+      await driver.switchTo().window(optionsHandle);
+      await clickInSidebar(await driver.findElement(By.css('#show-vibe')));
+      await driver.wait(async () => (await bodyData(driver, 'vibe-shown')) === '1', 10_000);
+      if (process.env.SHOT_VIBE) {
+        await driver.executeScript('document.querySelector("#section-neighborhood").scrollIntoView()');
+        await driver.sleep(1500);
+        writeFileSync(process.env.SHOT_VIBE, await driver.takeScreenshot(), 'base64');
+      }
+      await clickInSidebar(await driver.findElement(By.css('#show-vibe')));
+      await driver.wait(async () => (await bodyData(driver, 'vibe-shown')) === '0', 10_000);
+
+      await patchStoredProfile(driver, { criteria: {} });
+      await reloadOptions(driver);
+      await driver.switchTo().window(listTab);
+      await driver.wait(async () => !(await badgeText('lbc:1000000001')).includes('neighborhood:'), 10_000);
+    });
+
     it('shows the shops around a listing from its badge', async () => {
       const before = new Set(await driver.getAllWindowHandles());
       await driver.executeScript(

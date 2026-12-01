@@ -2,6 +2,7 @@
 import { circleRing, isValidLngLat, type LngLat } from './geo';
 import { isLanguagePreference, type LanguagePreference } from './i18n';
 import { sanitizeMaxNoise } from './noise';
+import { sanitizeVibe, type Vibe } from './vibe';
 import { sanitizeSupermarketRule, type SupermarketRule } from './supermarkets';
 
 export interface MapView {
@@ -69,10 +70,12 @@ export interface ListingCriteria {
   supermarket?: Criterion<SupermarketRule>;
   /** Loudest road / rail noise band accepted (Lden lower bound, dB), around the listing. */
   noise?: Criterion<number>;
+  /** Neighborhood vibe wanted (bars and places to eat around the listing). */
+  vibe?: Criterion<Vibe>;
 }
 
 /** Criteria read from the listing itself. */
-export type CriterionKey = Exclude<keyof ListingCriteria, 'supermarket' | 'noise'>;
+export type CriterionKey = Exclude<keyof ListingCriteria, 'supermarket' | 'noise' | 'vibe'>;
 export const CRITERION_KEYS: readonly CriterionKey[] = ['maxPrice', 'maxPricePerM2', 'minSurface', 'minRooms', 'energyClass'];
 
 /** Value offered when the user turns a criterion on. */
@@ -233,6 +236,10 @@ export function sanitizeCriteria(input: unknown): ListingCriteria {
   const noise = asRecord(c.noise);
   const maxNoise = sanitizeMaxNoise(noise?.value);
   if (noise && maxNoise !== null) criteria.noise = { value: maxNoise, dealBreaker: noise.dealBreaker === true, weight: sanitizeWeight(noise.weight) };
+  // Added in v0.18.
+  const vibe = asRecord(c.vibe);
+  const wanted = sanitizeVibe(vibe?.value);
+  if (vibe && wanted) criteria.vibe = { value: wanted, dealBreaker: vibe.dealBreaker === true, weight: sanitizeWeight(vibe.weight) };
   return criteria;
 }
 

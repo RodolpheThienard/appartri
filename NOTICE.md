@@ -14,7 +14,7 @@ reuses them:
 
 | Files | Source | License |
 | --- | --- | --- |
-| `src/public/shops/` | © OpenStreetMap contributors | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| `src/public/shops/`, `src/public/vibe/` | © OpenStreetMap contributors | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | `src/public/transit/` | © Île-de-France Mobilités (IDFM GTFS) | [Licence Mobilités](https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites) |
 | `src/public/noise/` | DRIEAT Île-de-France, strategic noise maps 2022; communes from geo.api.gouv.fr | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | `website/assets/fonts/` | Space Grotesk, © The Space Grotesk Project Authors | [SIL Open Font License 1.1](website/assets/fonts/OFL.txt) |

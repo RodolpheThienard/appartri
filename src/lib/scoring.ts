@@ -11,6 +11,8 @@
  *   the listing does not mention.
  * - Road / rail noise (noise criterion): 1 up to the loudest band accepted, then down to 0 two
  *   bands (10 dB) louder; no map where the listing is (outside the Grand Paris) is skipped.
+ * - Neighborhood vibe (vibe criterion): 1 for the vibe wanted (calm / balanced / lively), 0.5 next
+ *   to it, 0 at the other end; no map where the listing is (outside Île-de-France) is skipped.
  * - Listing criteria (price, price per m², surface, rooms, energy class) contribute a sub-score
  *   too: 1 when met, then down to 0 (25 % over budget / under surface, 2 rooms or 2 classes off).
  *   A criterion the listing does not say anything about is skipped, but keeps it from green
@@ -27,6 +29,7 @@ import { distanceKm, isPointInPolygon, type LngLat } from './geo';
 import { fallbackDistanceKm, isInIsochrone, isochroneKey, type Isochrone } from './isochrone';
 import type { Listing } from './listing';
 import type { NoiseLookup } from './noise';
+import { classifyVibe, vibeSubScore, type Vibe, type VibeLookup } from './vibe';
 import { walkMinutes, type PriceLevel, type StoreLookup, type StoreSize } from './supermarkets';
 import {
   CRITERION_KEYS,
@@ -74,6 +77,10 @@ export type Reason =
   | { type: 'noise'; level: number; limit: number; ok: boolean; dealBreaker: boolean }
   /** No noise map where the listing is. */
   | { type: 'noise-unknown'; dealBreaker: boolean }
+  /** Bars and places to eat around the listing (lower bounds above VIBE_EXACT_MAX), its vibe and the one wanted. */
+  | { type: 'vibe'; vibe: Vibe; bars: number; food: number; wanted: Vibe; ok: boolean; dealBreaker: boolean }
+  /** No vibe map where the listing is. */
+  | { type: 'vibe-unknown'; dealBreaker: boolean }
   | { type: 'zone-inside'; name: string }
   | { type: 'zone-outside-all' }
   | { type: 'zone-excluded'; name: string };
@@ -97,7 +104,8 @@ export function needsLocation(context: Pick<Profile, 'places' | 'zones'> & { cri
     context.places.length > 0 ||
     context.zones.length > 0 ||
     context.criteria?.supermarket !== undefined ||
-    context.criteria?.noise !== undefined
+    context.criteria?.noise !== undefined ||
+    context.criteria?.vibe !== undefined
   );
 }
 
@@ -106,6 +114,7 @@ export interface Nearby {
   /** Undefined: not looked up (treated as no data). */
   store?: StoreLookup;
   noise?: NoiseLookup;
+  vibe?: VibeLookup;
 }
 
 /** Criteria the user turned on. */
@@ -292,6 +301,22 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
       totalWeight += noise.weight;
     }
   }
+  const vibe = criteria?.vibe;
+  if (vibe) {
+    const lookup = nearby.vibe;
+    if (!lookup || lookup.status === 'outside') {
+      reasons.push({ type: 'vibe-unknown', dealBreaker: vibe.dealBreaker });
+      if (vibe.dealBreaker) uncertain = true;
+    } else {
+      const actual = classifyVibe(lookup.bars, lookup.food);
+      const sub = vibeSubScore(actual, vibe.value);
+      const ok = sub === 1;
+      reasons.push({ type: 'vibe', vibe: actual, bars: lookup.bars, food: lookup.food, wanted: vibe.value, ok, dealBreaker: vibe.dealBreaker });
+      if (!ok && vibe.dealBreaker) dealBreakerFailed = true;
+      weighted += sub * vibe.weight;
+      totalWeight += vibe.weight;
+    }
+  }
   return finish(listing.location, reorder(reasons, placeReasons), weighted, totalWeight, dealBreakerFailed, uncertain, thresholds);
 }
 
@@ -303,7 +328,9 @@ function reorder(reasons: Reason[], placeReasons: Reason[]): Reason[] {
     r.type === 'supermarket' ||
     r.type === 'supermarket-unknown' ||
     r.type === 'noise' ||
-    r.type === 'noise-unknown';
+    r.type === 'noise-unknown' ||
+    r.type === 'vibe' ||
+    r.type === 'vibe-unknown';
   return [...reasons.filter((r) => !isCriterion(r)), ...placeReasons, ...reasons.filter(isCriterion)];
 }
 

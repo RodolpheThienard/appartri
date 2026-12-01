@@ -172,7 +172,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | DATA-15 | Rent caps | City open data | V1 | todo |
 | DATA-16 | Town-level crime, neighborhood profile | SSMSI, INSEE | V2 | todo |
 | DATA-17 | Cell towers | ANFR | V2 | todo |
-| DATA-18 | Neighborhood vibe, quiet / lively (noise + density of bars, restaurants, nightlife) | Noise maps, OSM | V1 | todo |
+| DATA-18 | Neighborhood vibe, calm / balanced / lively (density of bars, restaurants, nightlife): Île-de-France done (gradient map shipped with the extension); other regions todo | OSM | V1 | doing |
 | DATA-19 | Activities nearby (sport, culture, leisure, parks) | OSM, data.gouv (sports facilities) | V1 | todo |
 | DATA-20 | Shops nearby, by category (groceries, bakery, restaurants, services…) | OSM | V1 | todo |
 | DATA-21 | Supermarkets: size (hypermarket / supermarket / convenience) and price range (hard-discount → premium, by brand), as a "store within N min on foot" criterion, stores on the settings map and a "Shops around" view of a listing: Île-de-France done (store list shipped with the extension); other regions todo | OSM (`shop=supermarket`, `brand`) | V1 | doing |
@@ -185,7 +185,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 - **DATA-22 markets** (S once the POI pack exists). `amenity=marketplace` with `opening_hours`: parse the days (simple `Mo,We,Sa 07:00-13:30` forms; show the raw text otherwise); city open data (Paris "marchés découverts") to fill gaps. Badge: "Market Monge, Wed, Fri, Sun: 6 min".
 - **DATA-19 activities** (S). Categories above; one criterion per category the user picks (e.g. "swimming pool within 15 min").
 - **DATA-13 healthcare and green spaces** (S). Pharmacies and doctors from OSM first; parks as polygons → distance to the nearest edge (store the polygon centroid and area, or a few points per park).
-- **DATA-18 vibe** (M). Count bars, pubs, nightclubs, restaurants within 200 m → "quiet / lively" scale; combine with DATA-05 noise once it exists. The user picks quiet or lively.
+- **DATA-18 vibe** (M, Île-de-France done). One Overpass query (CSV) → `scripts/build-vibe.mjs` counts bars (bar, pub, nightclub, biergarten) and places to eat (restaurant, fast food, café, food court) within 200 m of every ~100 m pixel; PNG value = bars × 16 + places to eat, each stored as a step (exact up to 6, then at least 8 … 50). Scale: 2 × bars + places to eat, calm ≤ 10, lively ≥ 45 (calibrated on known streets); the user picks the vibe wanted, the neighboring one gets half the points. Left: late opening hours (`opening_hours`), other regions with the data packs (COVER-04).
 
 *MVP data (roadmap step 2, all through CORE-03)*
 - **DATA-03 DVF price per m²** (M). Sales of the last 3 years around the listing: either the Cerema "API données foncières" (DVF+, open, by town or bounding box) or Etalab's geolocated DVF files per town. Keep flats only (type local = Appartement), compute the median €/m² within ~500 m (widen until ≥ 10 sales), compare with the listing's price per m² (purchases only; rentals skip it, see DATA-15). Badge: "6 % below nearby sales (median 10,450 €/m², 38 sales)". Start with a spike to pick the source (bounding-box query vs per-town file size).

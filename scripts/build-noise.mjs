@@ -20,7 +20,7 @@
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deflateSync } from 'node:zlib';
+import { grayPng } from './lib/png.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = join(ROOT, 'src/public/noise');
@@ -234,42 +234,7 @@ for (let row = 0; row < height; row++) {
   }
 }
 
-// ---- PNG (8-bit grayscale, filter "up" per row) ----------------------------------------------
-function crc32(buffer) {
-  let crc = ~0;
-  for (const byte of buffer) {
-    crc ^= byte;
-    for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
-  }
-  return ~crc >>> 0;
-}
-const chunk = (type, data) => {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(body));
-  return Buffer.concat([length, body, crc]);
-};
-const raw = Buffer.alloc((outWidth + 1) * outHeight);
-for (let row = 0; row < outHeight; row++) {
-  raw[row * (outWidth + 1)] = 2; // "up" filter: rows repeat a lot
-  for (let col = 0; col < outWidth; col++) {
-    const above = row > 0 ? out[(row - 1) * outWidth + col] : 0;
-    raw[row * (outWidth + 1) + 1 + col] = (out[row * outWidth + col] - above) & 0xff;
-  }
-}
-const header = Buffer.alloc(13);
-header.writeUInt32BE(outWidth, 0);
-header.writeUInt32BE(outHeight, 4);
-header[8] = 8; // bit depth
-header[9] = 0; // grayscale
-const png = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  chunk('IHDR', header),
-  chunk('IDAT', deflateSync(raw, { level: 9 })),
-  chunk('IEND', Buffer.alloc(0)),
-]);
+const png = grayPng(outWidth, outHeight, out);
 
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(join(OUT_DIR, 'idf-lden.png'), png);

@@ -1,11 +1,13 @@
-import { browser } from 'wxt/browser';
+import { browser, type PublicPath } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { createDistrictLocator, geocodeDistrict } from '@/lib/locate';
 import { isMessage } from '@/lib/messages';
 import { aroundHash, placementHash, sanitizeTarget } from '@/lib/placements';
 import { getCachedDistrict, setCachedDistrict } from '@/lib/storage';
 import { isValidLngLat } from '@/lib/geo';
-import { loadNoiseGrid, NOISE_META_PATH, NOISE_PATH, noiseAt, type NoiseGrid } from '@/lib/noise';
+import { NOISE_META_PATH, NOISE_PATH, noiseAt } from '@/lib/noise';
+import { loadGrid, type Grid } from '@/lib/raster';
+import { VIBE_META_PATH, VIBE_PATH, vibeAt } from '@/lib/vibe';
 import { nearestStore, sanitizeStores, sanitizeSupermarketRule, STORES_PATH, type StoreData } from '@/lib/supermarkets';
 
 // The locator keeps only in-memory request bookkeeping, which may be lost at any time without
@@ -27,18 +29,24 @@ const loadStores = () =>
       return null;
     }));
 
-// Noise map: loaded on the first lookup (~240 KB image, ~1.6 MB decoded).
-let noise: Promise<NoiseGrid | null> | null = null;
-const loadNoise = () =>
-  (noise ??= Promise.all([
-    fetch(browser.runtime.getURL(NOISE_PATH)).then((response) => response.arrayBuffer()),
-    fetch(browser.runtime.getURL(NOISE_META_PATH)).then((response) => response.json()),
-  ])
-    .then(([png, meta]) => loadNoiseGrid(new Uint8Array(png), meta))
-    .catch(() => {
-      noise = null;
-      return null;
-    }));
+/** A gradient map, loaded on its first lookup and kept while the background lives. */
+
+function gridLoader(path: PublicPath, metaPath: PublicPath): () => Promise<Grid | null> {
+  let grid: Promise<Grid | null> | null = null;
+  return () =>
+    (grid ??= Promise.all([
+      fetch(browser.runtime.getURL(path)).then((response) => response.arrayBuffer()),
+      fetch(browser.runtime.getURL(metaPath)).then((response) => response.json()),
+    ])
+      .then(([png, meta]) => loadGrid(new Uint8Array(png), meta))
+      .catch(() => {
+        grid = null;
+        return null;
+      }));
+}
+// Noise: ~240 KB image, ~1.6 MB decoded. Vibe: ~2 MB decoded.
+const loadNoise = gridLoader(NOISE_PATH, NOISE_META_PATH);
+const loadVibe = gridLoader(VIBE_PATH, VIBE_META_PATH);
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(({ reason }) => {
@@ -67,6 +75,11 @@ export default defineBackground(() => {
       if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
       const point = message.lngLat;
       return loadNoise().then((grid) => (grid ? noiseAt(grid, [point[0], point[1]]) : null));
+    }
+    if (message.type === 'vibe-at') {
+      if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      const point = message.lngLat;
+      return loadVibe().then((grid) => (grid ? vibeAt(grid, [point[0], point[1]]) : null));
     }
     if (message.type === 'nearest-store') {
       const rule = sanitizeSupermarketRule(message.rule);
