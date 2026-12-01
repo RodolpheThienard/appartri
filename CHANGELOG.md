@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Fixed
+- End-to-end test "places a listing by hand" was flaky: its click on the map could land on a place marker. It now waits for the map to stop moving and clicks off-center
+
 ### Changed
 - The repository is public: the website is served from its `gh-pages` branch (`npm run site:publish`), and ideas / bug reports from the website open issues here for everyone
 

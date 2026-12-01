@@ -958,8 +958,12 @@ describe('Extension on Firefox', () => {
       expect(await waitForMap(driver)).toBe('ready');
       await driver.wait(async () => (await bodyData(driver, 'editor-mode')) === 'place-listing', 10_000);
       expect(await driver.findElement(By.css('#mode-hint-text')).getText()).toContain('Versailles');
-      await driver.sleep(1500); // the map flies to the listing's district
-      await driver.findElement(By.css('#map canvas.maplibregl-canvas')).click();
+      // The map may fly to the listing's position when it has one: wait until it is still.
+      await driver.sleep(300);
+      await driver.wait(async () => (await bodyData(driver, 'map-moving')) !== '1', 10_000);
+      // Click a little off-center: a place marker may sit at the very center of the map.
+      const canvas = await driver.findElement(By.css('#map canvas.maplibregl-canvas'));
+      await driver.actions().move({ origin: canvas, x: 60, y: 40 }).click().perform();
       await driver.wait(async () => (await bodyData(driver, 'listing-placed')) === 'lbc:1000000002', 10_000);
       expect(await bodyData(driver, 'editor-mode')).toBe('idle');
       expect(await driver.findElements(By.css('#placements-list [data-placement-id="lbc:1000000002"]'))).toHaveLength(1);

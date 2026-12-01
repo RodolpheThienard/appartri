@@ -122,7 +122,12 @@ function initMap(container: HTMLElement, view: MapView, locale: Locale): Map | n
     const { lng, lat } = map.getCenter();
     void saveMapView({ center: [lng, lat], zoom: map.getZoom() });
   });
-  // Markers read by the E2E tests.
+  // Markers read by the E2E tests: whether the map is moving (a fly-to ends on moveend), its zoom.
+  map.on('movestart', () => (document.body.dataset.mapMoving = '1'));
+  map.on('moveend', () => {
+    document.body.dataset.mapMoving = '0';
+    document.body.dataset.mapZoom = map.getZoom().toFixed(3);
+  });
   map.once('load', () => {
     document.body.dataset.mapZoom = map.getZoom().toFixed(3);
     document.body.dataset.mapState = 'ready';
