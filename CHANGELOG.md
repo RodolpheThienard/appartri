@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-01
+
 ### Changed
 - Lighter on portal pages: drawing the badges no longer triggers another full pass over the results, DOM changes are not inspected while an update is already on its way, the layout of new result cards is read once per pass instead of once per card, and a badge's style sheet is parsed once rather than on every update.
 
@@ -240,7 +242,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.17.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.17.2...HEAD
+[0.17.2]: https://github.com/RodolpheThienard/appartri/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/RodolpheThienard/appartri/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/RodolpheThienard/appartri/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/RodolpheThienard/appartri/compare/v0.16.0...v0.16.1
