@@ -1,7 +1,7 @@
 /**
  * "My criteria" section (MAP-06): limits on the listing itself (price, price per m², surface,
  * rooms, energy class), and, in the "Shops nearby" section, a grocery store within walking
- * distance (DATA-21), and in the "Neighborhood" section noise (DATA-05) and vibe (DATA-18); each one optional, weighted and possibly a deal-breaker.
+ * distance (DATA-21) and food shops (DATA-20), and in the "Neighborhood" section noise (DATA-05) and vibe (DATA-18); each one optional, weighted and possibly a deal-breaker.
  * Saved to the profile on every change; content scripts re-score live.
  */
 import { formatDecimal, parseDecimal, t, type Locale, type MessageKey } from '@/lib/i18n';
@@ -17,6 +17,7 @@ import {
 } from '@/lib/profile';
 import { DEFAULT_MAX_NOISE, NOISE_LEVELS } from '@/lib/noise';
 import { DEFAULT_VIBE, VIBES, type Vibe } from '@/lib/vibe';
+import { DEFAULT_SHOPS_RULE, FOOD_SHOPS, MAX_SHOP_MINUTES, type ShopsRule } from '@/lib/shops';
 import { saveCriteria } from '@/lib/storage';
 import {
   DEFAULT_SUPERMARKET_RULE,
@@ -41,8 +42,8 @@ export class CriteriaEditor {
   }
 
   private update(
-    key: CriterionKey | 'supermarket' | 'noise' | 'vibe',
-    criterion: Criterion<number | EnergyClass | SupermarketRule | Vibe> | undefined,
+    key: CriterionKey | 'supermarket' | 'shops' | 'noise' | 'vibe',
+    criterion: Criterion<number | EnergyClass | SupermarketRule | ShopsRule | Vibe> | undefined,
   ): void {
     const next: Record<string, unknown> = { ...this.criteria };
     if (criterion) next[key] = criterion;
@@ -55,7 +56,7 @@ export class CriteriaEditor {
     const tr = (key: MessageKey) => t(this.locale, key);
     $('criteria-list').replaceChildren(...CRITERION_KEYS.map((key) => this.renderCriterion(key, tr)));
     // Shown in the "Shops nearby" section.
-    $('shops-list').replaceChildren(this.renderSupermarket(tr));
+    $('shops-list').replaceChildren(this.renderSupermarket(tr), this.renderShops(tr));
     // Shown in the "Neighborhood" section.
     $('neighborhood-list').replaceChildren(this.renderNoise(tr), this.renderVibe(tr));
   }
@@ -195,6 +196,56 @@ export class CriteriaEditor {
       prices,
       ...this.weighting(current, save, tr),
       el('p', { className: 'full hint-text', textContent: tr('options.criteria.supermarketHint') }),
+    );
+    return card;
+  }
+
+  private renderShops(tr: (key: MessageKey) => string): HTMLElement {
+    const current = this.criteria.shops;
+    const card = el('div', { className: `card criterion${current ? '' : ' off'}`, dataset: { criterion: 'shops' } });
+    const enabled = el('input', { type: 'checkbox', checked: current !== undefined });
+    enabled.addEventListener('change', () => {
+      const value = { ...DEFAULT_SHOPS_RULE, kinds: [...DEFAULT_SHOPS_RULE.kinds] };
+      this.update('shops', enabled.checked ? { value, dealBreaker: false, weight: 2 } : undefined);
+      this.render();
+    });
+    card.append(el('label', { className: 'full check' }, enabled, tr('options.criteria.shops')));
+    if (!current) return card;
+    const save = () => this.update('shops', { ...current, value: { ...current.value, kinds: [...current.value.kinds] } });
+
+    const minutes = el('input', { type: 'text', inputMode: 'numeric', value: String(current.value.minutes) });
+    minutes.dataset.role = 'minutes';
+    minutes.addEventListener('change', () => {
+      const typed = parseDecimal(minutes.value);
+      current.value.minutes = Math.round(clamp(typed ?? current.value.minutes, 1, MAX_SHOP_MINUTES));
+      minutes.value = String(current.value.minutes);
+      save();
+    });
+
+    // Kinds: at least one stays checked.
+    const kinds = el('div', { className: 'full prices' });
+    const boxes = FOOD_SHOPS.map((shop) => {
+      const box = el('input', { type: 'checkbox', checked: current.value.kinds.includes(shop), value: shop });
+      box.dataset.shop = shop;
+      box.addEventListener('change', () => {
+        const next = FOOD_SHOPS.filter((s) => boxes.find((b) => b.value === s)?.checked);
+        if (next.length === 0) {
+          box.checked = true;
+          return;
+        }
+        current.value.kinds = next;
+        save();
+      });
+      kinds.append(el('label', { className: 'check' }, box, tr(`badge.shopKind.${shop}` as MessageKey)));
+      return box;
+    });
+
+    card.append(
+      el('label', {}, tr('options.criteria.supermarketMinutes'), minutes),
+      el('span', { className: 'full field-label', textContent: tr('options.criteria.shopsKinds') }),
+      kinds,
+      ...this.weighting(current, save, tr),
+      el('p', { className: 'full hint-text', textContent: tr('options.criteria.shopsHint') }),
     );
     return card;
   }

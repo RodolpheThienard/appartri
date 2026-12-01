@@ -35,6 +35,8 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
       return 'criteria';
     case 'supermarket':
     case 'supermarket-unknown':
+    case 'shop':
+    case 'shops-unknown':
       return 'shops';
     case 'noise':
     case 'noise-unknown':
@@ -42,6 +44,8 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
     case 'vibe':
     case 'vibe-unknown':
       return 'vibe';
+    case 'shops-around':
+      return 'nearbyShops';
     case 'density':
       return 'density';
     default:
@@ -88,6 +92,14 @@ export function describeReason(reason: Reason, locale: Locale): string {
     }
     case 'supermarket-unknown':
       return t(locale, 'badge.supermarketUnknown');
+    case 'shop': {
+      const kind = t(locale, `badge.shopKind.${reason.kind}` as MessageKey);
+      if (!reason.shop) return withDealBreaker(t(locale, 'badge.shopNone', { kind, limit: reason.limit }), true, reason.dealBreaker, locale);
+      const params = { kind, name: reason.shop.name || kind, minutes: reason.shop.minutes, limit: reason.limit };
+      return withDealBreaker(t(locale, reason.ok ? 'badge.shopOk' : 'badge.shopTooFar', params), !reason.ok, reason.dealBreaker, locale);
+    }
+    case 'shops-unknown':
+      return t(locale, 'badge.shopsUnknown');
     case 'noise': {
       const band = reason.level < 55 ? t(locale, 'badge.noiseQuiet') : t(locale, 'badge.noiseBand', { from: reason.level, to: reason.level + 5 });
       const params = { band, limit: reason.limit + 5 };
@@ -114,6 +126,10 @@ export function describeReason(reason: Reason, locale: Locale): string {
     }
     case 'vibe-unknown':
       return t(locale, 'badge.vibeUnknown');
+    case 'shops-around':
+      return t(locale, 'badge.shopsAroundInfo', {
+        list: reason.items.map((item) => t(locale, 'badge.shopsAroundItem', { kind: t(locale, `badge.shopKind.${item.kind}` as MessageKey), minutes: item.minutes })).join(', '),
+      });
     case 'density':
       return t(locale, 'badge.density', {
         density: formatNumber(locale, Math.round(reason.perKm2 / 100) * 100, 0),

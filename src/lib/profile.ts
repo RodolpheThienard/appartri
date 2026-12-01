@@ -4,6 +4,7 @@ import { isLanguagePreference, type LanguagePreference } from './i18n';
 import { sanitizeAdvanced, type AdvancedSettings } from './advanced';
 import { sanitizeMaxNoise } from './noise';
 import { sanitizeVibe, type Vibe } from './vibe';
+import { sanitizeShopsRule, type ShopsRule } from './shops';
 import { sanitizeSupermarketRule, type SupermarketRule } from './supermarkets';
 
 export interface MapView {
@@ -69,6 +70,8 @@ export interface ListingCriteria {
   energyClass?: Criterion<EnergyClass>;
   /** A grocery store nearby (needs the listing's position, unlike the others). */
   supermarket?: Criterion<SupermarketRule>;
+  /** Food shops nearby: each kind picked within a walking time (needs the position). */
+  shops?: Criterion<ShopsRule>;
   /** Loudest road / rail noise band accepted (Lden lower bound, dB), around the listing. */
   noise?: Criterion<number>;
   /** Neighborhood vibe wanted (bars and places to eat around the listing). */
@@ -76,7 +79,7 @@ export interface ListingCriteria {
 }
 
 /** Criteria read from the listing itself. */
-export type CriterionKey = Exclude<keyof ListingCriteria, 'supermarket' | 'noise' | 'vibe'>;
+export type CriterionKey = Exclude<keyof ListingCriteria, 'supermarket' | 'shops' | 'noise' | 'vibe'>;
 export const CRITERION_KEYS: readonly CriterionKey[] = ['maxPrice', 'maxPricePerM2', 'minSurface', 'minRooms', 'energyClass'];
 
 /** Value offered when the user turns a criterion on. */
@@ -236,6 +239,10 @@ export function sanitizeCriteria(input: unknown): ListingCriteria {
   const supermarket = asRecord(c.supermarket);
   const rule = sanitizeSupermarketRule(supermarket?.value);
   if (supermarket && rule) criteria.supermarket = { value: rule, dealBreaker: supermarket.dealBreaker === true, weight: sanitizeWeight(supermarket.weight) };
+  // Added in v0.21.
+  const shops = asRecord(c.shops);
+  const shopsRule = sanitizeShopsRule(shops?.value);
+  if (shops && shopsRule) criteria.shops = { value: shopsRule, dealBreaker: shops.dealBreaker === true, weight: sanitizeWeight(shops.weight) };
   // Added in v0.17.
   const noise = asRecord(c.noise);
   const maxNoise = sanitizeMaxNoise(noise?.value);

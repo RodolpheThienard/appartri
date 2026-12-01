@@ -5,6 +5,7 @@ import type { PlacementTarget } from './placements';
 import type { NoiseLookup } from './noise';
 import type { VibeLookup } from './vibe';
 import type { DensityLookup } from './density';
+import type { ShopsLookup, ShopsRule, ShopsSummary } from './shops';
 import type { StoreLookup, SupermarketRule } from './supermarkets';
 
 export type Message =
@@ -16,6 +17,10 @@ export type Message =
   | { type: 'view-around'; target: PlacementTarget }
   /** Nearest grocery store matching the rule (the store list lives in the background). */
   | { type: 'nearest-store'; lngLat: LngLat; rule: SupermarketRule }
+  /** Nearest food shop of each kind in the rule (same shop file). */
+  | { type: 'nearest-shops'; lngLat: LngLat; rule: ShopsRule }
+  /** Nearest grocery store and food shop of each kind (information line). */
+  | { type: 'shops-summary'; lngLat: LngLat }
   /** Road / rail noise band at a position (the noise map lives in the background). */
   | { type: 'noise-at'; lngLat: LngLat }
   /** Bars and places to eat around a position (the vibe map lives in the background). */
@@ -26,6 +31,9 @@ export type Message =
 export type LocateDistrictResponse = LocateResult;
 /** Null when the store list could not be loaded. */
 export type NearestStoreResponse = StoreLookup | null;
+/** Null when the shop file could not be loaded. */
+export type NearestShopsResponse = ShopsLookup | null;
+export type ShopsSummaryResponse = ShopsSummary | null;
 /** Null when the noise map could not be loaded. */
 export type NoiseAtResponse = NoiseLookup | null;
 /** Null when the vibe map could not be loaded. */
@@ -47,8 +55,10 @@ export function isMessage(value: unknown): value is Message {
     case 'noise-at':
     case 'vibe-at':
     case 'density-at':
+    case 'shops-summary':
       return Array.isArray((value as { lngLat?: unknown }).lngLat);
     case 'nearest-store':
+    case 'nearest-shops':
       return Array.isArray((value as { lngLat?: unknown }).lngLat) && typeof (value as { rule?: unknown }).rule === 'object';
     default:
       return false;

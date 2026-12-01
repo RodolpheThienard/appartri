@@ -14,7 +14,7 @@ import { el } from './dom';
 export const FOCUS_GROUPS = {
   places: ['isochrones-fill', 'isochrones-line'],
   zones: ['zones-fill', 'zones-line', 'draft-line', 'draft-points'],
-  shops: ['stores-circle', 'around-fill', 'around-line'],
+  shops: ['stores-circle', 'food-circle', 'around-fill', 'around-line'],
   neighborhood: ['noise-raster', 'vibe-raster', 'density-raster'],
   placements: [],
 } as const satisfies Record<string, readonly string[]>;

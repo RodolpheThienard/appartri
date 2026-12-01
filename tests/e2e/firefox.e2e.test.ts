@@ -913,7 +913,30 @@ describe('Extension on Firefox', () => {
       await patchStoredProfile(driver, { criteria: {} });
       await reloadOptions(driver);
       await driver.switchTo().window(listTab);
-      await driver.wait(async () => !(await badgeText('lbc:1000000001')).includes('on foot'), 10_000);
+      await driver.wait(async () => !/\(supermarket, hard-discount\)/.test(await badgeText('lbc:1000000001')), 10_000);
+    });
+
+    it('checks for food shops within walking distance, one line per kind', async () => {
+      await driver.switchTo().window(optionsHandle);
+      const card = (css: string) => driver.findElement(By.css(`[data-criterion="shops"] ${css}`));
+      await clickInSidebar(await card('input[type="checkbox"]'));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.shops !== undefined, 10_000);
+      expect((await readStoredProfile(driver)).criteria.shops).toEqual({ value: { minutes: 10, kinds: ['bakery'] }, dealBreaker: false, weight: 2 });
+      await clickInSidebar(await card('input[data-shop="butcher"]'));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.shops?.value?.kinds?.join() === 'bakery,butcher', 10_000);
+
+      await driver.switchTo().window(listTab);
+      // Jardin des Plantes (Paris 5e): a bakery and a butcher within 20 minutes' walk.
+      await driver.wait(async () => {
+        const text = await badgeText('lbc:1000000001');
+        return /\(bakery\): \d+ min on foot/.test(text) && /butcher/.test(text);
+      }, 10_000);
+
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, { criteria: {} });
+      await reloadOptions(driver);
+      await driver.switchTo().window(listTab);
+      await driver.wait(async () => !/\(bakery\): \d+ min on foot/.test(await badgeText('lbc:1000000001')), 10_000);
     });
 
     it('checks road and rail noise from the noise map it ships, and draws it on the map', async () => {
@@ -1038,6 +1061,9 @@ describe('Extension on Firefox', () => {
       // details are behind "Show all".
       await driver.wait(async () => /district|Estimated from/.test((await lines('lbc:1000000001')).folded), 20_000);
       expect(JSON.stringify(await lines('lbc:1000000001'))).not.toContain('Population density');
+      // The shops around too (information), with their walking times.
+      await driver.wait(async () => /Shops on foot: .*bakery \d+ min/.test((await lines('lbc:1000000001')).folded), 10_000);
+      expect((await lines('lbc:1000000001')).shown).not.toContain('Shops on foot');
       expect((await lines('lbc:1000000001')).toggle).toMatch(/Show all \(\d+ more\)/);
       // Really hidden in Firefox until "Show all" (kept on this badge), then hidden again.
       const foldedShown = () =>
@@ -1123,6 +1149,10 @@ describe('Extension on Firefox', () => {
       // The stores are drawn on the map, and the listing marked.
       await driver.wait(async () => Number(await bodyData(driver, 'stores-shown')) > 3000, 10_000);
       expect(await driver.findElements(By.css('.around-marker'))).toHaveLength(1);
+      // Food shops too: on the map, counted by kind, the nearest of each kind listed.
+      expect(Number(await bodyData(driver, 'food-shown'))).toBeGreaterThan(5000);
+      expect(Number(await around.getAttribute('data-food-within'))).toBeGreaterThan(0);
+      expect(await around.findElements(By.css('ul.food li[data-shop="bakery"]'))).toHaveLength(1);
       // A store of the list: the map shows its name.
       const first = await around.findElement(By.css('li'));
       const name = await first.findElement(By.css('b')).getText();

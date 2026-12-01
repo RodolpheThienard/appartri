@@ -3,8 +3,8 @@
  * price range (hard-discount → high), from the store's brand.
  *
  * Data: Île-de-France stores from OpenStreetMap (© OpenStreetMap contributors, ODbL), shipped
- * with the extension in `src/public/shops/idf.json` (scripts/build-supermarkets.mjs): nothing is
- * sent anywhere. The background script loads it once and answers lookups from content scripts.
+ * with the extension in `src/public/shops/idf.json` (scripts/build-shops.mjs), the file shared
+ * with the food shops (shops.ts): nothing is sent anywhere. The background script loads it once and answers lookups from content scripts.
  *
  * Walking time: straight-line distance × 1.25 (detours) at 1.25 m/s, i.e. 60 m of straight line
  * per minute — the same walking model as the public transport estimate (transit.ts).
@@ -147,26 +147,53 @@ export function matchesRule(store: StoreClass, rule: SupermarketRule): boolean {
   return rule.prices.includes(store.price);
 }
 
+/**
+ * Kinds of shops in the file (src/lib/shops.ts for the food shops). Grocery stores first: their
+ * index is the OSM tag (0 convenience, 1 supermarket) `classifyStore` takes.
+ */
+export const POI_CATEGORIES = ['convenience', 'supermarket', 'greengrocer', 'bakery', 'butcher', 'cheese', 'seafood', 'deli'] as const;
+export type PoiCategory = (typeof POI_CATEGORIES)[number];
+/** Kinds that are grocery stores (size and price range). */
+const isStoreKind = (kind: number) => kind <= 1;
+
 export interface StoreData {
   date: string;
   names: string[];
-  /** [lng, lat, name index, kind, …] */
+  /** [lng, lat, name index, kind (index in POI_CATEGORIES), …] */
   shops: number[];
 }
 
-/** Validates the shipped store file (null when unusable). */
+/**
+ * Validates the shipped shop file (null when unusable). Version 2 (DATA-20): `categories` names
+ * the kinds, positions are integers in 1e-5 degrees from `origin`; kinds this build does not know
+ * are skipped. Version 1: grocery stores only, absolute positions.
+ */
 export function sanitizeStores(input: unknown): StoreData | null {
   const data = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : null;
-  if (!data || data.v !== 1 || !Array.isArray(data.names) || !Array.isArray(data.shops)) return null;
-  if (data.shops.length % 4 !== 0 || !data.shops.every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
-  return { date: String(data.date ?? ''), names: data.names.map(String), shops: data.shops as number[] };
+  if (!data || !Array.isArray(data.names)) return null;
+  const list = data.v === 2 ? data.pois : data.v === 1 ? data.shops : null;
+  if (!Array.isArray(list) || list.length % 4 !== 0 || !list.every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
+  const names = data.names.map(String);
+  if (data.v === 1) return { date: String(data.date ?? ''), names, shops: list as number[] };
+  const origin = data.origin;
+  if (!Array.isArray(origin) || typeof origin[0] !== 'number' || typeof origin[1] !== 'number' || !Array.isArray(data.categories)) return null;
+  const kinds = data.categories.map((name) => POI_CATEGORIES.indexOf(name as PoiCategory));
+  const [x0, y0] = [Math.round(origin[0] * 1e5), Math.round(origin[1] * 1e5)];
+  const shops: number[] = [];
+  for (let i = 0; i < list.length; i += 4) {
+    const kind = kinds[list[i + 3]!] ?? -1;
+    if (kind < 0) continue;
+    shops.push((x0 + list[i]!) / 1e5, (y0 + list[i + 1]!) / 1e5, list[i + 2]!, kind);
+  }
+  return { date: String(data.date ?? ''), names, shops };
 }
 
 /** Grid cell size, in degrees (about 1.1 km north–south, 0.7 km east–west around Paris). */
 const CELL = 0.01;
 
 interface StoreIndex {
-  classes: StoreClass[];
+  /** Null for shops that are not grocery stores. */
+  classes: (StoreClass | null)[];
   cells: Map<string, number[]>;
   bbox: [minLng: number, minLat: number, maxLng: number, maxLat: number];
 }
@@ -176,14 +203,15 @@ const indexes = new WeakMap<StoreData, StoreIndex>();
 function indexOf(data: StoreData): StoreIndex {
   let index = indexes.get(data);
   if (index) return index;
-  const classes: StoreClass[] = [];
+  const classes: (StoreClass | null)[] = [];
   const cells = new Map<string, number[]>();
   const bbox: StoreIndex['bbox'] = [Infinity, Infinity, -Infinity, -Infinity];
   const shops = data.shops;
   for (let i = 0; i < shops.length; i += 4) {
     const lng = shops[i]!;
     const lat = shops[i + 1]!;
-    classes.push(classifyStore(data.names[shops[i + 2]!] ?? '', shops[i + 3]!));
+    const kind = shops[i + 3]!;
+    classes.push(isStoreKind(kind) ? classifyStore(data.names[shops[i + 2]!] ?? '', kind) : null);
     const key = `${Math.floor(lng / CELL)}|${Math.floor(lat / CELL)}`;
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key)!.push(i / 4);
@@ -211,15 +239,13 @@ export const walkMinutes = (meters: number): number => meters / WALK_METERS_PER_
 /** Radius searched for a rule: twice its time, so a slightly-too-far store still scores a bit. */
 export const searchMeters = (rule: SupermarketRule): number => 2 * rule.minutes * WALK_METERS_PER_MINUTE;
 
-/** Nearest store matching the rule, within `maxMeters` of the point. */
-export function nearestStore(data: StoreData, point: LngLat, rule: SupermarketRule, maxMeters = searchMeters(rule)): StoreLookup {
-  const { classes, cells, bbox } = indexOf(data);
+/** The nearest shop `accept`s (by index), within `maxMeters`; 'outside' beyond the data's area. */
+export function nearestPoi(data: StoreData, point: LngLat, accept: (index: number) => boolean, maxMeters: number): { index: number; meters: number } | 'none' | 'outside' {
+  const { cells, bbox } = indexOf(data);
   const [lng, lat] = point;
   // About 2 km of margin around the data: beyond it, no data rather than "no store".
   const margin = 0.03;
-  if (lng < bbox[0] - margin || lng > bbox[2] + margin || lat < bbox[1] - margin || lat > bbox[3] + margin) {
-    return { status: 'outside' };
-  }
+  if (lng < bbox[0] - margin || lng > bbox[2] + margin || lat < bbox[1] - margin || lat > bbox[3] + margin) return 'outside';
   const dLat = maxMeters / 111_320;
   const dLng = dLat / Math.cos((lat * Math.PI) / 180);
   let best = -1;
@@ -227,7 +253,7 @@ export function nearestStore(data: StoreData, point: LngLat, rule: SupermarketRu
   for (let x = Math.floor((lng - dLng) / CELL); x <= Math.floor((lng + dLng) / CELL); x++) {
     for (let y = Math.floor((lat - dLat) / CELL); y <= Math.floor((lat + dLat) / CELL); y++) {
       for (const i of cells.get(`${x}|${y}`) ?? []) {
-        if (!matchesRule(classes[i]!, rule)) continue;
+        if (!accept(i)) continue;
         const meters = distanceKm(point, [data.shops[i * 4]!, data.shops[i * 4 + 1]!]) * 1000;
         if (meters <= bestMeters) {
           best = i;
@@ -236,9 +262,21 @@ export function nearestStore(data: StoreData, point: LngLat, rule: SupermarketRu
       }
     }
   }
-  if (best < 0) return { status: 'none' };
-  const { size, price } = classes[best]!;
-  return { status: 'found', name: data.names[data.shops[best * 4 + 2]!] ?? '', size, ...(price ? { price } : {}), meters: Math.round(bestMeters) };
+  return best < 0 ? 'none' : { index: best, meters: Math.round(bestMeters) };
+}
+
+/** Kind (index in POI_CATEGORIES) of the shop at `index`. */
+export const poiKind = (data: StoreData, index: number): number => data.shops[index * 4 + 3]!;
+/** Name of the shop at `index` ('' when unnamed). */
+export const poiName = (data: StoreData, index: number): string => data.names[data.shops[index * 4 + 2]!] ?? '';
+
+/** Nearest store matching the rule, within `maxMeters` of the point. */
+export function nearestStore(data: StoreData, point: LngLat, rule: SupermarketRule, maxMeters = searchMeters(rule)): StoreLookup {
+  const { classes } = indexOf(data);
+  const found = nearestPoi(data, point, (i) => classes[i] !== null && matchesRule(classes[i]!, rule), maxMeters);
+  if (found === 'outside' || found === 'none') return { status: found };
+  const { size, price } = classes[found.index]!;
+  return { status: 'found', name: poiName(data, found.index), size, ...(price ? { price } : {}), meters: found.meters };
 }
 
 export interface NearbyStore extends StoreClass {
@@ -257,19 +295,40 @@ export function storesAround(data: StoreData, point: LngLat, maxMeters: number, 
   for (let x = Math.floor((lng - dLng) / CELL); x <= Math.floor((lng + dLng) / CELL); x++) {
     for (let y = Math.floor((lat - dLat) / CELL); y <= Math.floor((lat + dLat) / CELL); y++) {
       for (const i of cells.get(`${x}|${y}`) ?? []) {
+        if (!classes[i]) continue;
         const at: LngLat = [data.shops[i * 4]!, data.shops[i * 4 + 1]!];
         const meters = distanceKm(point, at) * 1000;
-        if (meters <= maxMeters) found.push({ name: data.names[data.shops[i * 4 + 2]!] ?? '', lngLat: at, meters: Math.round(meters), ...classes[i]! });
+        if (meters <= maxMeters) found.push({ name: poiName(data, i), lngLat: at, meters: Math.round(meters), ...classes[i] });
       }
     }
   }
   return found.sort((a, b) => a.meters - b.meters).slice(0, limit);
 }
 
-/** Every store with its class, for the settings map. */
+/** Every grocery store with its class, for the settings map. */
 export function allStores(data: StoreData): (StoreClass & { name: string; lngLat: LngLat })[] {
   const { classes } = indexOf(data);
-  return classes.map((store, i) => ({ ...store, name: data.names[data.shops[i * 4 + 2]!] ?? '', lngLat: [data.shops[i * 4]!, data.shops[i * 4 + 1]!] }));
+  return classes.flatMap((store, i) => (store ? [{ ...store, name: poiName(data, i), lngLat: [data.shops[i * 4]!, data.shops[i * 4 + 1]!] as LngLat }] : []));
+}
+
+/** Every shop of the kinds given, nearest first, within `maxMeters` (at most `limit`). */
+export function poisAround(data: StoreData, point: LngLat, kinds: readonly number[], maxMeters: number, limit = Infinity): { index: number; lngLat: LngLat; meters: number }[] {
+  const { cells } = indexOf(data);
+  const [lng, lat] = point;
+  const dLat = maxMeters / 111_320;
+  const dLng = dLat / Math.cos((lat * Math.PI) / 180);
+  const found: { index: number; lngLat: LngLat; meters: number }[] = [];
+  for (let x = Math.floor((lng - dLng) / CELL); x <= Math.floor((lng + dLng) / CELL); x++) {
+    for (let y = Math.floor((lat - dLat) / CELL); y <= Math.floor((lat + dLat) / CELL); y++) {
+      for (const i of cells.get(`${x}|${y}`) ?? []) {
+        if (!kinds.includes(poiKind(data, i))) continue;
+        const at: LngLat = [data.shops[i * 4]!, data.shops[i * 4 + 1]!];
+        const meters = distanceKm(point, at) * 1000;
+        if (meters <= maxMeters) found.push({ index: i, lngLat: at, meters: Math.round(meters) });
+      }
+    }
+  }
+  return found.sort((a, b) => a.meters - b.meters).slice(0, limit);
 }
 
 /** Lookup cache key: position (≈1 m) and rule. */

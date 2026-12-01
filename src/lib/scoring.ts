@@ -9,10 +9,12 @@
  * - A grocery store nearby (supermarket criterion): 1 within the walking time, then down to 0
  *   at twice that time; no data where the listing is (outside Île-de-France) is like a criterion
  *   the listing does not mention.
+ * - Food shops (shops criterion): the same for each kind picked (bakery, butcher…), averaged.
  * - Road / rail noise (noise criterion): 1 up to the loudest band accepted, then down to 0 two
  *   bands (10 dB) louder; no map where the listing is (outside the Grand Paris) is skipped.
  * - Neighborhood vibe (vibe criterion): 1 for the vibe wanted (calm / balanced / lively), 0.5 next
  *   to it, 0 at the other end; no map where the listing is (outside Île-de-France) is skipped.
+ * - Shops around (nearest grocery store and food shop of each kind) is information only, like:
  * - Population density is information only: a line at the end of the badge, no effect on the score.
  * - Listing criteria (price, price per m², surface, rooms, energy class) contribute a sub-score
  *   too: 1 when met, then down to 0 (25 % over budget / under surface, 2 rooms or 2 classes off).
@@ -34,6 +36,7 @@ import type { NoiseLookup } from './noise';
 import { weightPoints, type AdvancedSettings } from './advanced';
 import { densityLevel, type DensityLevel, type DensityLookup } from './density';
 import { classifyVibe, vibeSubScore, type Vibe, type VibeLookup } from './vibe';
+import type { FoodShop, ShopsLookup, ShopsSummary, SummaryKind } from './shops';
 import { walkMinutes, type PriceLevel, type StoreLookup, type StoreSize } from './supermarkets';
 import {
   CRITERION_KEYS,
@@ -77,6 +80,10 @@ export type Reason =
     }
   /** No store data where the listing is. */
   | { type: 'supermarket-unknown'; dealBreaker: boolean }
+  /** Nearest food shop of a kind picked; no `shop` when none is within twice the time. */
+  | { type: 'shop'; kind: FoodShop; limit: number; shop?: { name: string; minutes: number }; ok: boolean; dealBreaker: boolean }
+  /** No shop data where the listing is. */
+  | { type: 'shops-unknown'; dealBreaker: boolean }
   /** Road / rail noise band at the listing (`level` 50 = below 55 dB) against the loudest accepted. */
   | { type: 'noise'; level: number; limit: number; ok: boolean; dealBreaker: boolean }
   /** No noise map where the listing is. */
@@ -85,6 +92,8 @@ export type Reason =
   | { type: 'vibe'; vibe: Vibe; bars: number; food: number; late: number; wanted: Vibe; ok: boolean; dealBreaker: boolean }
   /** No vibe map where the listing is. */
   | { type: 'vibe-unknown'; dealBreaker: boolean }
+  /** Nearest grocery store and food shops by kind, walking minutes (information only; kinds a criterion checks left out). */
+  | { type: 'shops-around'; items: { kind: SummaryKind; minutes: number }[] }
   /** Population density around the listing (information only). */
   | { type: 'density'; perKm2: number; level: DensityLevel }
   | { type: 'zone-inside'; name: string }
@@ -114,6 +123,7 @@ export function needsLocation(context: Pick<Profile, 'places' | 'zones'> & { cri
     context.places.length > 0 ||
     context.zones.length > 0 ||
     context.criteria?.supermarket !== undefined ||
+    context.criteria?.shops !== undefined ||
     context.criteria?.noise !== undefined ||
     context.criteria?.vibe !== undefined
   );
@@ -123,10 +133,13 @@ export function needsLocation(context: Pick<Profile, 'places' | 'zones'> & { cri
 export interface Nearby {
   /** Undefined: not looked up (treated as no data). */
   store?: StoreLookup;
+  shops?: ShopsLookup;
   noise?: NoiseLookup;
   vibe?: VibeLookup;
   /** Information only. */
   density?: DensityLookup;
+  /** Information only. */
+  shopsSummary?: ShopsSummary;
 }
 
 /** Criteria the user turned on. */
@@ -222,6 +235,15 @@ function supermarketResult(criterion: NonNullable<ListingCriteria['supermarket']
 
 export function scoreListing(listing: Listing, context: ScoringContext, nearby: Nearby = {}): ScoreResult {
   const result = scoreCriteria(listing, context, nearby);
+  // Shops around: information, whenever something was scored; kinds already in a criterion left out.
+  if (nearby.shopsSummary?.status === 'found' && result.score !== null) {
+    const checked = new Set<SummaryKind>([...(context.criteria?.shops?.value.kinds ?? []), ...(context.criteria?.supermarket ? (['grocery'] as const) : [])]);
+    const items = Object.entries(nearby.shopsSummary.meters)
+      .filter(([kind]) => !checked.has(kind as SummaryKind))
+      .map(([kind, meters]) => ({ kind: kind as SummaryKind, minutes: Math.max(1, Math.round(walkMinutes(meters))) }))
+      .sort((a, b) => a.minutes - b.minutes);
+    if (items.length) result.reasons.push({ type: 'shops-around', items });
+  }
   // Population density: information at the end, whenever something was scored.
   if (nearby.density?.status === 'found' && result.score !== null) {
     result.reasons.push({ type: 'density', perKm2: nearby.density.perKm2, level: densityLevel(nearby.density.perKm2, context.advanced?.density) });
@@ -308,6 +330,30 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
       totalWeight += points(supermarket.weight);
     }
   }
+  // Food shops: one line per kind; the criterion's sub-score is their average.
+  const shops = criteria?.shops;
+  if (shops) {
+    const lookup = nearby.shops;
+    const { dealBreaker, value } = shops;
+    if (!lookup || lookup.status === 'outside') {
+      reasons.push({ type: 'shops-unknown', dealBreaker });
+      if (dealBreaker) uncertain = true;
+    } else {
+      let sum = 0;
+      let allOk = true;
+      for (const kind of value.kinds) {
+        const found = lookup.shops[kind];
+        const minutes = found ? Math.max(1, Math.round(walkMinutes(found.meters))) : undefined;
+        const ok = minutes !== undefined && minutes <= value.minutes;
+        allOk &&= ok;
+        sum += minutes === undefined ? 0 : overLimit(minutes, value.minutes, value.minutes);
+        reasons.push({ type: 'shop', kind, limit: value.minutes, ...(found ? { shop: { name: found.name, minutes: minutes! } } : {}), ok, dealBreaker });
+      }
+      if (!allOk && dealBreaker) dealBreakerFailed = true;
+      weighted += (sum / value.kinds.length) * points(shops.weight);
+      totalWeight += points(shops.weight);
+    }
+  }
   // Noise: listed with the listing criteria.
   const noise = criteria?.noise;
   if (noise) {
@@ -349,6 +395,8 @@ function reorder(reasons: Reason[], placeReasons: Reason[]): Reason[] {
     r.type === 'criterion-unknown' ||
     r.type === 'supermarket' ||
     r.type === 'supermarket-unknown' ||
+    r.type === 'shop' ||
+    r.type === 'shops-unknown' ||
     r.type === 'noise' ||
     r.type === 'noise-unknown' ||
     r.type === 'vibe' ||

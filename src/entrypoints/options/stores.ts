@@ -1,8 +1,9 @@
 /**
- * "Shops nearby" section (DATA-21): grocery stores on the settings map, colored by price range
- * and sized by store size, faded when they do not match the supermarket criterion; and the
+ * "Shops nearby" section (DATA-21, DATA-20): grocery stores on the settings map, colored by price
+ * range and sized by store size, faded when they do not match the supermarket criterion; food
+ * shops as small dots colored by kind, faded when not picked in the food shop criterion; and the
  * surroundings of a listing, opened from a badge's "Shops around" button: the listing, the
- * walking-time circle and the nearest stores, listed in the section.
+ * walking-time circle, what is within it by kind and the nearest stores and food shops.
  *
  * The store list ships with the extension (src/public/shops/idf.json) and is only loaded when
  * the stores are shown.
@@ -12,6 +13,7 @@ import { browser } from 'wxt/browser';
 import { circleRing, type LngLat } from '@/lib/geo';
 import { t, type Locale, type MessageKey } from '@/lib/i18n';
 import type { PlacementTarget } from '@/lib/placements';
+import { FOOD_SHOPS, foodShopKind, type FoodShop, type ShopsRule } from '@/lib/shops';
 import { loadShowStores, saveShowStores, watchProfile } from '@/lib/storage';
 import {
   DEFAULT_SUPERMARKET_RULE,
@@ -20,6 +22,9 @@ import {
   WALK_METERS_PER_MINUTE,
   allStores,
   matchesRule,
+  poiKind,
+  poiName,
+  poisAround,
   sanitizeStores,
   storesAround,
   walkMinutes,
@@ -38,11 +43,23 @@ export const PRICE_COLORS: Record<PriceLevel | 'unknown', string> = {
   high: '#a28bf5',
   unknown: '#d9d2c5',
 };
+export const FOOD_COLORS: Record<FoodShop, string> = {
+  bakery: '#e9a23b',
+  greengrocer: '#7bc950',
+  butcher: '#e4572e',
+  cheese: '#f6e27f',
+  seafood: '#4ea5d9',
+  deli: '#c08497',
+};
+const FOOD_KINDS = FOOD_SHOPS.map(foodShopKind);
+const foodShopOf = (kind: number): FoodShop | undefined => FOOD_SHOPS[FOOD_KINDS.indexOf(kind)];
 const SIZE_RADIUS: Record<StoreSize, number> = { convenience: 4, supermarket: 6, hypermarket: 9 };
 
 const STORES_SOURCE = 'stores';
 const AROUND_SOURCE = 'around';
 const STORE_LAYER = 'stores-circle';
+const FOOD_SOURCE = 'food';
+const FOOD_LAYER = 'food-circle';
 
 type AroundTarget = PlacementTarget & { near: LngLat };
 
@@ -59,6 +76,7 @@ export class StoresView {
     private map: Map | null,
     private locale: Locale,
     private rule: SupermarketRule | undefined,
+    private shopsRule: ShopsRule | undefined,
   ) {
     const toggle = $<HTMLInputElement>('show-stores');
     toggle.checked = this.show;
@@ -74,6 +92,7 @@ export class StoresView {
     });
     watchProfile((profile) => {
       this.rule = profile.criteria.supermarket?.value;
+      this.shopsRule = profile.criteria.shops?.value;
       void this.refresh();
     });
     this.renderLegend();
@@ -148,6 +167,18 @@ export class StoresView {
         properties: { n: store.name, s: store.size, p: store.price ?? 'unknown', r: SIZE_RADIUS[store.size], m: this.matches(store) ? 1 : 0 },
       })),
     });
+    const picked = this.shopsRule?.kinds;
+    const food: GeoJSON.Feature[] = [];
+    for (let i = 0; i < data.shops.length / 4; i++) {
+      const shop = foodShopOf(poiKind(data, i));
+      if (!shop) continue;
+      food.push({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [data.shops[i * 4]!, data.shops[i * 4 + 1]!] },
+        properties: { n: poiName(data, i), k: shop, m: !picked || picked.includes(shop) ? 1 : 0 },
+      });
+    }
+    (map.getSource(FOOD_SOURCE) as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: food });
     const radiusKm = (this.ruleOrDefault().minutes * WALK_METERS_PER_MINUTE) / 1000;
     (map.getSource(AROUND_SOURCE) as GeoJSONSource | undefined)?.setData({
       type: 'FeatureCollection',
@@ -156,7 +187,9 @@ export class StoresView {
         : [],
     });
     map.setLayoutProperty(STORE_LAYER, 'visibility', visible ? 'visible' : 'none');
-    document.body.dataset.storesShown = visible ? String(data.shops.length / 4) : '0';
+    map.setLayoutProperty(FOOD_LAYER, 'visibility', visible ? 'visible' : 'none');
+    document.body.dataset.storesShown = visible ? String(data.shops.length / 4 - food.length) : '0';
+    document.body.dataset.foodShown = visible ? String(food.length) : '0';
   }
 
   private ensureLayers(map: Map): Promise<void> {
@@ -165,12 +198,28 @@ export class StoresView {
         const empty = { type: 'FeatureCollection' as const, features: [] };
         map.addSource(AROUND_SOURCE, { type: 'geojson', data: empty });
         map.addSource(STORES_SOURCE, { type: 'geojson', data: empty });
+        map.addSource(FOOD_SOURCE, { type: 'geojson', data: empty });
         map.addLayer({ id: 'around-fill', type: 'fill', source: AROUND_SOURCE, paint: { 'fill-color': '#ffb8b8', 'fill-opacity': 0.25 } });
         map.addLayer({
           id: 'around-line',
           type: 'line',
           source: AROUND_SOURCE,
           paint: { 'line-color': '#141414', 'line-width': 2, 'line-dasharray': [2, 1.5] },
+        });
+        // Food shops under the grocery stores, from a closer zoom (there are twice as many).
+        map.addLayer({
+          id: FOOD_LAYER,
+          type: 'circle',
+          source: FOOD_SOURCE,
+          minzoom: 13,
+          paint: {
+            'circle-color': ['match', ['get', 'k'], ...FOOD_SHOPS.flatMap((shop) => [shop, FOOD_COLORS[shop]]), '#999'] as never,
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 2, 17, 5] as never,
+            'circle-stroke-color': '#141414',
+            'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 0.3, 16, 1] as never,
+            'circle-opacity': ['case', ['==', ['get', 'm'], 1], 1, 0.25] as never,
+            'circle-stroke-opacity': ['case', ['==', ['get', 'm'], 1], 1, 0.25] as never,
+          },
         });
         const color = ['match', ['get', 'p'], ...PRICE_LEVELS.flatMap((level) => [level, PRICE_COLORS[level]]), PRICE_COLORS.unknown];
         map.addLayer({
@@ -194,8 +243,17 @@ export class StoresView {
           const { n, s, p } = feature.properties as { n: string; s: StoreSize; p: PriceLevel | 'unknown' };
           this.showPopup(point, n, { size: s, ...(p === 'unknown' ? {} : { price: p }) });
         });
-        map.on('mouseenter', STORE_LAYER, () => (map.getCanvas().style.cursor = 'pointer'));
-        map.on('mouseleave', STORE_LAYER, () => (map.getCanvas().style.cursor = ''));
+        map.on('click', FOOD_LAYER, (event) => {
+          const feature = event.features?.[0];
+          const point = feature?.geometry.type === 'Point' ? (feature.geometry.coordinates as LngLat) : undefined;
+          if (!feature || !point) return;
+          const { n, k } = feature.properties as { n: string; k: FoodShop };
+          this.showFoodPopup(point, n, k);
+        });
+        for (const layer of [STORE_LAYER, FOOD_LAYER]) {
+          map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
+          map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''));
+        }
         resolve();
       };
       if (map.isStyleLoaded()) add();
@@ -225,6 +283,18 @@ export class StoresView {
     this.popup = new Marker({ element: content, anchor: 'bottom', offset: [0, -10] }).setLngLat(point).addTo(this.map);
   }
 
+  private showFoodPopup(point: LngLat, name: string, shop: FoodShop): void {
+    if (!this.map) return;
+    this.popup?.remove();
+    const kind = t(this.locale, `badge.shopKind.${shop}` as MessageKey);
+    const content = el('div', { className: 'store-popup' }, el('div', {}, name || kind), el('div', { className: 'kind' }, kind));
+    content.addEventListener('click', () => {
+      this.popup?.remove();
+      this.popup = null;
+    });
+    this.popup = new Marker({ element: content, anchor: 'bottom', offset: [0, -6] }).setLngLat(point).addTo(this.map);
+  }
+
   private renderLegend(): void {
     const tr = (key: string) => t(this.locale, key as MessageKey);
     const item = (color: string, label: string) => {
@@ -236,6 +306,8 @@ export class StoresView {
       ...PRICE_LEVELS.map((level) => item(PRICE_COLORS[level], tr(`badge.storePrice.${level}`))),
       item(PRICE_COLORS.unknown, tr('options.shops.priceUnknown')),
       el('span', {}, tr('options.shops.legendSize')),
+      ...FOOD_SHOPS.map((shop) => item(FOOD_COLORS[shop], tr(`badge.shopKind.${shop}`))),
+      el('span', {}, tr('options.shops.legendFood')),
     );
   }
 
@@ -295,6 +367,15 @@ export class StoresView {
       ),
     );
     box.dataset.within = String(within.length);
+    // Food shops within the same time, by kind.
+    const radius = rule.minutes * WALK_METERS_PER_MINUTE;
+    const foodWithin = data ? poisAround(data, target.near, FOOD_KINDS, radius) : [];
+    const foodCounts = FOOD_SHOPS.map((shop) => [shop, foodWithin.filter((p) => poiKind(data!, p.index) === foodShopKind(shop)).length] as const).filter(([, n]) => n > 0);
+    summary.append(
+      el('p', { className: 'within' }, tr('options.shops.foodWithin', { minutes: rule.minutes, count: foodWithin.length })),
+      el('div', { className: 'chips', dataset: { role: 'food' } }, ...foodCounts.map(([shop, n]) => chip(tr(`badge.shopKind.${shop}`), n, FOOD_COLORS[shop]))),
+    );
+    box.dataset.foodWithin = String(foodWithin.length);
 
     const list = el('ul');
     for (const store of stores) {
@@ -315,6 +396,36 @@ export class StoresView {
       });
       list.append(li);
     }
-    box.replaceChildren(head, summary, el('p', { className: 'section-label' }, tr('options.shops.nearest')), list);
+    // The nearest food shop of each kind, within twice the time.
+    const foodList = el('ul', { className: 'food' });
+    for (const shop of FOOD_SHOPS) {
+      const nearest = data ? poisAround(data, target.near, [foodShopKind(shop)], maxMinutes * WALK_METERS_PER_MINUTE, 1)[0] : undefined;
+      if (!nearest) continue;
+      const kind = tr(`badge.shopKind.${shop}`);
+      const name = poiName(data!, nearest.index);
+      const minutes = Math.max(1, Math.round(walkMinutes(nearest.meters)));
+      const dot = el('i');
+      dot.style.setProperty('--c', FOOD_COLORS[shop]);
+      const picked = this.shopsRule?.kinds.includes(shop) ?? false;
+      const li = el(
+        'li',
+        { className: picked && minutes <= (this.shopsRule?.minutes ?? 0) ? 'match' : '', dataset: { shop } },
+        dot,
+        el('span', { className: 'what' }, el('b', {}, name || kind), el('span', { className: 'kind' }, kind)),
+        el('span', { className: 'time' }, tr('options.shops.minutes', { minutes })),
+      );
+      li.addEventListener('click', () => {
+        this.map?.flyTo({ center: nearest.lngLat, zoom: Math.max(this.map.getZoom(), 16) });
+        this.showFoodPopup(nearest.lngLat, name, shop);
+      });
+      foodList.append(li);
+    }
+    box.replaceChildren(
+      head,
+      summary,
+      el('p', { className: 'section-label' }, tr('options.shops.nearest')),
+      list,
+      ...(foodList.childElementCount ? [el('p', { className: 'section-label' }, tr('options.shops.nearestFood')), foodList] : []),
+    );
   }
 }

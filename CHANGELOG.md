@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Food shops nearby** (Île-de-France): a criterion "each of these within N minutes on foot" for bakeries, greengrocers, butchers, cheese shops, fishmongers and delicatessens, with one badge line per kind (nearest shop, its name and walking time). The score averages the kinds; as a deal-breaker, every kind must be within the time.
+- **Shops on foot** line in every badge (information, no effect on the score): walking time to the nearest grocery store and food shop of each kind within 20 minutes, nearest first; kinds already checked by a criterion are left out. In "Show all" by default; its own choice on the advanced settings page (always / in "Show all" / never; never also skips the lookup).
+- Food shops on the settings map (small dots colored by kind, from a closer zoom; faded when not checked in the criterion), and in **Shops around**: how many of each kind are within the walking time and the nearest one of each kind.
+
+### Changed
+- The shipped shop file now holds grocery stores and food shops (about 12,500 shops from OpenStreetMap, 350 KB, positions stored relative to a corner); `npm run shops:data` runs `scripts/build-shops.mjs`.
+
 ## [0.20.0] - 2026-12-01
 
 ### Added

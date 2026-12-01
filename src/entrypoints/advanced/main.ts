@@ -81,6 +81,7 @@ function criterionName(key: string): string {
     minRooms: 'badge.criterionName.minRooms',
     energyClass: 'badge.criterionName.energyClass',
     supermarket: 'options.criteria.supermarket',
+    shops: 'options.criteria.shops',
     noise: 'options.criteria.noise',
     vibe: 'options.criteria.vibe',
   };

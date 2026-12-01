@@ -34,8 +34,9 @@ const ALL: SupermarketRule = { minutes: 10, size: 'convenience', prices: [...PRI
 
 describe('store list file', () => {
   it('is valid, small and covers Île-de-France', () => {
-    expect(stores.shops.length / 4).toBeGreaterThan(3000);
-    expect(readFileSync(FILE).length).toBeLessThan(150_000);
+    expect(stores.shops.filter((_, i) => i % 4 === 3).filter((kind) => kind <= 1).length).toBeGreaterThan(3000);
+    // Grocery stores and food shops (DATA-20): under the ~400 KB budget.
+    expect(readFileSync(FILE).length).toBeLessThan(400_000);
     for (const brand of ['Lidl', 'Monoprix', 'Franprix', 'Carrefour Market']) expect(stores.names).toContain(brand);
   });
 
@@ -52,8 +53,13 @@ describe('store list file', () => {
 
   it('knows the price range of most stores', () => {
     let known = 0;
-    for (let i = 0; i < stores.shops.length; i += 4) if (classifyStore(stores.names[stores.shops[i + 2]!]!, stores.shops[i + 3]!).price) known++;
-    expect(known / (stores.shops.length / 4)).toBeGreaterThan(0.8);
+    let count = 0;
+    for (let i = 0; i < stores.shops.length; i += 4) {
+      if (stores.shops[i + 3]! > 1) continue; // food shops
+      count++;
+      if (classifyStore(stores.names[stores.shops[i + 2]!]!, stores.shops[i + 3]!).price) known++;
+    }
+    expect(known / count).toBeGreaterThan(0.8);
   });
 });
 

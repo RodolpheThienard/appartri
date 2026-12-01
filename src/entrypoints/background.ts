@@ -9,6 +9,7 @@ import { NOISE_META_PATH, NOISE_PATH, noiseAt } from '@/lib/noise';
 import { loadGrid, type Grid } from '@/lib/raster';
 import { DENSITY_META_PATH, DENSITY_PATH, densityAt } from '@/lib/density';
 import { VIBE_LATE_PATH, VIBE_META_PATH, VIBE_PATH, vibeAt } from '@/lib/vibe';
+import { nearestShops, sanitizeShopsRule, shopsSummary } from '@/lib/shops';
 import { nearestStore, sanitizeStores, sanitizeSupermarketRule, STORES_PATH, type StoreData } from '@/lib/supermarkets';
 
 // The locator keeps only in-memory request bookkeeping, which may be lost at any time without
@@ -19,7 +20,7 @@ const locateDistrict = createDistrictLocator({
   geocode: (query) => geocodeDistrict(query),
 });
 
-// Grocery stores: loaded on the first lookup, kept while the background lives (~100 KB).
+// Grocery stores and food shops: loaded on the first lookup, kept while the background lives (~350 KB).
 let stores: Promise<StoreData | null> | null = null;
 const loadStores = () =>
   (stores ??= fetch(browser.runtime.getURL(STORES_PATH))
@@ -95,6 +96,17 @@ export default defineBackground(() => {
       if (!rule || !isValidLngLat(message.lngLat)) return Promise.resolve(null);
       const point = message.lngLat;
       return loadStores().then((data) => (data ? nearestStore(data, [point[0], point[1]], rule) : null));
+    }
+    if (message.type === 'shops-summary') {
+      if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      const point = message.lngLat;
+      return loadStores().then((data) => (data ? shopsSummary(data, [point[0], point[1]]) : null));
+    }
+    if (message.type === 'nearest-shops') {
+      const rule = sanitizeShopsRule(message.rule);
+      if (!rule || !isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      const point = message.lngLat;
+      return loadStores().then((data) => (data ? nearestShops(data, [point[0], point[1]], rule) : null));
     }
     return locateDistrict(message.query);
   });
