@@ -4,42 +4,49 @@
  * (src/lib/supermarkets.ts) — every `shop=supermarket`, plus `shop=convenience` stores of a chain
  * (a `brand` tag; independent corner shops are left out) — and food shops for the food shop
  * criterion (src/lib/shops.ts): bakeries, greengrocers, butchers, cheese shops, fishmongers,
- * delicatessens.
+ * delicatessens, and markets (DATA-22) with the days they are held: OSM `opening_hours`, and in
+ * Paris the city's "Marchés découverts" open data (ODbL), which wins where both have the market.
  *
  * Input: OpenStreetMap (© OpenStreetMap contributors, ODbL), through one Overpass API query,
  * or a saved Overpass JSON response.
  * Usage:
- *   node scripts/build-shops.mjs                 # queries Overpass (one request)
- *   node scripts/build-shops.mjs overpass.json   # uses a saved response
+ *   node scripts/build-shops.mjs                                  # queries Overpass and opendata.paris.fr
+ *   node scripts/build-shops.mjs overpass.json paris-markets.json  # uses saved responses
  * Output: src/public/shops/idf.json
  *
  * Format (v2): { v, date, source, categories: string[], names: string[], origin: [lng, lat],
  *   pois: [x, y, name index, category index, …] }, x / y in 1e-5 degrees from `origin`.
  * Categories: convenience and supermarket (OSM tag as mapped; size and price range are derived at
  * runtime from the brand, so the brand table can change without rebuilding this file), then the
- * food shops. Grocery store names are brands; food shops keep their own name.
+ * food shops, then markets. Grocery store names are brands; food shops keep their own name.
+ * Markets: `markets: [[poi index, days, hours], …]`, days a 7-bit mask (bit 0 Monday … bit 6
+ * Sunday, 0 unknown), hours as published (OSM syntax).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { marketDays } from './lib/hours.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUTPUT = join(ROOT, 'src/public/shops/idf.json');
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
-const CATEGORIES = ['convenience', 'supermarket', 'greengrocer', 'bakery', 'butcher', 'cheese', 'seafood', 'deli'];
+const CATEGORIES = ['convenience', 'supermarket', 'greengrocer', 'bakery', 'butcher', 'cheese', 'seafood', 'deli', 'market'];
+const MARKET = CATEGORIES.indexOf('market');
+const PARIS_MARKETS_URL = 'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/marches-decouverts/exports/json';
 const QUERY = `[out:json][timeout:240];
 area["ISO3166-2"="FR-IDF"][admin_level=4]->.idf;
 (
   nwr["shop"="supermarket"](area.idf);
   nwr["shop"="convenience"]["brand"](area.idf);
   nwr["shop"~"^(greengrocer|bakery|butcher|cheese|seafood|deli)$"](area.idf);
+  nwr["amenity"="marketplace"](area.idf);
 );
 out center tags;`;
 
 /** Not grocery stores one walks into: fuel station shops, click-and-collect drives, frozen food (grocery stores only). */
 const EXCLUDED = /^(total|totalenergies|esso|avia|bp|eni|shell|agip|dyneff|elan|picard)\b|\bdrive\b/i;
 
-const [inputFile] = process.argv.slice(2);
+const [inputFile, parisFile] = process.argv.slice(2);
 
 async function load() {
   if (inputFile) return JSON.parse(readFileSync(inputFile, 'utf8'));
@@ -52,7 +59,15 @@ async function load() {
   return response.json();
 }
 
+async function loadParis() {
+  if (parisFile) return JSON.parse(readFileSync(parisFile, 'utf8'));
+  const response = await fetch(PARIS_MARKETS_URL, { headers: { 'User-Agent': 'appartri-build-script' } });
+  if (!response.ok) throw new Error(`opendata.paris.fr: HTTP ${response.status}`);
+  return response.json();
+}
+
 const json = await load();
+const paris = await loadParis();
 const found = [];
 const seen = new Set();
 for (const element of json.elements ?? []) {
@@ -61,7 +76,7 @@ for (const element of json.elements ?? []) {
   const lat = element.lat ?? element.center?.lat;
   if (typeof lng !== 'number' || typeof lat !== 'number') continue;
   if (tags.disused || tags['disused:shop'] || tags.opening_hours === 'closed') continue;
-  const category = CATEGORIES.indexOf(tags.shop);
+  const category = tags.amenity === 'marketplace' ? MARKET : CATEGORIES.indexOf(tags.shop);
   if (category < 0) continue;
   const grocery = category <= 1;
   // Grocery stores: the brand (it gives size and price range); food shops: their own name.
@@ -73,7 +88,45 @@ for (const element of json.elements ?? []) {
   const key = `${category}|${label}|${Math.round(x / 50)}|${Math.round(y / 50)}`;
   if (seen.has(key)) continue;
   seen.add(key);
-  found.push({ x, y, label, category });
+  found.push({ x, y, label, category, ...(category === MARKET ? { days: marketDays(tags.opening_hours), hours: (tags.opening_hours ?? '').slice(0, 120) } : {}) });
+}
+
+// Paris markets (food only): the city's days and hours win over OSM's; markets OSM lacks are added.
+const FR_DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const OSM_DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+const titleCase = (text) => text.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (_, sep, letter) => sep + letter.toUpperCase());
+let matched = 0;
+let added = 0;
+for (const market of Array.isArray(paris) ? paris : []) {
+  if (!/^Alimentaire/.test(market.produit ?? '') || !market.geo_point_2d) continue;
+  const x = Math.round(market.geo_point_2d.lon * 1e5);
+  const y = Math.round(market.geo_point_2d.lat * 1e5);
+  const days = FR_DAYS.reduce((mask, day, i) => (market[day] ? mask | (1 << i) : mask), 0);
+  // Hours: weekdays, Saturday, Sunday (the city's three time slots).
+  const slot = (from, to) => (from && to ? ` ${from}-${to}` : '');
+  const groups = [
+    [[0, 1, 2, 3, 4], slot(market.h_deb_sem_1, market.h_fin_sem_1)],
+    [[5], slot(market.h_deb_sam, market.h_fin_sam)],
+    [[6], slot(market.h_deb_dim, market.h_fin_dim)],
+  ];
+  const hours = groups
+    .map(([list, time]) => [list.filter((d) => days & (1 << d)).map((d) => OSM_DAYS[d]).join(','), time])
+    .filter(([list]) => list)
+    .map(([list, time]) => list + time)
+    .join('; ');
+  // The same market in OSM: within ~200 m (markets are long; OSM places them anywhere along).
+  const near = found
+    .filter((s) => s.category === MARKET)
+    .map((s) => ({ s, d: Math.hypot((s.x - x) * 0.66, s.y - y) }))
+    .filter(({ d }) => d < 180)
+    .sort((a, b) => a.d - b.d)[0];
+  if (near) {
+    Object.assign(near.s, { days, hours, label: near.s.label || titleCase(market.nom_long ?? '') });
+    matched++;
+  } else {
+    found.push({ x, y, label: titleCase(market.nom_long ?? '').slice(0, 60), category: MARKET, days, hours });
+    added++;
+  }
 }
 
 // Sorted west to east, positions from the south-west corner: smaller numbers, smaller file.
@@ -82,21 +135,25 @@ const origin = [Math.min(...found.map((s) => s.x)), Math.min(...found.map((s) =>
 const names = [];
 const nameIndex = new Map();
 const pois = [];
-for (const { x, y, label, category } of found) {
+const markets = [];
+for (const [i, { x, y, label, category, days, hours }] of found.entries()) {
   if (!nameIndex.has(label)) nameIndex.set(label, names.push(label) - 1);
   pois.push(x - origin[0], y - origin[1], nameIndex.get(label), category);
+  if (category === MARKET && (days || hours)) markets.push([i, days, hours]);
 }
 
 const data = {
   v: 2,
   date: (json.osm3s?.timestamp_osm_base ?? new Date().toISOString()).slice(0, 10),
-  source: '© OpenStreetMap contributors (ODbL)',
+  source: '© OpenStreetMap contributors (ODbL); Paris market days: Ville de Paris, Marchés découverts (ODbL)',
   categories: CATEGORIES,
   origin: origin.map((v) => v / 1e5),
   names,
   pois,
+  markets,
 };
 mkdirSync(dirname(OUTPUT), { recursive: true });
 writeFileSync(OUTPUT, JSON.stringify(data));
 const counts = CATEGORIES.map((name, i) => `${name} ${found.filter((s) => s.category === i).length}`).join(', ');
+console.log(`Paris markets: ${matched} matched in OSM, ${added} added; markets with days: ${markets.filter(([, days]) => days).length} of ${found.filter((s) => s.category === MARKET).length}`);
 console.log(`${data.date}: ${found.length} shops (${counts}), ${names.length} names → ${OUTPUT} (${Math.round(JSON.stringify(data).length / 1024)} KB)`);

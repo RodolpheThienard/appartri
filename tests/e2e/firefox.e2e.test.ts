@@ -1087,6 +1087,9 @@ describe('Extension on Firefox', () => {
       // The shops around too (information), with their walking times.
       await driver.wait(async () => /Shops on foot: .*bakery \d+ min/.test((await lines('lbc:1000000001')).folded), 10_000);
       expect((await lines('lbc:1000000001')).shown).not.toContain('Shops on foot');
+      // Markets on a line of their own, also behind "Show all".
+      await driver.wait(async () => /Nearest market: .*\d+ min on foot/.test((await lines('lbc:1000000001')).folded), 10_000);
+      expect((await lines('lbc:1000000001')).folded).not.toMatch(/Shops on foot: [^|]*market/);
       expect((await lines('lbc:1000000001')).toggle).toMatch(/Show all \(\d+ more\)/);
       // Really hidden in Firefox until "Show all" (kept on this badge), then hidden again.
       const foldedShown = () =>
@@ -1176,6 +1179,9 @@ describe('Extension on Firefox', () => {
       expect(Number(await bodyData(driver, 'food-shown'))).toBeGreaterThan(5000);
       expect(Number(await around.getAttribute('data-food-within'))).toBeGreaterThan(0);
       expect(await around.findElements(By.css('ul.food li[data-shop="bakery"]'))).toHaveLength(1);
+      // The nearest market, with the days it is held (Marché Monge: Wed, Fri, Sun).
+      const market = await around.findElement(By.css('ul.food li[data-shop="market"]'));
+      expect(await market.getText()).toMatch(/market, (Mon|Tue|Wed|Thu|Fri|Sat|Sun)/);
       // A store of the list: the map shows its name.
       const first = await around.findElement(By.css('li'));
       const name = await first.findElement(By.css('b')).getText();

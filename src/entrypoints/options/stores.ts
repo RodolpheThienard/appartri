@@ -13,6 +13,7 @@ import { browser } from 'wxt/browser';
 import { circleRing, type LngLat } from '@/lib/geo';
 import { t, type Locale, type MessageKey } from '@/lib/i18n';
 import type { PlacementTarget } from '@/lib/placements';
+import { marketDaysText } from '@/lib/badge';
 import { FOOD_SHOPS, foodShopKind, type FoodShop, type ShopsRule } from '@/lib/shops';
 import { loadShowStores, saveShowStores, watchProfile } from '@/lib/storage';
 import {
@@ -31,6 +32,7 @@ import {
   walkMinutes,
   type PriceLevel,
   type StoreClass,
+  type MarketDays,
   type StoreData,
   type StoreSize,
   type SupermarketRule,
@@ -51,6 +53,7 @@ export const FOOD_COLORS: Record<FoodShop, string> = {
   cheese: '#f6e27f',
   seafood: '#4ea5d9',
   deli: '#c08497',
+  market: '#ff5d8f',
 };
 const FOOD_KINDS = FOOD_SHOPS.map(foodShopKind);
 const foodShopOf = (kind: number): FoodShop | undefined => FOOD_SHOPS[FOOD_KINDS.indexOf(kind)];
@@ -194,7 +197,13 @@ export class StoresView {
     const food: GeoJSON.Feature[] = [];
     for (let i = 0; i < data.shops.length / 4; i++) {
       const shop = foodShopOf(poiKind(data, i));
-      if (shop) food.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [data.shops[i * 4]!, data.shops[i * 4 + 1]!] }, properties: { n: poiName(data, i), k: shop } });
+      if (!shop) continue;
+      const market = data.markets?.get(i);
+      food.push({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [data.shops[i * 4]!, data.shops[i * 4 + 1]!] },
+        properties: { n: poiName(data, i), k: shop, ...(market ? { d: market.days, h: market.hours } : {}) },
+      });
     }
     (map.getSource(FOOD_SOURCE) as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: food });
     return { stores: stores.length, food: food.length };
@@ -273,8 +282,8 @@ export class StoresView {
           const feature = event.features?.[0];
           const point = feature?.geometry.type === 'Point' ? (feature.geometry.coordinates as LngLat) : undefined;
           if (!feature || !point) return;
-          const { n, k } = feature.properties as { n: string; k: FoodShop };
-          this.showFoodPopup(point, n, k);
+          const { n, k, d, h } = feature.properties as { n: string; k: FoodShop; d?: number; h?: string };
+          this.showFoodPopup(point, n, k, d ? { days: d, hours: h ?? '' } : undefined);
         });
         for (const layer of [STORE_LAYER, FOOD_LAYER]) {
           map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
@@ -309,11 +318,23 @@ export class StoresView {
     this.popup = new Marker({ element: content, anchor: 'bottom', offset: [0, -10] }).setLngLat(point).addTo(this.map);
   }
 
-  private showFoodPopup(point: LngLat, name: string, shop: FoodShop): void {
+  /** Kind of a food shop, with the days of a market: "market, Wed, Sat". */
+  private foodKindText(shop: FoodShop, days: number | undefined): string {
+    const kind = t(this.locale, `badge.shopKind.${shop}` as MessageKey);
+    return days ? `${kind}, ${marketDaysText(days, this.locale)}` : kind;
+  }
+
+  private showFoodPopup(point: LngLat, name: string, shop: FoodShop, market?: MarketDays): void {
     if (!this.map) return;
     this.popup?.remove();
-    const kind = t(this.locale, `badge.shopKind.${shop}` as MessageKey);
-    const content = el('div', { className: 'store-popup' }, el('div', {}, name || kind), el('div', { className: 'kind' }, kind));
+    const kind = this.foodKindText(shop, market?.days);
+    const content = el(
+      'div',
+      { className: 'store-popup' },
+      el('div', {}, name || kind),
+      el('div', { className: 'kind' }, kind),
+      ...(market?.hours ? [el('div', { className: 'kind' }, market.hours)] : []),
+    );
     content.addEventListener('click', () => {
       this.popup?.remove();
       this.popup = null;
@@ -427,7 +448,8 @@ export class StoresView {
     for (const shop of FOOD_SHOPS) {
       const nearest = data ? poisAround(data, target.near, [foodShopKind(shop)], maxMinutes * WALK_METERS_PER_MINUTE, 1)[0] : undefined;
       if (!nearest) continue;
-      const kind = tr(`badge.shopKind.${shop}`);
+      const market = data!.markets?.get(nearest.index);
+      const kind = this.foodKindText(shop, market?.days);
       const name = poiName(data!, nearest.index);
       const minutes = Math.max(1, Math.round(walkMinutes(nearest.meters)));
       const dot = el('i');
@@ -442,7 +464,7 @@ export class StoresView {
       );
       li.addEventListener('click', () => {
         this.map?.flyTo({ center: nearest.lngLat, zoom: Math.max(this.map.getZoom(), 16) });
-        this.showFoodPopup(nearest.lngLat, name, shop);
+        this.showFoodPopup(nearest.lngLat, name, shop, market);
       });
       foodList.append(li);
     }

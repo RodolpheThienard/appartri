@@ -81,7 +81,7 @@ export type Reason =
   /** No store data where the listing is. */
   | { type: 'supermarket-unknown'; dealBreaker: boolean }
   /** Nearest food shop of a kind picked; no `shop` when none is within twice the time. */
-  | { type: 'shop'; kind: FoodShop; limit: number; shop?: { name: string; minutes: number }; ok: boolean; dealBreaker: boolean }
+  | { type: 'shop'; kind: FoodShop; limit: number; shop?: { name: string; minutes: number; days?: number }; ok: boolean; dealBreaker: boolean }
   /** No shop data where the listing is. */
   | { type: 'shops-unknown'; dealBreaker: boolean }
   /** Road / rail noise band at the listing (`level` 50 = below 55 dB) against the loudest accepted. */
@@ -94,6 +94,8 @@ export type Reason =
   | { type: 'vibe-unknown'; dealBreaker: boolean }
   /** Nearest grocery store and food shops by kind, walking minutes (information only; kinds a criterion checks left out). */
   | { type: 'shops-around'; items: { kind: SummaryKind; minutes: number }[] }
+  /** Nearest market and its days (information only; left out when the food shop criterion checks markets). */
+  | { type: 'market-nearby'; name: string; minutes: number; days?: number }
   /** Population density around the listing (information only). */
   | { type: 'density'; perKm2: number; level: DensityLevel }
   | { type: 'zone-inside'; name: string }
@@ -237,12 +239,16 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
   const result = scoreCriteria(listing, context, nearby);
   // Shops around: information, whenever something was scored; kinds already in a criterion left out.
   if (nearby.shopsSummary?.status === 'found' && result.score !== null) {
-    const checked = new Set<SummaryKind>([...(context.criteria?.shops?.value.kinds ?? []), ...(context.criteria?.supermarket ? (['grocery'] as const) : [])]);
+    const checked = new Set<string>([...(context.criteria?.shops?.value.kinds ?? []), ...(context.criteria?.supermarket ? (['grocery'] as const) : [])]);
     const items = Object.entries(nearby.shopsSummary.meters)
       .filter(([kind]) => !checked.has(kind as SummaryKind))
       .map(([kind, meters]) => ({ kind: kind as SummaryKind, minutes: Math.max(1, Math.round(walkMinutes(meters))) }))
       .sort((a, b) => a.minutes - b.minutes);
     if (items.length) result.reasons.push({ type: 'shops-around', items });
+    const market = nearby.shopsSummary.market;
+    if (market && !context.criteria?.shops?.value.kinds.includes('market')) {
+      result.reasons.push({ type: 'market-nearby', name: market.name, minutes: Math.max(1, Math.round(walkMinutes(market.meters))), ...(market.days ? { days: market.days } : {}) });
+    }
   }
   // Population density: information at the end, whenever something was scored.
   if (nearby.density?.status === 'found' && result.score !== null) {
@@ -347,7 +353,7 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
         const ok = minutes !== undefined && minutes <= value.minutes;
         allOk &&= ok;
         sum += minutes === undefined ? 0 : overLimit(minutes, value.minutes, value.minutes);
-        reasons.push({ type: 'shop', kind, limit: value.minutes, ...(found ? { shop: { name: found.name, minutes: minutes! } } : {}), ok, dealBreaker });
+        reasons.push({ type: 'shop', kind, limit: value.minutes, ...(found ? { shop: { name: found.name, minutes: minutes!, ...(found.days ? { days: found.days } : {}) } } : {}), ok, dealBreaker });
       }
       if (!allOk && dealBreaker) dealBreakerFailed = true;
       weighted += (sum / value.kinds.length) * points(shops.weight);

@@ -1,16 +1,18 @@
 /**
  * Food shops near a listing (DATA-20): bakery, greengrocer, butcher, cheese shop, fishmonger,
- * delicatessen. One criterion: every kind picked within N minutes on foot.
+ * delicatessen, and markets with the days they are held (DATA-22). One criterion: every kind
+ * picked within N minutes on foot.
  *
  * Data: the Île-de-France shop file shared with the grocery stores (supermarkets.ts), from
- * OpenStreetMap (© OpenStreetMap contributors, ODbL), shipped with the extension; looked up in the
+ * OpenStreetMap (© OpenStreetMap contributors, ODbL) and, for the days of Paris markets, the Ville
+ * de Paris "Marchés découverts" open data (ODbL), shipped with the extension; looked up in the
  * background script. Walking time: same straight-line model as the grocery stores.
  */
 import type { LngLat } from './geo';
 import { POI_CATEGORIES, WALK_METERS_PER_MINUTE, nearestPerKind, poiName, type StoreData } from './supermarkets';
 
 /** Food shop kinds, in the order shown. */
-export const FOOD_SHOPS = ['bakery', 'greengrocer', 'butcher', 'cheese', 'seafood', 'deli'] as const;
+export const FOOD_SHOPS = ['bakery', 'greengrocer', 'butcher', 'cheese', 'seafood', 'deli', 'market'] as const;
 export type FoodShop = (typeof FOOD_SHOPS)[number];
 
 /** Each kind picked within `minutes` on foot. */
@@ -25,9 +27,22 @@ export const MAX_SHOP_MINUTES = 30;
 /** Index of a food shop kind in the shop file's kinds. */
 export const foodShopKind = (shop: FoodShop): number => POI_CATEGORIES.indexOf(shop);
 
+/** A shop found: name, straight-line distance, and for a market the days it is held (mask, 0 unknown). */
+export interface NearestShop {
+  name: string;
+  meters: number;
+  days?: number;
+}
+
+/** Days of a market (bit 0 Monday … bit 6 Sunday), absent when unknown. */
+const daysOf = (data: StoreData, index: number) => {
+  const days = data.markets?.get(index)?.days;
+  return days ? { days } : {};
+};
+
 /** Nearest shop of each kind picked; absent: none within twice the time. */
 export type ShopsLookup =
-  | { status: 'found'; shops: Partial<Record<FoodShop, { name: string; meters: number }>> }
+  | { status: 'found'; shops: Partial<Record<FoodShop, NearestShop>> }
   /** The listing is outside the area the shop data covers. */
   | { status: 'outside' };
 
@@ -35,21 +50,21 @@ export function nearestShops(data: StoreData, point: LngLat, rule: ShopsRule): S
   // Twice the time, so a slightly-too-far shop still scores a bit.
   const found = nearestPerKind(data, point, rule.kinds.map(foodShopKind), 2 * rule.minutes * WALK_METERS_PER_MINUTE);
   if (found === 'outside') return { status: 'outside' };
-  const shops: Partial<Record<FoodShop, { name: string; meters: number }>> = {};
+  const shops: Partial<Record<FoodShop, NearestShop>> = {};
   for (const shop of rule.kinds) {
     const nearest = found.get(foodShopKind(shop));
-    if (nearest) shops[shop] = { name: poiName(data, nearest.index), meters: nearest.meters };
+    if (nearest) shops[shop] = { name: poiName(data, nearest.index), meters: nearest.meters, ...daysOf(data, nearest.index) };
   }
   return { status: 'found', shops };
 }
 
-/** What the summary line covers: the nearest grocery store, then each food shop kind. */
-export type SummaryKind = 'grocery' | FoodShop;
+/** What the "Shops on foot" line covers: the nearest grocery store, then each food shop kind (markets have their own line). */
+export type SummaryKind = 'grocery' | Exclude<FoodShop, 'market'>;
 /** Walking time the summary line looks within. */
 export const SUMMARY_MINUTES = 20;
 
 /** Nearest grocery store and food shop of each kind, in meters (information line of the badge). */
-export type ShopsSummary = { status: 'found'; meters: Partial<Record<SummaryKind, number>> } | { status: 'outside' };
+export type ShopsSummary = { status: 'found'; meters: Partial<Record<SummaryKind, number>>; market?: NearestShop } | { status: 'outside' };
 
 export function shopsSummary(data: StoreData, point: LngLat): ShopsSummary {
   // Grocery stores are two kinds (convenience, supermarket): the nearer one counts.
@@ -61,9 +76,14 @@ export function shopsSummary(data: StoreData, point: LngLat): ShopsSummary {
   if (groceries.length) meters.grocery = Math.min(...groceries);
   for (const shop of FOOD_SHOPS) {
     const nearest = found.get(foodShopKind(shop));
-    if (nearest) meters[shop] = nearest.meters;
+    if (nearest && shop !== 'market') meters[shop] = nearest.meters;
   }
-  return { status: 'found', meters };
+  const market = found.get(foodShopKind('market'));
+  return {
+    status: 'found',
+    meters,
+    ...(market ? { market: { name: poiName(data, market.index), meters: market.meters, ...daysOf(data, market.index) } } : {}),
+  };
 }
 
 /** Lookup cache key: position (≈1 m) and rule. */
@@ -78,3 +98,6 @@ export function sanitizeShopsRule(input: unknown): ShopsRule | null {
   if (kinds.length === 0) return null;
   return { minutes: Math.min(MAX_SHOP_MINUTES, Math.max(1, Math.round(r.minutes))), kinds };
 }
+
+/** Days in a mask (bit 0 Monday … bit 6 Sunday), Monday first. */
+export const maskDays = (mask: number): number[] => [0, 1, 2, 3, 4, 5, 6].filter((day) => mask & (1 << day));

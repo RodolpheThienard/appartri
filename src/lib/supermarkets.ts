@@ -151,7 +151,7 @@ export function matchesRule(store: StoreClass, rule: SupermarketRule): boolean {
  * Kinds of shops in the file (src/lib/shops.ts for the food shops). Grocery stores first: their
  * index is the OSM tag (0 convenience, 1 supermarket) `classifyStore` takes.
  */
-export const POI_CATEGORIES = ['convenience', 'supermarket', 'greengrocer', 'bakery', 'butcher', 'cheese', 'seafood', 'deli'] as const;
+export const POI_CATEGORIES = ['convenience', 'supermarket', 'greengrocer', 'bakery', 'butcher', 'cheese', 'seafood', 'deli', 'market'] as const;
 export type PoiCategory = (typeof POI_CATEGORIES)[number];
 /** Kinds that are grocery stores (size and price range). */
 const isStoreKind = (kind: number) => kind <= 1;
@@ -161,6 +161,13 @@ export interface StoreData {
   names: string[];
   /** [lng, lat, name index, kind (index in POI_CATEGORIES), …] */
   shops: number[];
+  /** Markets (DATA-22), by shop index: days held (bit 0 Monday … bit 6 Sunday, 0 unknown) and hours as published. */
+  markets?: Map<number, MarketDays>;
+}
+
+export interface MarketDays {
+  days: number;
+  hours: string;
 }
 
 /**
@@ -180,12 +187,22 @@ export function sanitizeStores(input: unknown): StoreData | null {
   const kinds = data.categories.map((name) => POI_CATEGORIES.indexOf(name as PoiCategory));
   const [x0, y0] = [Math.round(origin[0] * 1e5), Math.round(origin[1] * 1e5)];
   const shops: number[] = [];
+  // File index → index here (kinds skipped shift them).
+  const kept = new Map<number, number>();
   for (let i = 0; i < list.length; i += 4) {
     const kind = kinds[list[i + 3]!] ?? -1;
     if (kind < 0) continue;
+    kept.set(i / 4, shops.length / 4);
     shops.push((x0 + list[i]!) / 1e5, (y0 + list[i + 1]!) / 1e5, list[i + 2]!, kind);
   }
-  return { date: String(data.date ?? ''), names, shops };
+  // Markets: [file index, days mask, hours text].
+  const markets = new Map<number, MarketDays>();
+  for (const entry of Array.isArray(data.markets) ? data.markets : []) {
+    if (!Array.isArray(entry) || typeof entry[1] !== 'number') continue;
+    const index = kept.get(entry[0]);
+    if (index !== undefined) markets.set(index, { days: entry[1] & 127, hours: typeof entry[2] === 'string' ? entry[2].slice(0, 120) : '' });
+  }
+  return { date: String(data.date ?? ''), names, shops, ...(markets.size ? { markets } : {}) };
 }
 
 /** Grid cell size, in degrees (about 1.1 km north–south, 0.7 km east–west around Paris). */

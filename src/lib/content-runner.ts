@@ -126,7 +126,7 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     // Information shown whenever the position is known (and something is scored).
     const density = point ? cached(densities, densityKey(point), () => send({ type: 'density-at', lngLat: point }) as Promise<DensityAtResponse>) : undefined;
     // Information line, unless the user never shows it.
-    const wantSummary = point && profile.advanced.lines.nearbyShops !== 'never';
+    const wantSummary = point && (profile.advanced.lines.nearbyShops !== 'never' || profile.advanced.lines.markets !== 'never');
     const summary = wantSummary ? cached(summaries, densityKey(point), () => send({ type: 'shops-summary', lngLat: point }) as Promise<ShopsSummaryResponse>) : undefined;
     if (store === 'pending' || shops === 'pending' || noise === 'pending' || vibe === 'pending' || density === 'pending' || summary === 'pending') return { result: PENDING, key: `${baseKey}|nearby-pending` };
     const answer = <T,>(state: Lookup<T> | undefined): T | undefined => (state === 'failed' || state === 'pending' ? undefined : state);

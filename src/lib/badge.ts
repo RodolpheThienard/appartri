@@ -8,6 +8,7 @@
 import { formatNumber, t, type Locale, type MessageKey } from './i18n';
 import type { BadgeLineGroup, LineDisplay } from './advanced';
 import type { Reason, ScoreResult } from './scoring';
+import { maskDays } from './shops';
 import { VIBE_EXACT_MAX, VIBE_RADIUS } from './vibe';
 
 export const BADGE_TAG = 'appartri-badge';
@@ -33,9 +34,10 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
     case 'criterion':
     case 'criterion-unknown':
       return 'criteria';
+    case 'shop':
+      return reason.kind === 'market' ? 'markets' : 'shops';
     case 'supermarket':
     case 'supermarket-unknown':
-    case 'shop':
     case 'shops-unknown':
       return 'shops';
     case 'noise':
@@ -46,6 +48,8 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
       return 'vibe';
     case 'shops-around':
       return 'nearbyShops';
+    case 'market-nearby':
+      return 'markets';
     case 'density':
       return 'density';
     default:
@@ -65,6 +69,17 @@ export function arrangeLines(result: ScoreResult, lines: Partial<Record<BadgeLin
   const folded = result.reasons.filter((reason) => display(reason) === 'more');
   return { ...result, reasons: result.reasons.filter((reason) => display(reason) === 'main'), ...(folded.length ? { folded } : {}) };
 }
+
+/** Days a market is held: "Wed, Sat", "every day" (mask: bit 0 Monday … bit 6 Sunday). */
+export function marketDaysText(mask: number, locale: Locale): string {
+  if ((mask & 127) === 127) return t(locale, 'badge.everyDay');
+  return maskDays(mask)
+    .map((day) => t(locale, `badge.day.${day}` as MessageKey))
+    .join(', ');
+}
+
+/** "market" → "market, Wed, Sat" when its days are known. */
+const withDays = (kind: string, days: number | undefined, locale: Locale) => (days ? `${kind}, ${marketDaysText(days, locale)}` : kind);
 
 export function describeReason(reason: Reason, locale: Locale): string {
   switch (reason.type) {
@@ -93,7 +108,7 @@ export function describeReason(reason: Reason, locale: Locale): string {
     case 'supermarket-unknown':
       return t(locale, 'badge.supermarketUnknown');
     case 'shop': {
-      const kind = t(locale, `badge.shopKind.${reason.kind}` as MessageKey);
+      const kind = withDays(t(locale, `badge.shopKind.${reason.kind}` as MessageKey), reason.shop?.days, locale);
       if (!reason.shop) return withDealBreaker(t(locale, 'badge.shopNone', { kind, limit: reason.limit }), true, reason.dealBreaker, locale);
       const params = { kind, name: reason.shop.name || kind, minutes: reason.shop.minutes, limit: reason.limit };
       return withDealBreaker(t(locale, reason.ok ? 'badge.shopOk' : 'badge.shopTooFar', params), !reason.ok, reason.dealBreaker, locale);
@@ -130,6 +145,12 @@ export function describeReason(reason: Reason, locale: Locale): string {
       return t(locale, 'badge.shopsAroundInfo', {
         list: reason.items.map((item) => t(locale, 'badge.shopsAroundItem', { kind: t(locale, `badge.shopKind.${item.kind}` as MessageKey), minutes: item.minutes })).join(', '),
       });
+    case 'market-nearby': {
+      const name = reason.name || t(locale, 'badge.shopKind.market');
+      return reason.days
+        ? t(locale, 'badge.marketNearbyDays', { name, days: marketDaysText(reason.days, locale), minutes: reason.minutes })
+        : t(locale, 'badge.marketNearby', { name, minutes: reason.minutes });
+    }
     case 'density':
       return t(locale, 'badge.density', {
         density: formatNumber(locale, Math.round(reason.perKm2 / 100) * 100, 0),

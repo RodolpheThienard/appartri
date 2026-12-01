@@ -15,6 +15,7 @@ reuses them:
 | Files | Source | License |
 | --- | --- | --- |
 | `src/public/shops/`, `src/public/vibe/` | © OpenStreetMap contributors | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| `src/public/shops/` (days and hours of Paris markets) | Ville de Paris, [Marchés découverts](https://opendata.paris.fr/explore/dataset/marches-decouverts/) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | `src/public/transit/` | © Île-de-France Mobilités (IDFM GTFS) | [Licence Mobilités](https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites) |
 | `src/public/density/` | INSEE, Filosofi 2021, données carroyées 200 m | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | `src/public/noise/` | DRIEAT Île-de-France, strategic noise maps 2022; communes from geo.api.gouv.fr | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
