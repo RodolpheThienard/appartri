@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes next for Appartri, in order. Each milestone builds on the previous one and ships as a few minor releases (every push is a release). Current version: **0.17.2**.
+What comes next for Appartri, in order. Each milestone builds on the previous one and ships as a few minor releases (every push is a release). Current version: **0.17.3**.
 
 How each feature will be built (approach, data source, dependencies, size, done when) is in the **How** notes of [FEATURE.md](FEATURE.md); the product vision is in [PLAN.md](PLAN.md).
 

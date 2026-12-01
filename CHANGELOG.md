@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.17.3] - 2026-12-01
+
 ### Added
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, change and share for noncommercial purposes, crediting the project (required notice); no commercial use. Third-party data and fonts keep their own licenses ([NOTICE.md](NOTICE.md)). Linked from the README and the website footer.
 
@@ -245,7 +247,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.17.2...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.17.3...HEAD
+[0.17.3]: https://github.com/RodolpheThienard/appartri/compare/v0.17.2...v0.17.3
 [0.17.2]: https://github.com/RodolpheThienard/appartri/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/RodolpheThienard/appartri/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/RodolpheThienard/appartri/compare/v0.16.1...v0.17.0
