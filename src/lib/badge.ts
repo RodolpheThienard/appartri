@@ -40,6 +40,13 @@ export function describeReason(reason: Reason, locale: Locale): string {
     }
     case 'supermarket-unknown':
       return t(locale, 'badge.supermarketUnknown');
+    case 'noise': {
+      const band = reason.level < 55 ? t(locale, 'badge.noiseQuiet') : t(locale, 'badge.noiseBand', { from: reason.level, to: reason.level + 5 });
+      const params = { band, limit: reason.limit + 5 };
+      return withDealBreaker(t(locale, reason.ok ? 'badge.noiseOk' : 'badge.noiseTooLoud', params), !reason.ok, reason.dealBreaker, locale);
+    }
+    case 'noise-unknown':
+      return t(locale, 'badge.noiseUnknown');
     case 'criterion-unknown':
       return t(locale, 'badge.criterionUnknown', { name: t(locale, `badge.criterionName.${reason.key}` as MessageKey) });
     case 'no-criteria':

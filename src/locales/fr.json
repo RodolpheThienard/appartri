@@ -166,5 +166,17 @@
   "options.feedback.shareText": "Appartri note les annonces immobilières sur ce que les portails ne montrent pas :",
   "options.feedback.copied": "Lien copié : collez-le où vous voulez.",
   "options.feedback.copyThis": "Copiez ce lien pour le partager : {url}",
-  "options.feedback.version": "Version"
+  "options.feedback.version": "Version",
+  "badge.noiseBand": "{from}–{to} dB",
+  "badge.noiseQuiet": "moins de 55 dB",
+  "badge.noiseOk": "Bruit routier et ferroviaire {band} (max {limit} dB)",
+  "badge.noiseTooLoud": "Bruit routier et ferroviaire {band}, plus de {limit} dB",
+  "badge.noiseUnknown": "Bruit : pas de carte ici (Grand Paris uniquement)",
+  "options.neighborhood.title": "Quartier",
+  "options.neighborhood.hint": "L’ambiance autour du logement. Grand Paris pour l’instant.",
+  "options.criteria.noise": "Bruit routier et ferroviaire",
+  "options.criteria.noiseMax": "Le plus fort accepté",
+  "options.criteria.noiseHint": "Lden : moyenne sur 24 h, soirée et nuit pondérées, côté rue à 4 m. Un logement sur cour ou en étage élevé est souvent plus calme. Source : cartes de bruit stratégiques 2022, DRIEAT Île-de-France (Licence Ouverte).",
+  "options.neighborhood.showNoise": "Afficher le bruit sur la carte",
+  "options.neighborhood.quiet": "moins de 55 dB"
 }

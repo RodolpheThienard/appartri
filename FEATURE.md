@@ -159,7 +159,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | DATA-02 | Actual energy rating (DPE / GES) and building history | ADEME | MVP | todo |
 | DATA-03 | Price per m² vs actual sales in the area | DVF | MVP | todo |
 | DATA-04 | Risks (flooding, clay, radon, polluted soils) | Géorisques | MVP | todo |
-| DATA-05 | Noise (roads, rail, air traffic) | Noise maps, Bruitparif | MVP | todo |
+| DATA-05 | Noise (roads, rail, air traffic): Grand Paris roads, SNCF and RATP done (noise criterion, gradient map on the settings map); rest of Île-de-France, air traffic and night level (Ln) todo | Strategic noise maps (DRIEAT), Bruitparif | MVP | doing |
 | DATA-06 | Actual sunlight (floor, orientation, shadows) | SunCalc + BD TOPO | V1 | todo |
 | DATA-07 | Estimated overlooking | BD TOPO | V1 | todo |
 | DATA-08 | Construction year, building height | BDNB | V1 | todo |
@@ -191,7 +191,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 - **DATA-03 DVF price per m²** (M). Sales of the last 3 years around the listing: either the Cerema "API données foncières" (DVF+, open, by town or bounding box) or Etalab's geolocated DVF files per town. Keep flats only (type local = Appartement), compute the median €/m² within ~500 m (widen until ≥ 10 sales), compare with the listing's price per m² (purchases only; rentals skip it, see DATA-15). Badge: "6 % below nearby sales (median 10,450 €/m², 38 sales)". Start with a spike to pick the source (bounding-box query vs per-town file size).
 - **DATA-02 actual energy rating** (M). ADEME open data "DPE logements existants" (API on data.ademe.fr, Etalab licence): DPEs around the position with the listing's surface; show when the listing's class differs from recorded DPEs, and the building's ratings. Feeds GEO-03.
 - **DATA-04 risks** (M). Géorisques API (free): flood (PPRI / TRI zones), clay shrink-swell, radon by town, polluted sites nearby. The point report endpoint has had reported outages: spike first, with a fallback on the town-level risk list (`code_insee`). Criterion: "no flood zone", "radon ≤ category 2"…
-- **DATA-05 noise** (M). Strategic noise maps (Lden zones) are published per département on data.gouv.fr with WMS / WFS services, and by Bruitparif for the Paris area. Spike: find one national WFS (Géoplateforme catalogue) to query "Lden zone at this point"; otherwise ship a simplified Lden ≥ 65 / 70 dB polygon pack per region. Criterion "max noise level".
+- **DATA-05 noise** (M, Grand Paris done). Built from the DRIEAT strategic noise maps 2022 (type A zones, Lden; roads, SNCF, RATP) into a 25 m Web Mercator grayscale PNG (value = band lower bound, 1 = quiet, 0 = not mapped), drawn at 5 m and max-pooled because zones exclude buildings; a listing reads the loudest pixel within ~25 m (its façades). Left: grande couronne (DDT maps per département, only major roads / railways), air traffic (Roissy, Orly, Le Bourget: PEB / airport noise maps), night level Ln (same pipeline, second image), floor / courtyard side from the listing text (SITE-06).
 
 *Richer V1 (roadmap step 5)*
 - **DATA-01 buses without a key** (L). Île-de-France buses are tens of thousands of stops: add only frequent lines (e.g. ≥ 6 departures an hour in the morning) to the rail network, measure the size; otherwise buses stay with the PRIM key. Other regions: roadmap step 4.

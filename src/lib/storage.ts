@@ -141,6 +141,17 @@ export function saveShowStores(show: boolean): Promise<void> {
   return showStoresItem.setValue(show);
 }
 
+/** Traffic noise shown on the settings map (off by default). */
+const showNoiseItem = storage.defineItem<boolean>('local:showNoise', { fallback: false });
+
+export async function loadShowNoise(): Promise<boolean> {
+  return (await showNoiseItem.getValue()) === true;
+}
+
+export function saveShowNoise(show: boolean): Promise<void> {
+  return showNoiseItem.setValue(show);
+}
+
 export async function loadPrimApiKey(): Promise<string> {
   const value = await primKeyItem.getValue();
   return typeof value === 'string' ? value.trim() : '';

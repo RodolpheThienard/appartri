@@ -6,7 +6,7 @@ Browser extension to find an apartment using criteria **that real-estate portals
 
 ## How it works
 
-1. **Settings on a map**: you add your key locations (work, school…) by address or on the map, with a max distance or a max walking, driving or public transport time (the reachable area is drawn on the map; public transport: Île-de-France, estimated from the rail network with no account needed, or exact with an optional free PRIM API key), set areas as a radius around an address or a metro / bus / tram stop, or draw them, and pick your criteria on the listing itself (budget, price per m², surface, rooms, energy class) or around it (a grocery store of a given size and price range within N minutes on foot, Île-de-France), either deal-breakers or weighted.
+1. **Settings on a map**: you add your key locations (work, school…) by address or on the map, with a max distance or a max walking, driving or public transport time (the reachable area is drawn on the map; public transport: Île-de-France, estimated from the rail network with no account needed, or exact with an optional free PRIM API key), set areas as a radius around an address or a metro / bus / tram stop, or draw them, and pick your criteria on the listing itself (budget, price per m², surface, rooms, energy class) or around it (a grocery store of a given size and price range within N minutes on foot, Île-de-France; road and rail noise, Grand Paris), either deal-breakers or weighted.
 2. **Listing scores**: on SeLoger, Leboncoin and Bien'ici (more portals later), each listing gets a colored dot and a score out of 100.
    - 🟢 matches your expectations
    - 🟡 partial match, or uncertain data
@@ -184,6 +184,7 @@ While the project is at `0.x`, the API and the settings format may change withou
 - Map: MapLibre GL + IGN "Plan" base map (Géoplateforme, no key)
 - Data: French open data APIs, OpenStreetMap
 - Public transport: Île-de-France rail network in [src/public/transit/idf.json](src/public/transit/idf.json), built from the [IDFM GTFS](https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites) (© Île-de-France Mobilités, Licence Mobilités). To refresh it, download and unzip `IDFM-gtfs.zip` (~150 MB), then run `npm run transit:network -- <unzipped dir>` (about 20 s)
+- Noise: road and rail noise of the Grand Paris in [src/public/noise/](src/public/noise/), from the strategic noise maps 2022 of the DRIEAT Île-de-France (Licence Ouverte 2.0), turned into a 25 m gradient map by `npm run noise:map -- <unzipped maps dir> <communes.geojson>` (maps: data.gouv.fr datasets « Lot de données relatives aux cartes de bruit stratégiques… »; communes: `https://geo.api.gouv.fr/epcis/200054781/communes?format=geojson&geometry=contour`)
 - Grocery stores: Île-de-France supermarkets and chain convenience stores in [src/public/shops/idf.json](src/public/shops/idf.json), from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL). Size and price range by brand are in [src/lib/supermarkets.ts](src/lib/supermarkets.ts). To refresh the list, run `npm run shops:data` (one Overpass API query; or pass a saved Overpass JSON response)
 
 ## License

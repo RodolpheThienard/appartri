@@ -2,6 +2,7 @@
 import type { LngLat } from './geo';
 import type { DistrictQuery, LocateResult } from './locate';
 import type { PlacementTarget } from './placements';
+import type { NoiseLookup } from './noise';
 import type { StoreLookup, SupermarketRule } from './supermarkets';
 
 export type Message =
@@ -12,11 +13,15 @@ export type Message =
   /** Opens the settings map around a listing, with the shops nearby. */
   | { type: 'view-around'; target: PlacementTarget }
   /** Nearest grocery store matching the rule (the store list lives in the background). */
-  | { type: 'nearest-store'; lngLat: LngLat; rule: SupermarketRule };
+  | { type: 'nearest-store'; lngLat: LngLat; rule: SupermarketRule }
+  /** Road / rail noise band at a position (the noise map lives in the background). */
+  | { type: 'noise-at'; lngLat: LngLat };
 
 export type LocateDistrictResponse = LocateResult;
 /** Null when the store list could not be loaded. */
 export type NearestStoreResponse = StoreLookup | null;
+/** Null when the noise map could not be loaded. */
+export type NoiseAtResponse = NoiseLookup | null;
 
 export function isMessage(value: unknown): value is Message {
   if (typeof value !== 'object' || value === null) return false;
@@ -29,6 +34,8 @@ export function isMessage(value: unknown): value is Message {
     case 'place-listing':
     case 'view-around':
       return typeof message.target === 'object' && message.target !== null;
+    case 'noise-at':
+      return Array.isArray((value as { lngLat?: unknown }).lngLat);
     case 'nearest-store':
       return Array.isArray((value as { lngLat?: unknown }).lngLat) && typeof (value as { rule?: unknown }).rule === 'object';
     default:

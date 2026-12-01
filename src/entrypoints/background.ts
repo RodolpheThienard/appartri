@@ -5,6 +5,7 @@ import { isMessage } from '@/lib/messages';
 import { aroundHash, placementHash, sanitizeTarget } from '@/lib/placements';
 import { getCachedDistrict, setCachedDistrict } from '@/lib/storage';
 import { isValidLngLat } from '@/lib/geo';
+import { loadNoiseGrid, NOISE_META_PATH, NOISE_PATH, noiseAt, type NoiseGrid } from '@/lib/noise';
 import { nearestStore, sanitizeStores, sanitizeSupermarketRule, STORES_PATH, type StoreData } from '@/lib/supermarkets';
 
 // The locator keeps only in-memory request bookkeeping, which may be lost at any time without
@@ -23,6 +24,19 @@ const loadStores = () =>
     .then(sanitizeStores)
     .catch(() => {
       stores = null;
+      return null;
+    }));
+
+// Noise map: loaded on the first lookup (~240 KB image, ~1.6 MB decoded).
+let noise: Promise<NoiseGrid | null> | null = null;
+const loadNoise = () =>
+  (noise ??= Promise.all([
+    fetch(browser.runtime.getURL(NOISE_PATH)).then((response) => response.arrayBuffer()),
+    fetch(browser.runtime.getURL(NOISE_META_PATH)).then((response) => response.json()),
+  ])
+    .then(([png, meta]) => loadNoiseGrid(new Uint8Array(png), meta))
+    .catch(() => {
+      noise = null;
       return null;
     }));
 
@@ -49,6 +63,11 @@ export default defineBackground(() => {
       return undefined;
     }
     // Returning a promise sends its value back to the content script.
+    if (message.type === 'noise-at') {
+      if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      const point = message.lngLat;
+      return loadNoise().then((grid) => (grid ? noiseAt(grid, [point[0], point[1]]) : null));
+    }
     if (message.type === 'nearest-store') {
       const rule = sanitizeSupermarketRule(message.rule);
       if (!rule || !isValidLngLat(message.lngLat)) return Promise.resolve(null);

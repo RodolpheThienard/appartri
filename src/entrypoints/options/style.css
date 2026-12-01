@@ -202,6 +202,7 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
 .panel.thresholds, .chip-thresholds { --section-color: var(--yellow); }
 .panel.backup, .chip-backup { --section-color: var(--orange); }
 .panel.shops, .chip-shops { --section-color: var(--pink); }
+.panel.neighborhood, .chip-neighborhood { --section-color: var(--orange); }
 .panel.feedback, .chip-feedback { --section-color: var(--violet); }
 
 /* Section menu: stays at the top of the sidebar; a chip opens / closes its section. */

@@ -22,7 +22,8 @@
     "transit:network": "node scripts/build-transit-network.mjs",
     "shops:data": "node scripts/build-supermarkets.mjs",
     "predev": "node -e \"require('fs').mkdirSync('.dev-profile/firefox', { recursive: true })\"",
-    "site:publish": "git subtree push --prefix website origin gh-pages"
+    "site:publish": "git subtree push --prefix website origin gh-pages",
+    "noise:map": "node scripts/build-noise.mjs"
   },
   "devDependencies": {
     "@types/selenium-webdriver": "^4.35.7",

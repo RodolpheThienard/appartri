@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Road and rail noise** (DATA-05, Grand Paris): a new **Neighborhood** section in the settings with a noise criterion ("loudest band accepted", 55–60 dB to ≥ 75 dB Lden) and a **noise gradient map** on the settings map, on demand. The badge gives the band at the listing's façades, e.g. "Traffic noise 65–70 dB (max 70 dB)". Data: strategic noise maps 2022 of roads, SNCF and RATP lines (DRIEAT Île-de-France, Licence Ouverte), turned into a 25 m grayscale image shipped with the extension (~240 KB, nothing sent anywhere). Outside the Métropole du Grand Paris the criterion is skipped
+- `npm run noise:map -- <unzipped maps> <communes.geojson>` rebuilds the noise map
+
 ## [0.16.1] - 2026-12-01
 
 ### Fixed

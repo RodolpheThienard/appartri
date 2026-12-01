@@ -253,7 +253,7 @@ describe('Extension on Firefox', () => {
       await waitForMap(driver);
       const chips = await driver.findElements(By.css('#section-menu .menu-chip'));
       const names = await Promise.all(chips.map((c) => c.getAttribute('data-section')));
-      expect(names).toEqual(['places', 'zones', 'criteria', 'shops', 'thresholds', 'placements', 'backup', 'feedback']);
+      expect(names).toEqual(['places', 'zones', 'criteria', 'shops', 'neighborhood', 'thresholds', 'placements', 'backup', 'feedback']);
       for (const c of chips) expect(await c.getAttribute('aria-pressed')).toBe('true');
     });
 
@@ -279,7 +279,7 @@ describe('Extension on Firefox', () => {
       await chip('backup').click();
       expect(await body('backup').isDisplayed()).toBe(true);
       // Leave every section open for the next tests.
-      for (const name of ['places', 'zones', 'criteria', 'shops', 'thresholds', 'placements', 'backup', 'feedback']) {
+      for (const name of ['places', 'zones', 'criteria', 'shops', 'neighborhood', 'thresholds', 'placements', 'backup', 'feedback']) {
         expect(await chip(name).getAttribute('aria-pressed')).toBe('true');
       }
     });
@@ -914,6 +914,36 @@ describe('Extension on Firefox', () => {
       await reloadOptions(driver);
       await driver.switchTo().window(listTab);
       await driver.wait(async () => !(await badgeText('lbc:1000000001')).includes('on foot'), 10_000);
+    });
+
+    it('checks road and rail noise from the noise map it ships, and draws it on the map', async () => {
+      await driver.switchTo().window(optionsHandle);
+      const card = (css: string) => driver.findElement(By.css(`[data-criterion="noise"] ${css}`));
+      await clickInSidebar(await card('input[type="checkbox"]'));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.noise !== undefined, 10_000);
+      expect((await readStoredProfile(driver)).criteria.noise).toEqual({ value: 65, dealBreaker: false, weight: 2 });
+
+      await driver.switchTo().window(listTab);
+      // Jardin des Plantes (Paris 5e) is mapped; Versailles is outside the Grand Paris.
+      await driver.wait(async () => /Traffic noise (below 55|\d\d–\d\d) dB/.test(await badgeText('lbc:1000000001')), 10_000);
+      expect(await badgeText('lbc:1000000002')).toContain('Traffic noise: no map here (Grand Paris only)');
+
+      // The gradient map, shown on demand.
+      await driver.switchTo().window(optionsHandle);
+      await clickInSidebar(await driver.findElement(By.css('#show-noise')));
+      await driver.wait(async () => (await bodyData(driver, 'noise-shown')) === '1', 10_000);
+      if (process.env.SHOT_NOISE) {
+        await driver.executeScript('document.querySelector("#section-neighborhood").scrollIntoView()');
+        await driver.sleep(1500);
+        writeFileSync(process.env.SHOT_NOISE, await driver.takeScreenshot(), 'base64');
+      }
+      await clickInSidebar(await driver.findElement(By.css('#show-noise')));
+      await driver.wait(async () => (await bodyData(driver, 'noise-shown')) === '0', 10_000);
+
+      await patchStoredProfile(driver, { criteria: {} });
+      await reloadOptions(driver);
+      await driver.switchTo().window(listTab);
+      await driver.wait(async () => !(await badgeText('lbc:1000000001')).includes('Traffic noise'), 10_000);
     });
 
     it('shows the shops around a listing from its badge', async () => {

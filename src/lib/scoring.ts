@@ -9,6 +9,8 @@
  * - A grocery store nearby (supermarket criterion): 1 within the walking time, then down to 0
  *   at twice that time; no data where the listing is (outside Île-de-France) is like a criterion
  *   the listing does not mention.
+ * - Road / rail noise (noise criterion): 1 up to the loudest band accepted, then down to 0 two
+ *   bands (10 dB) louder; no map where the listing is (outside the Grand Paris) is skipped.
  * - Listing criteria (price, price per m², surface, rooms, energy class) contribute a sub-score
  *   too: 1 when met, then down to 0 (25 % over budget / under surface, 2 rooms or 2 classes off).
  *   A criterion the listing does not say anything about is skipped, but keeps it from green
@@ -24,6 +26,7 @@
 import { distanceKm, isPointInPolygon, type LngLat } from './geo';
 import { fallbackDistanceKm, isInIsochrone, isochroneKey, type Isochrone } from './isochrone';
 import type { Listing } from './listing';
+import type { NoiseLookup } from './noise';
 import { walkMinutes, type PriceLevel, type StoreLookup, type StoreSize } from './supermarkets';
 import {
   CRITERION_KEYS,
@@ -67,6 +70,10 @@ export type Reason =
     }
   /** No store data where the listing is. */
   | { type: 'supermarket-unknown'; dealBreaker: boolean }
+  /** Road / rail noise band at the listing (`level` 50 = below 55 dB) against the loudest accepted. */
+  | { type: 'noise'; level: number; limit: number; ok: boolean; dealBreaker: boolean }
+  /** No noise map where the listing is. */
+  | { type: 'noise-unknown'; dealBreaker: boolean }
   | { type: 'zone-inside'; name: string }
   | { type: 'zone-outside-all' }
   | { type: 'zone-excluded'; name: string };
@@ -86,13 +93,19 @@ export type ScoringContext = Pick<Profile, 'places' | 'zones' | 'thresholds'> & 
 
 /** True when scoring needs the listing's position (places, areas or a nearby-store criterion). */
 export function needsLocation(context: Pick<Profile, 'places' | 'zones'> & { criteria?: ListingCriteria }): boolean {
-  return context.places.length > 0 || context.zones.length > 0 || context.criteria?.supermarket !== undefined;
+  return (
+    context.places.length > 0 ||
+    context.zones.length > 0 ||
+    context.criteria?.supermarket !== undefined ||
+    context.criteria?.noise !== undefined
+  );
 }
 
 /** What scoring a listing needs besides the profile: the store lookup around its position. */
 export interface Nearby {
   /** Undefined: not looked up (treated as no data). */
   store?: StoreLookup;
+  noise?: NoiseLookup;
 }
 
 /** Criteria the user turned on. */
@@ -264,13 +277,33 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
       totalWeight += supermarket.weight;
     }
   }
+  // Noise: listed with the listing criteria.
+  const noise = criteria?.noise;
+  if (noise) {
+    const lookup = nearby.noise;
+    if (!lookup || lookup.status === 'outside') {
+      reasons.push({ type: 'noise-unknown', dealBreaker: noise.dealBreaker });
+      if (noise.dealBreaker) uncertain = true;
+    } else {
+      const ok = lookup.level <= noise.value;
+      reasons.push({ type: 'noise', level: lookup.level, limit: noise.value, ok, dealBreaker: noise.dealBreaker });
+      if (!ok && noise.dealBreaker) dealBreakerFailed = true;
+      weighted += overLimit(lookup.level, noise.value, 10) * noise.weight;
+      totalWeight += noise.weight;
+    }
+  }
   return finish(listing.location, reorder(reasons, placeReasons), weighted, totalWeight, dealBreakerFailed, uncertain, thresholds);
 }
 
 /** Areas, then places, then listing criteria. */
 function reorder(reasons: Reason[], placeReasons: Reason[]): Reason[] {
   const isCriterion = (r: Reason) =>
-    r.type === 'criterion' || r.type === 'criterion-unknown' || r.type === 'supermarket' || r.type === 'supermarket-unknown';
+    r.type === 'criterion' ||
+    r.type === 'criterion-unknown' ||
+    r.type === 'supermarket' ||
+    r.type === 'supermarket-unknown' ||
+    r.type === 'noise' ||
+    r.type === 'noise-unknown';
   return [...reasons.filter((r) => !isCriterion(r)), ...placeReasons, ...reasons.filter(isCriterion)];
 }
 

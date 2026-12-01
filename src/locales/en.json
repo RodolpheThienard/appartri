@@ -166,5 +166,17 @@
   "options.feedback.shareText": "Appartri scores apartment listings on what the portals don't show:",
   "options.feedback.copied": "Link copied: paste it wherever you like.",
   "options.feedback.copyThis": "Copy this link to share it: {url}",
-  "options.feedback.version": "Version"
+  "options.feedback.version": "Version",
+  "badge.noiseBand": "{from}–{to} dB",
+  "badge.noiseQuiet": "below 55 dB",
+  "badge.noiseOk": "Traffic noise {band} (max {limit} dB)",
+  "badge.noiseTooLoud": "Traffic noise {band}, over {limit} dB",
+  "badge.noiseUnknown": "Traffic noise: no map here (Grand Paris only)",
+  "options.neighborhood.title": "Neighborhood",
+  "options.neighborhood.hint": "What it is like around the flat. Grand Paris for now.",
+  "options.criteria.noise": "Road and rail noise",
+  "options.criteria.noiseMax": "Loudest accepted",
+  "options.criteria.noiseHint": "Lden: 24-hour average, evening and night weighted, street side at 4 m. A flat on a courtyard or high up is often quieter. Source: strategic noise maps 2022, DRIEAT Île-de-France (Licence Ouverte).",
+  "options.neighborhood.showNoise": "Show traffic noise on the map",
+  "options.neighborhood.quiet": "below 55 dB"
 }

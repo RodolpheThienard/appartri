@@ -15,6 +15,7 @@ import {
   type EnergyClass,
   type ListingCriteria,
 } from '@/lib/profile';
+import { DEFAULT_MAX_NOISE, NOISE_LEVELS } from '@/lib/noise';
 import { saveCriteria } from '@/lib/storage';
 import {
   DEFAULT_SUPERMARKET_RULE,
@@ -38,7 +39,7 @@ export class CriteriaEditor {
     this.render();
   }
 
-  private update(key: CriterionKey | 'supermarket', criterion: Criterion<number | EnergyClass | SupermarketRule> | undefined): void {
+  private update(key: CriterionKey | 'supermarket' | 'noise', criterion: Criterion<number | EnergyClass | SupermarketRule> | undefined): void {
     const next: Record<string, unknown> = { ...this.criteria };
     if (criterion) next[key] = criterion;
     else delete next[key];
@@ -51,6 +52,39 @@ export class CriteriaEditor {
     $('criteria-list').replaceChildren(...CRITERION_KEYS.map((key) => this.renderCriterion(key, tr)));
     // Shown in the "Shops nearby" section.
     $('shops-list').replaceChildren(this.renderSupermarket(tr));
+    // Shown in the "Neighborhood" section.
+    $('neighborhood-list').replaceChildren(this.renderNoise(tr));
+  }
+
+  private renderNoise(tr: (key: MessageKey) => string): HTMLElement {
+    const current = this.criteria.noise;
+    const card = el('div', { className: `card criterion${current ? '' : ' off'}`, dataset: { criterion: 'noise' } });
+    const enabled = el('input', { type: 'checkbox', checked: current !== undefined });
+    enabled.addEventListener('change', () => {
+      this.update('noise', enabled.checked ? { value: DEFAULT_MAX_NOISE, dealBreaker: false, weight: 2 } : undefined);
+      this.render();
+    });
+    card.append(el('label', { className: 'full check' }, enabled, tr('options.criteria.noise')));
+    if (!current) return card;
+    const save = () => this.update('noise', { ...current });
+
+    // Bands: "55–60 dB" … "75 dB and more"; the value is the band's lower bound.
+    const max = el('select');
+    max.dataset.role = 'value';
+    for (const level of NOISE_LEVELS) {
+      const label = level === NOISE_LEVELS[NOISE_LEVELS.length - 1] ? `≥ ${level} dB` : `${level}–${level + 5} dB`;
+      max.append(el('option', { value: String(level), textContent: label, selected: current.value === level }));
+    }
+    max.addEventListener('change', () => {
+      current.value = Number(max.value);
+      save();
+    });
+    card.append(
+      el('label', {}, tr('options.criteria.noiseMax'), max),
+      ...this.weighting(current, save, tr),
+      el('p', { className: 'full hint-text', textContent: tr('options.criteria.noiseHint') }),
+    );
+    return card;
   }
 
   /** Common controls: importance and deal-breaker. */

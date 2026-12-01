@@ -30,7 +30,8 @@ import {
   type DistrictQuery,
   type RememberedLocation,
 } from './locate';
-import type { LocateDistrictResponse, Message, NearestStoreResponse } from './messages';
+import type { LocateDistrictResponse, Message, NearestStoreResponse, NoiseAtResponse } from './messages';
+import { noiseKey, type NoiseLookup } from './noise';
 import type { ListingPlacement } from './placements';
 import type { Profile } from './profile';
 import { needsLocation, scoreListing, type ScoreResult, type ScoringContext } from './scoring';
@@ -59,8 +60,8 @@ const send = (message: Message) => browser.runtime.sendMessage(message);
 const openSettings = () => void send({ type: 'open-options' });
 
 const PENDING: ScoreResult = { color: 'none', score: null, reasons: [{ type: 'location-pending' }] };
-/** Grocery stores lookups kept per page (position + rule). */
-const MAX_STORE_LOOKUPS = 2000;
+/** Lookups around positions (stores, noise) kept per page. */
+const MAX_LOOKUPS = 2000;
 const UNAVAILABLE: ScoreResult = { color: 'none', score: null, reasons: [{ type: 'location-unavailable' }] };
 
 /** "Gros Caillou, Paris 7ème arrondissement, 75007" — what a district estimate is based on. */
@@ -84,30 +85,37 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   let lastHref = location.href;
   let updates = 0;
 
-  /** Nearest-store lookups: pending (absent from the map while in flight) or answered. */
-  const stores = new Map<string, StoreLookup | 'pending' | 'failed'>();
-  const lookupStore = (lngLat: LngLat): { state: StoreLookup | 'pending' | 'failed' | undefined; key: string } => {
-    const rule = profile.criteria.supermarket?.value;
-    if (!rule) return { state: undefined, key: '' };
-    const key = lookupKey(lngLat, rule);
-    const state = stores.get(key);
-    if (state !== undefined) return { state, key };
-    if (stores.size >= MAX_STORE_LOOKUPS) stores.clear();
-    stores.set(key, 'pending');
-    send({ type: 'nearest-store', lngLat, rule })
-      .then((response: NearestStoreResponse) => stores.set(key, response ?? 'failed'))
-      .catch(() => stores.set(key, 'failed'))
+  /**
+   * Lookups the background answers around a position (nearest store, noise band): absent while
+   * never asked, 'pending' while in flight, then the answer or 'failed'. Bounded per page.
+   */
+  type Lookup<T> = T | 'pending' | 'failed';
+  const cached = <T,>(cache: Map<string, Lookup<T>>, key: string, request: () => Promise<T | null>): Lookup<T> => {
+    const state = cache.get(key);
+    if (state !== undefined) return state;
+    if (cache.size >= MAX_LOOKUPS) cache.clear();
+    cache.set(key, 'pending');
+    request()
+      .then((response) => cache.set(key, response ?? 'failed'))
+      .catch(() => cache.set(key, 'failed'))
       .finally(schedule);
-    return { state: 'pending', key };
+    return 'pending';
   };
+  const stores = new Map<string, Lookup<StoreLookup>>();
+  const noises = new Map<string, Lookup<NoiseLookup>>();
 
-  /** Scores a listing whose position is settled, once its nearby stores are known. */
+  /** Scores a listing whose position is settled, once what is around it is known. */
   const scoreAt = (listing: Listing, baseKey: string): { result: ScoreResult; key: string } => {
     const point = listing.location?.lngLat;
-    const { state, key } = point ? lookupStore(point) : { state: undefined, key: '' };
-    if (state === 'pending') return { result: PENDING, key: `${baseKey}|stores-pending` };
-    const store = state === 'failed' ? undefined : state;
-    return { result: scoreListing(listing, context, { store }), key: `${baseKey}|${key}` };
+    const rule = profile.criteria.supermarket?.value;
+    const storeKey = point && rule ? lookupKey(point, rule) : '';
+    const store = point && rule ? cached(stores, storeKey, () => send({ type: 'nearest-store', lngLat: point, rule }) as Promise<NearestStoreResponse>) : undefined;
+    const noiseCriterion = profile.criteria.noise;
+    const noise = point && noiseCriterion ? cached(noises, noiseKey(point), () => send({ type: 'noise-at', lngLat: point }) as Promise<NoiseAtResponse>) : undefined;
+    if (store === 'pending' || noise === 'pending') return { result: PENDING, key: `${baseKey}|nearby-pending` };
+    const answer = <T,>(state: Lookup<T> | undefined): T | undefined => (state === 'failed' || state === 'pending' ? undefined : state);
+    const key = `${baseKey}|${storeKey}|${noise && noise !== 'failed' ? JSON.stringify(noise) : ''}`;
+    return { result: scoreListing(listing, context, { store: answer(store), noise: answer(noise) }), key };
   };
 
   const locale = (): Locale => resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);
