@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-01
+
 ### Added
 - **Food shops nearby** (Île-de-France): a criterion "each of these within N minutes on foot" for bakeries, greengrocers, butchers, cheese shops, fishmongers and delicatessens, with one badge line per kind (nearest shop, its name and walking time). The score averages the kinds; as a deal-breaker, every kind must be within the time.
 - **Shops on foot** line in every badge (information, no effect on the score): walking time to the nearest grocery store and food shop of each kind within 20 minutes, nearest first; kinds already checked by a criterion are left out. In "Show all" by default; its own choice on the advanced settings page (always / in "Show all" / never; never also skips the lookup).
@@ -284,7 +286,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/RodolpheThienard/appartri/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/RodolpheThienard/appartri/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/RodolpheThienard/appartri/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/RodolpheThienard/appartri/compare/v0.17.3...v0.18.0
