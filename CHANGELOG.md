@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-01
+
 ### Documentation
 - **Roadmap**: new [ROADMAP.md](ROADMAP.md) with the ordered milestones (everyday life → MVP data → 1.0 on addons.mozilla.org → all of France → richer V1 → V2 Chrome, Safari, Europe → V3 world) and charts; a compact chart in the README
 - **Geographic coverage** plan (Île-de-France → France → Europe → world) and a **How** note for every open feature in FEATURE.md: approach, data source, dependencies, size and when it is done
@@ -205,7 +207,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/RodolpheThienard/appartri/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/RodolpheThienard/appartri/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/RodolpheThienard/appartri/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/RodolpheThienard/appartri/compare/v0.12.1...v0.13.0
