@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-01
+
 ### Added
 - **My criteria** (MAP-06): max price (rent or purchase), max price per m², min surface, min rooms and worst energy class, each one optional, weighted and possibly a deal-breaker. A criterion the listing does not mention is skipped (a deal-breaker one keeps the badge from green). With criteria only, listings are scored without being located
 - **Travel times** (MAP-03): each place can be measured by walking or driving time instead of a straight line; the reachable area (isochrone, IGN Géoplateforme) is drawn on the map and used in the score. Public transport is not offered by that service yet
@@ -175,7 +177,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/RodolpheThienard/appartri/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/RodolpheThienard/appartri/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/RodolpheThienard/appartri/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/RodolpheThienard/appartri/compare/v0.9.0...v0.10.0
