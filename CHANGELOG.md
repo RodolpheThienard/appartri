@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-01
+
 ### Changed
 - **Backup** moved to the advanced settings page, and the file now holds **every user setting**: the profile (places, areas, criteria, thresholds, advanced settings, language, map position), listings placed by hand, and now also what the map shows (stores, noise, vibe, density) and the closed sections. What the extension computes (reachable areas, caches) is not exported, and the PRIM API key never is. Older backup files still import (what they do not hold is kept). **Clear cache** moved with it.
 
@@ -289,7 +291,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/RodolpheThienard/appartri/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/RodolpheThienard/appartri/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/RodolpheThienard/appartri/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/RodolpheThienard/appartri/compare/v0.18.0...v0.19.0
