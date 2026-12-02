@@ -30,12 +30,16 @@ export default defineConfig({
   },
   // Sources archive (for Mozilla review): WXT ignores .gitignore here, so exclude local-only
   // material explicitly: raw portal pages saved for tests, design references.
-  zip: { excludeSources: ['tests/fixtures/*/raw/**', 'design-idea/**', '.dev-profile/**'] },
+  zip: {
+    excludeSources: ['tests/fixtures/*/raw/**', 'tests/GUI/**', 'design-idea/**', '.dev-profile/**', '.claude/**', 'CLAUDE.md', 'web-ext-artifacts/**'],
+  },
   manifest: ({ browser }) => ({
     name: 'Appartri',
     // Store/add-ons manager description: follows the browser language (src/public/_locales).
     description: '__MSG_extDescription__',
     default_locale: 'en',
+    // Same drawing as the website's (website/assets/icon.svg); Firefox scales SVG icons.
+    icons: { 48: 'icon.svg', 96: 'icon.svg' },
     permissions: ['storage'],
     // Portals the content scripts read. Optional on Firefox MV3: the settings page asks for it.
     host_permissions: ['*://*.seloger.com/*', '*://*.leboncoin.fr/*', '*://*.bienici.com/*'],
