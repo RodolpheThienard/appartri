@@ -6,6 +6,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Parks, health and activities** (Île-de-France): a criterion “each of these within N minutes on foot” in the Neighborhood section, for parks, pharmacies, doctors, sports facilities, public swimming pools, cinemas, libraries and theatres, with one badge line per kind. Parks are measured to their edge, not their center.
+- “Around on foot” information line in every badge (nearest park, pharmacy, doctor… of each kind within 20 minutes), in “Show all” by default, with its own choice on the advanced settings page.
+- These places on the settings map (small dots, a color per kind) and in **Shops around** (how many within the walking time, the nearest of each kind).
+- Three checkboxes under the settings map: **Shops**, **Markets**, **Parks, health and activities**, each shown or hidden on its own (all on by default, remembered, kept in backups). The legend fades what is hidden.
+
+### Changed
+- The shop file holds 27,000 places (652 KB; positions stored as differences, so it grew less). Pharmacies, doctors and sports facilities are kept without names.
+
 ## [0.24.0] - 2026-12-01
 
 ### Added

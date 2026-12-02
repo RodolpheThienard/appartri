@@ -36,6 +36,11 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
       return 'criteria';
     case 'shop':
       return reason.kind === 'market' ? 'markets' : 'shops';
+    case 'amenity':
+    case 'amenities-unknown':
+      return 'amenities';
+    case 'amenities-around':
+      return 'nearbyAmenities';
     case 'supermarket':
     case 'supermarket-unknown':
     case 'shops-unknown':
@@ -115,6 +120,18 @@ export function describeReason(reason: Reason, locale: Locale): string {
     }
     case 'shops-unknown':
       return t(locale, 'badge.shopsUnknown');
+    case 'amenity': {
+      const kind = t(locale, `badge.amenityKind.${reason.kind}` as MessageKey);
+      if (!reason.place) return withDealBreaker(t(locale, 'badge.amenityNone', { kind, limit: reason.limit }), true, reason.dealBreaker, locale);
+      const params = { kind, name: reason.place.name || kind, minutes: reason.place.minutes, limit: reason.limit };
+      return withDealBreaker(t(locale, reason.ok ? 'badge.shopOk' : 'badge.shopTooFar', params), !reason.ok, reason.dealBreaker, locale);
+    }
+    case 'amenities-unknown':
+      return t(locale, 'badge.amenitiesUnknown');
+    case 'amenities-around':
+      return t(locale, 'badge.amenitiesAroundInfo', {
+        list: reason.items.map((item) => t(locale, 'badge.shopsAroundItem', { kind: t(locale, `badge.amenityKind.${item.kind}` as MessageKey), minutes: item.minutes })).join(', '),
+      });
     case 'noise': {
       const band = reason.level < 55 ? t(locale, 'badge.noiseQuiet') : t(locale, 'badge.noiseBand', { from: reason.level, to: reason.level + 5 });
       const params = { band, limit: reason.limit + 5 };

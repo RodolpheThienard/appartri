@@ -411,6 +411,8 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
 
 /* Shops nearby: stores on the map, legend, surroundings of a listing. */
 .show-stores { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-top: 12px; }
+.map-layers { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.map-layers .show-stores { margin-top: 6px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 12px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend i, .around li i, .around .chip i {
@@ -418,6 +420,8 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
   background: var(--c);
 }
 .legend.off { opacity: 0.45; }
+.legend .group { display: contents; }
+.legend .group.off > * { opacity: 0.45; }
 .around {
   margin-bottom: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--pink) 45%, var(--surface));
   border: 2.5px solid var(--line); border-radius: 10px; box-shadow: 3px 3px 0 var(--line);

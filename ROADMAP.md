@@ -58,7 +58,7 @@ flowchart LR
 Goal: from "a supermarket nearby" to "what daily life looks like here". Builds on the store list and the "Shops nearby" section shipped in 0.14–0.15.
 1. **POI pack** (DATA-20): generalize `idf.json` (supermarkets) into one Île-de-France points-of-interest file with categories, and one criterion type "a <category> within N min on foot" — ✅ (v0.21).
 2. **Greengrocers, bakeries, butchers, cheese shops** (DATA-20) — ✅ Île-de-France (v0.21) — and **markets with their days** (DATA-22) — ✅ Île-de-France (v0.23).
-3. **Activities and green spaces** (DATA-19, DATA-13): parks, sport, culture; then healthcare.
+3. **Activities and green spaces** (DATA-19, DATA-13): parks, sport, culture; then healthcare — ✅ Île-de-France (v0.25).
 4. **Neighborhood vibe** (DATA-18): bar / restaurant / nightlife density — ✅ Île-de-France (v0.18).
 5. **Population density** (DATA-23): information and map layer — ✅ Île-de-France (v0.19).
 

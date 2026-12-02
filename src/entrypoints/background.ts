@@ -9,6 +9,7 @@ import { NOISE_META_PATH, NOISE_PATH, noiseAt } from '@/lib/noise';
 import { loadGrid, type Grid } from '@/lib/raster';
 import { DENSITY_META_PATH, DENSITY_PATH, densityAt } from '@/lib/density';
 import { VIBE_LATE_PATH, VIBE_META_PATH, VIBE_PATH, vibeAt } from '@/lib/vibe';
+import { nearestAmenities, sanitizeAmenitiesRule } from '@/lib/amenities';
 import { nearestShops, sanitizeShopsRule, shopsSummary } from '@/lib/shops';
 import { nearestStore, sanitizeStores, sanitizeSupermarketRule, STORES_PATH, type StoreData } from '@/lib/supermarkets';
 
@@ -105,6 +106,12 @@ export default defineBackground(() => {
       if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
       const point = message.lngLat;
       return loadStores().then((data) => (data ? shopsSummary(data, [point[0], point[1]]) : null));
+    }
+    if (message.type === 'nearest-amenities') {
+      const rule = sanitizeAmenitiesRule(message.rule);
+      if (!rule || !isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      const point = message.lngLat;
+      return loadStores().then((data) => (data ? nearestAmenities(data, [point[0], point[1]], rule) : null));
     }
     if (message.type === 'nearest-shops') {
       const rule = sanitizeShopsRule(message.rule);

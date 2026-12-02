@@ -151,7 +151,26 @@ export function matchesRule(store: StoreClass, rule: SupermarketRule): boolean {
  * Kinds of shops in the file (src/lib/shops.ts for the food shops). Grocery stores first: their
  * index is the OSM tag (0 convenience, 1 supermarket) `classifyStore` takes.
  */
-export const POI_CATEGORIES = ['convenience', 'supermarket', 'greengrocer', 'bakery', 'butcher', 'cheese', 'seafood', 'deli', 'market'] as const;
+export const POI_CATEGORIES = [
+  'convenience',
+  'supermarket',
+  'greengrocer',
+  'bakery',
+  'butcher',
+  'cheese',
+  'seafood',
+  'deli',
+  'market',
+  // Places besides shops (amenities.ts).
+  'park',
+  'pharmacy',
+  'doctor',
+  'sport',
+  'pool',
+  'cinema',
+  'library',
+  'theatre',
+] as const;
 export type PoiCategory = (typeof POI_CATEGORIES)[number];
 /** Kinds that are grocery stores (size and price range). */
 const isStoreKind = (kind: number) => kind <= 1;
@@ -163,6 +182,10 @@ export interface StoreData {
   shops: number[];
   /** Markets (DATA-22), by shop index: days held (bit 0 Monday … bit 6 Sunday, 0 unknown) and hours as published. */
   markets?: Map<number, MarketDays>;
+  /** Parks (DATA-13), by shop index: radius in meters of a circle of about their size (distances go to the edge). */
+  radii?: Map<number, number>;
+  /** Largest of `radii`, in meters. */
+  maxRadius?: number;
 }
 
 export interface MarketDays {
@@ -189,11 +212,15 @@ export function sanitizeStores(input: unknown): StoreData | null {
   const shops: number[] = [];
   // File index → index here (kinds skipped shift them).
   const kept = new Map<number, number>();
+  // `delta`: each x is from the previous shop's (west to east), not from the origin.
+  const delta = data.delta === true;
+  let x = x0;
   for (let i = 0; i < list.length; i += 4) {
+    x = delta ? x + list[i]! : x0 + list[i]!;
     const kind = kinds[list[i + 3]!] ?? -1;
     if (kind < 0) continue;
     kept.set(i / 4, shops.length / 4);
-    shops.push((x0 + list[i]!) / 1e5, (y0 + list[i + 1]!) / 1e5, list[i + 2]!, kind);
+    shops.push(x / 1e5, (y0 + list[i + 1]!) / 1e5, list[i + 2]!, kind);
   }
   // Markets: [file index, days mask, hours text].
   const markets = new Map<number, MarketDays>();
@@ -202,7 +229,14 @@ export function sanitizeStores(input: unknown): StoreData | null {
     const index = kept.get(entry[0]);
     if (index !== undefined) markets.set(index, { days: entry[1] & 127, hours: typeof entry[2] === 'string' ? entry[2].slice(0, 120) : '' });
   }
-  return { date: String(data.date ?? ''), names, shops, ...(markets.size ? { markets } : {}) };
+  // Parks: [file index, radius in meters].
+  const radii = new Map<number, number>();
+  for (const entry of Array.isArray(data.parks) ? data.parks : []) {
+    if (!Array.isArray(entry) || typeof entry[1] !== 'number' || !Number.isFinite(entry[1])) continue;
+    const index = kept.get(entry[0]);
+    if (index !== undefined) radii.set(index, Math.min(3000, Math.max(0, entry[1])));
+  }
+  return { date: String(data.date ?? ''), names, shops, ...(markets.size ? { markets } : {}), ...(radii.size ? { radii, maxRadius: Math.max(...radii.values()) } : {}) };
 }
 
 /** Grid cell size, in degrees (about 1.1 km north–south, 0.7 km east–west around Paris). */
@@ -299,14 +333,25 @@ export function nearestPerKind(data: StoreData, point: LngLat, kinds: readonly n
   // Best squared distance (in degrees of latitude) and index, per wanted kind.
   const best = new Map<number, { index: number; squared: number }>(kinds.map((kind) => [kind, { index: -1, squared: maxSquared }]));
   const shops = data.shops;
-  for (let x = Math.floor((lng - dLng) / CELL); x <= Math.floor((lng + dLng) / CELL); x++) {
-    for (let y = Math.floor((lat - dLat) / CELL); y <= Math.floor((lat + dLat) / CELL); y++) {
+  const radii = data.radii;
+  // Parks are measured to their edge: they may lie farther than the search radius.
+  const reach = (data.maxRadius ?? 0) / 111_320;
+  const wantsParks = radii !== undefined && kinds.includes(POI_CATEGORIES.indexOf('park'));
+  const spanLat = dLat + (wantsParks ? reach : 0);
+  const spanLng = spanLat / cosLat;
+  for (let x = Math.floor((lng - spanLng) / CELL); x <= Math.floor((lng + spanLng) / CELL); x++) {
+    for (let y = Math.floor((lat - spanLat) / CELL); y <= Math.floor((lat + spanLat) / CELL); y++) {
       for (const i of cells.get(`${x}|${y}`) ?? []) {
         const slot = best.get(shops[i * 4 + 3]!);
         if (!slot) continue;
         const dx = (shops[i * 4]! - lng) * cosLat;
         const dy = shops[i * 4 + 1]! - lat;
-        const squared = dx * dx + dy * dy;
+        let squared = dx * dx + dy * dy;
+        const radius = radii?.get(i);
+        if (radius) {
+          const edge = Math.max(0, Math.sqrt(squared) - radius / 111_320);
+          squared = edge * edge;
+        }
         if (squared <= slot.squared) {
           slot.index = i;
           slot.squared = squared;
@@ -316,7 +361,9 @@ export function nearestPerKind(data: StoreData, point: LngLat, kinds: readonly n
   }
   const found = new Map<number, { index: number; meters: number }>();
   for (const [kind, { index }] of best) {
-    if (index >= 0) found.set(kind, { index, meters: Math.round(distanceKm(point, [shops[index * 4]!, shops[index * 4 + 1]!]) * 1000) });
+    if (index < 0) continue;
+    const meters = distanceKm(point, [shops[index * 4]!, shops[index * 4 + 1]!]) * 1000 - (radii?.get(index) ?? 0);
+    found.set(kind, { index, meters: Math.max(0, Math.round(meters)) });
   }
   return found;
 }

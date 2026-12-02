@@ -35,8 +35,8 @@ const ALL: SupermarketRule = { minutes: 10, size: 'convenience', prices: [...PRI
 describe('store list file', () => {
   it('is valid, small and covers Île-de-France', () => {
     expect(stores.shops.filter((_, i) => i % 4 === 3).filter((kind) => kind <= 1).length).toBeGreaterThan(3000);
-    // Grocery stores and food shops (DATA-20): under the ~400 KB budget.
-    expect(readFileSync(FILE).length).toBeLessThan(400_000);
+    // Grocery stores, food shops, markets, parks, health, sport, culture: under 700 KB.
+    expect(readFileSync(FILE).length).toBeLessThan(700_000);
     for (const brand of ['Lidl', 'Monoprix', 'Franprix', 'Carrefour Market']) expect(stores.names).toContain(brand);
   });
 

@@ -5,6 +5,7 @@ import type { PlacementTarget } from './placements';
 import type { NoiseLookup } from './noise';
 import type { VibeLookup } from './vibe';
 import type { DensityLookup } from './density';
+import type { AmenitiesLookup, AmenitiesRule } from './amenities';
 import type { ShopsLookup, ShopsRule, ShopsSummary } from './shops';
 import type { StoreLookup, SupermarketRule } from './supermarkets';
 
@@ -21,6 +22,8 @@ export type Message =
   | { type: 'nearest-store'; lngLat: LngLat; rule: SupermarketRule }
   /** Nearest food shop of each kind in the rule (same shop file). */
   | { type: 'nearest-shops'; lngLat: LngLat; rule: ShopsRule }
+  /** Nearest park, pharmacy… of each kind in the rule (same file). */
+  | { type: 'nearest-amenities'; lngLat: LngLat; rule: AmenitiesRule }
   /** Nearest grocery store and food shop of each kind (information line). */
   | { type: 'shops-summary'; lngLat: LngLat }
   /** Road / rail noise band at a position (the noise map lives in the background). */
@@ -36,6 +39,7 @@ export type NearestStoreResponse = StoreLookup | null;
 /** Null when the shop file could not be loaded. */
 export type NearestShopsResponse = ShopsLookup | null;
 export type ShopsSummaryResponse = ShopsSummary | null;
+export type NearestAmenitiesResponse = AmenitiesLookup | null;
 /** Null when the noise map could not be loaded. */
 export type NoiseAtResponse = NoiseLookup | null;
 /** Null when the vibe map could not be loaded. */
@@ -62,6 +66,7 @@ export function isMessage(value: unknown): value is Message {
       return Array.isArray((value as { lngLat?: unknown }).lngLat);
     case 'nearest-store':
     case 'nearest-shops':
+    case 'nearest-amenities':
       return Array.isArray((value as { lngLat?: unknown }).lngLat) && typeof (value as { rule?: unknown }).rule === 'object';
     default:
       return false;

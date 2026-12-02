@@ -24,7 +24,7 @@ describe('advanced settings', () => {
       weights: [1, 2, 3],
       vibe: { barPoints: 2, foodPoints: 1, latePoints: 2, calmMax: 10, livelyMin: 50 },
       density: { residential: 500, urban: 8000, dense: 15000, veryDense: 30000 },
-      lines: { location: 'more', zones: 'main', places: 'main', criteria: 'main', shops: 'main', noise: 'more', vibe: 'more', nearbyShops: 'more', markets: 'more', density: 'never' },
+      lines: { location: 'more', zones: 'main', places: 'main', criteria: 'main', shops: 'main', noise: 'more', vibe: 'more', amenities: 'main', nearbyShops: 'more', markets: 'more', nearbyAmenities: 'more', density: 'never' },
     });
     // An older profile gets them, and scores as before.
     expect(sanitizeProfile({ criteria }).advanced).toEqual(defaultAdvanced());
@@ -42,7 +42,7 @@ describe('advanced settings', () => {
     expect(advanced.weights).toEqual([0, 2, 100]);
     expect(advanced.vibe).toMatchObject({ barPoints: 10, calmMax: 60, livelyMin: 61 });
     expect(advanced.density).toEqual({ residential: 9000, urban: 9001, dense: 15000, veryDense: 15001 });
-    expect(advanced.lines).toEqual({ location: 'more', zones: 'main', places: 'main', criteria: 'main', shops: 'main', noise: 'never', vibe: 'more', nearbyShops: 'more', markets: 'more', density: 'main' });
+    expect(advanced.lines).toEqual({ location: 'more', zones: 'main', places: 'main', criteria: 'main', shops: 'main', noise: 'never', vibe: 'more', amenities: 'main', nearbyShops: 'more', markets: 'more', nearbyAmenities: 'more', density: 'main' });
     // Settings saved before a group existed: its default.
     expect(sanitizeAdvanced({ version: 4, lines: { noise: 'main' } }).lines.nearbyShops).toBe('more');
     expect(sanitizeAdvanced({ version: 4, lines: { density: 'main', vibe: 'main' } }).lines).toMatchObject({ density: 'main', vibe: 'main', noise: 'more' });

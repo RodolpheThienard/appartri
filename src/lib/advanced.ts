@@ -14,7 +14,7 @@ import type { Profile } from './profile';
 import { DEFAULT_VIBE_SCALE, type VibeScale } from './vibe';
 
 /** Groups of badge lines that can be hidden on the portals (the score does not change). */
-export const BADGE_LINE_GROUPS = ['location', 'zones', 'places', 'criteria', 'shops', 'noise', 'vibe', 'nearbyShops', 'markets', 'density'] as const;
+export const BADGE_LINE_GROUPS = ['location', 'zones', 'places', 'criteria', 'shops', 'noise', 'vibe', 'amenities', 'nearbyShops', 'markets', 'nearbyAmenities', 'density'] as const;
 export type BadgeLineGroup = (typeof BADGE_LINE_GROUPS)[number];
 /** Where a group of lines shows: always, behind the badge's "Show all", or never. */
 export const LINE_DISPLAYS = ['main', 'more', 'never'] as const;
@@ -50,6 +50,7 @@ export function defaultAdvanced(): AdvancedSettings {
       vibe: 'more',
       nearbyShops: 'more',
       markets: 'more',
+      nearbyAmenities: 'more',
       density: 'never',
     } as AdvancedSettings['lines'],
   };

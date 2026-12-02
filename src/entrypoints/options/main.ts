@@ -154,7 +154,7 @@ async function init(): Promise<void> {
   criteria = new CriteriaEditor(profile.criteria, locale);
   placements = new PlacementsView(map, locale);
   editor = new Editor(profile, locale, map, (id) => placements?.highlight(id));
-  stores = new StoresView(map, locale, profile.criteria.supermarket?.value, profile.criteria.shops?.value);
+  stores = new StoresView(map, locale, profile.criteria.supermarket?.value, profile.criteria.shops?.value, profile.criteria.amenities?.value);
   gradients = [noiseLayer(map, locale), vibeLayer(map, locale), densityLayer(map, locale)];
   // Vibe and density scales come from the advanced settings (edited on their own page).
   setAdvanced(profile.advanced, gradients);

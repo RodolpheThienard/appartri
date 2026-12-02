@@ -8,6 +8,7 @@
  * de Paris "Marchés découverts" open data (ODbL), shipped with the extension; looked up in the
  * background script. Walking time: same straight-line model as the grocery stores.
  */
+import { AMENITIES, amenityKind, type Amenity } from './amenities';
 import type { LngLat } from './geo';
 import { POI_CATEGORIES, WALK_METERS_PER_MINUTE, nearestPerKind, poiName, type StoreData } from './supermarkets';
 
@@ -64,12 +65,20 @@ export type SummaryKind = 'grocery' | Exclude<FoodShop, 'market'>;
 export const SUMMARY_MINUTES = 20;
 
 /** Nearest grocery store and food shop of each kind, in meters (information line of the badge). */
-export type ShopsSummary = { status: 'found'; meters: Partial<Record<SummaryKind, number>>; market?: NearestShop } | { status: 'outside' };
+export type ShopsSummary =
+  | {
+      status: 'found';
+      meters: Partial<Record<SummaryKind, number>>;
+      market?: NearestShop;
+      /** Parks, health, sport, culture (DATA-13, DATA-19): meters to the nearest of each kind. */
+      amenities?: Partial<Record<Amenity, number>>;
+    }
+  | { status: 'outside' };
 
 export function shopsSummary(data: StoreData, point: LngLat): ShopsSummary {
   // Grocery stores are two kinds (convenience, supermarket): the nearer one counts.
   const grocery = [POI_CATEGORIES.indexOf('convenience'), POI_CATEGORIES.indexOf('supermarket')];
-  const found = nearestPerKind(data, point, [...grocery, ...FOOD_SHOPS.map(foodShopKind)], SUMMARY_MINUTES * WALK_METERS_PER_MINUTE);
+  const found = nearestPerKind(data, point, [...grocery, ...FOOD_SHOPS.map(foodShopKind), ...AMENITIES.map(amenityKind)], SUMMARY_MINUTES * WALK_METERS_PER_MINUTE);
   if (found === 'outside') return { status: 'outside' };
   const meters: Partial<Record<SummaryKind, number>> = {};
   const groceries = grocery.flatMap((kind) => (found.has(kind) ? [found.get(kind)!.meters] : []));
@@ -79,9 +88,15 @@ export function shopsSummary(data: StoreData, point: LngLat): ShopsSummary {
     if (nearest && shop !== 'market') meters[shop] = nearest.meters;
   }
   const market = found.get(foodShopKind('market'));
+  const amenities: Partial<Record<Amenity, number>> = {};
+  for (const amenity of AMENITIES) {
+    const nearest = found.get(amenityKind(amenity));
+    if (nearest) amenities[amenity] = nearest.meters;
+  }
   return {
     status: 'found',
     meters,
+    ...(Object.keys(amenities).length ? { amenities } : {}),
     ...(market ? { market: { name: poiName(data, market.index), meters: market.meters, ...daysOf(data, market.index) } } : {}),
   };
 }

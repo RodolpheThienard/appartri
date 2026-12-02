@@ -5,22 +5,27 @@
  * (a `brand` tag; independent corner shops are left out) — and food shops for the food shop
  * criterion (src/lib/shops.ts): bakeries, greengrocers, butchers, cheese shops, fishmongers,
  * delicatessens, and markets (DATA-22) with the days they are held: OSM `opening_hours`, and in
- * Paris the city's "Marchés découverts" open data (ODbL), which wins where both have the market.
+ * Paris the city's "Marchés découverts" open data (ODbL), which wins where both have the market;
+ * and places besides shops (DATA-13, DATA-19, src/lib/amenities.ts): parks (with their size),
+ * pharmacies, doctors, sports facilities, public swimming pools, cinemas, libraries, theatres.
  *
  * Input: OpenStreetMap (© OpenStreetMap contributors, ODbL), through one Overpass API query,
  * or a saved Overpass JSON response.
  * Usage:
  *   node scripts/build-shops.mjs                                  # queries Overpass and opendata.paris.fr
- *   node scripts/build-shops.mjs overpass.json paris-markets.json  # uses saved responses
+ *   node scripts/build-shops.mjs overpass.json[,more.json] paris-markets.json  # uses saved responses
  * Output: src/public/shops/idf.json
  *
  * Format (v2): { v, date, source, categories: string[], names: string[], origin: [lng, lat],
- *   pois: [x, y, name index, category index, …] }, x / y in 1e-5 degrees from `origin`.
+ *   pois: [x, y, name index, category index, …], delta: true }, x / y in 1e-5 degrees, x from the
+ *   previous shop (shops sorted west to east), y from `origin`.
  * Categories: convenience and supermarket (OSM tag as mapped; size and price range are derived at
  * runtime from the brand, so the brand table can change without rebuilding this file), then the
  * food shops, then markets. Grocery store names are brands; food shops keep their own name.
  * Markets: `markets: [[poi index, days, hours], …]`, days a 7-bit mask (bit 0 Monday … bit 6
- * Sunday, 0 unknown), hours as published (OSM syntax).
+ * Sunday, 0 unknown), hours as published (OSM syntax). Parks: `parks: [[poi index, radius m], …]`,
+ * the radius of a circle of about the park's size (from its bounding box), distances going to
+ * its edge. No names for pharmacies, doctors and sports facilities (smaller file).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -30,7 +35,11 @@ import { marketDays } from './lib/hours.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUTPUT = join(ROOT, 'src/public/shops/idf.json');
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
-const CATEGORIES = ['convenience', 'supermarket', 'greengrocer', 'bakery', 'butcher', 'cheese', 'seafood', 'deli', 'market'];
+const CATEGORIES = ['convenience', 'supermarket', 'greengrocer', 'bakery', 'butcher', 'cheese', 'seafood', 'deli', 'market', 'park', 'pharmacy', 'doctor', 'sport', 'pool', 'cinema', 'library', 'theatre'];
+const UNNAMED = new Set(['pharmacy', 'doctor', 'sport'].map((name) => CATEGORIES.indexOf(name)));
+const PARK = CATEGORIES.indexOf('park');
+/** Parks smaller than this (bounding box, m²) are left out: a few trees, not a park. */
+const MIN_PARK_AREA = 2000;
 const MARKET = CATEGORIES.indexOf('market');
 const PARIS_MARKETS_URL = 'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/marches-decouverts/exports/json';
 const QUERY = `[out:json][timeout:240];
@@ -40,8 +49,12 @@ area["ISO3166-2"="FR-IDF"][admin_level=4]->.idf;
   nwr["shop"="convenience"]["brand"](area.idf);
   nwr["shop"~"^(greengrocer|bakery|butcher|cheese|seafood|deli)$"](area.idf);
   nwr["amenity"="marketplace"](area.idf);
+  nwr["leisure"="park"](area.idf);
+  nwr["amenity"~"^(pharmacy|doctors|cinema|library|theatre)$"](area.idf);
+  nwr["leisure"~"^(sports_centre|fitness_centre)$"](area.idf);
+  nwr["leisure"="swimming_pool"]["access"~"^(yes|public)$"](area.idf);
 );
-out center tags;`;
+out center bb;`;
 
 /** Not grocery stores one walks into: fuel station shops, click-and-collect drives, frozen food (grocery stores only). */
 const EXCLUDED = /^(total|totalenergies|esso|avia|bp|eni|shell|agip|dyneff|elan|picard)\b|\bdrive\b/i;
@@ -49,7 +62,8 @@ const EXCLUDED = /^(total|totalenergies|esso|avia|bp|eni|shell|agip|dyneff|elan|
 const [inputFile, parisFile] = process.argv.slice(2);
 
 async function load() {
-  if (inputFile) return JSON.parse(readFileSync(inputFile, 'utf8'));
+  // Several saved responses (comma-separated): their elements together.
+  if (inputFile) return inputFile.split(',').map((file) => JSON.parse(readFileSync(file, 'utf8'))).reduce((all, json) => ({ ...json, elements: [...all.elements, ...json.elements] }), { elements: [] });
   const response = await fetch(OVERPASS_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'appartri-build-script' },
@@ -66,21 +80,41 @@ async function loadParis() {
   return response.json();
 }
 
+/** Category of an OSM element (index in CATEGORIES), -1 when not wanted. */
+function categoryOf(tags) {
+  if (tags.amenity === 'marketplace') return MARKET;
+  if (tags.leisure === 'park') return PARK;
+  if (tags.amenity === 'doctors') return CATEGORIES.indexOf('doctor');
+  if (['pharmacy', 'cinema', 'library', 'theatre'].includes(tags.amenity)) return CATEGORIES.indexOf(tags.amenity);
+  if (tags.leisure === 'swimming_pool' || (tags.leisure === 'sports_centre' && /swimming/.test(tags.sport ?? ''))) return CATEGORIES.indexOf('pool');
+  if (tags.leisure === 'sports_centre' || tags.leisure === 'fitness_centre') return CATEGORIES.indexOf('sport');
+  return CATEGORIES.indexOf(tags.shop);
+}
+
 const json = await load();
 const paris = await loadParis();
 const found = [];
 const seen = new Set();
 for (const element of json.elements ?? []) {
   const tags = element.tags ?? {};
-  const lng = element.lon ?? element.center?.lon;
-  const lat = element.lat ?? element.center?.lat;
+  // Ways and relations: their center, or the middle of their bounding box.
+  const b = element.bounds;
+  const lng = element.lon ?? element.center?.lon ?? (b ? (b.minlon + b.maxlon) / 2 : undefined);
+  const lat = element.lat ?? element.center?.lat ?? (b ? (b.minlat + b.maxlat) / 2 : undefined);
   if (typeof lng !== 'number' || typeof lat !== 'number') continue;
   if (tags.disused || tags['disused:shop'] || tags.opening_hours === 'closed') continue;
-  const category = tags.amenity === 'marketplace' ? MARKET : CATEGORIES.indexOf(tags.shop);
+  const category = categoryOf(tags);
   if (category < 0) continue;
+  let radius;
+  if (category === PARK) {
+    // Size from the bounding box (two-thirds of it, parks are rarely rectangles).
+    const area = b ? (b.maxlon - b.minlon) * 111_320 * Math.cos((lat * Math.PI) / 180) * (b.maxlat - b.minlat) * 111_320 * (2 / 3) : 0;
+    if (area < MIN_PARK_AREA) continue;
+    radius = Math.round(Math.sqrt(area / Math.PI));
+  }
   const grocery = category <= 1;
   // Grocery stores: the brand (it gives size and price range); food shops: their own name.
-  const label = ((grocery ? tags.brand || tags.name : tags.name || tags.brand) || '').trim().slice(0, 60);
+  const label = UNNAMED.has(category) ? '' : ((grocery ? tags.brand || tags.name : tags.name || tags.brand) || '').trim().slice(0, 60);
   if (grocery && EXCLUDED.test(label)) continue;
   const x = Math.round(lng * 1e5);
   const y = Math.round(lat * 1e5);
@@ -88,7 +122,7 @@ for (const element of json.elements ?? []) {
   const key = `${category}|${label}|${Math.round(x / 50)}|${Math.round(y / 50)}`;
   if (seen.has(key)) continue;
   seen.add(key);
-  found.push({ x, y, label, category, ...(category === MARKET ? { days: marketDays(tags.opening_hours), hours: (tags.opening_hours ?? '').slice(0, 120) } : {}) });
+  found.push({ x, y, label, category, ...(radius ? { radius } : {}), ...(category === MARKET ? { days: marketDays(tags.opening_hours), hours: (tags.opening_hours ?? '').slice(0, 120) } : {}) });
 }
 
 // Paris markets (food only): the city's days and hours win over OSM's; markets OSM lacks are added.
@@ -136,14 +170,20 @@ const names = [];
 const nameIndex = new Map();
 const pois = [];
 const markets = [];
-for (const [i, { x, y, label, category, days, hours }] of found.entries()) {
+const parks = [];
+let previousX = origin[0];
+for (const [i, { x, y, label, category, days, hours, radius }] of found.entries()) {
   if (!nameIndex.has(label)) nameIndex.set(label, names.push(label) - 1);
-  pois.push(x - origin[0], y - origin[1], nameIndex.get(label), category);
+  // x: from the previous shop (sorted west to east, small numbers); y: from the origin.
+  pois.push(x - previousX, y - origin[1], nameIndex.get(label), category);
+  previousX = x;
   if (category === MARKET && (days || hours)) markets.push([i, days, hours]);
+  if (radius) parks.push([i, radius]);
 }
 
 const data = {
   v: 2,
+  delta: true,
   date: (json.osm3s?.timestamp_osm_base ?? new Date().toISOString()).slice(0, 10),
   source: '© OpenStreetMap contributors (ODbL); Paris market days: Ville de Paris, Marchés découverts (ODbL)',
   categories: CATEGORIES,
@@ -151,6 +191,7 @@ const data = {
   names,
   pois,
   markets,
+  parks,
 };
 mkdirSync(dirname(OUTPUT), { recursive: true });
 writeFileSync(OUTPUT, JSON.stringify(data));

@@ -448,7 +448,7 @@ describe('Extension on Firefox', () => {
       expect(result.profile.places).toEqual(stored.places);
       expect(result.profile.zones).toEqual(stored.zones);
       // The other preferences too (what the map shows, closed sections); not the caches nor the PRIM key.
-      expect(Object.keys(result.extras).sort()).toEqual(['collapsedSections', 'showDensity', 'showNoise', 'showStores', 'showVibe']);
+      expect(Object.keys(result.extras).sort()).toEqual(['collapsedSections', 'showAmenities', 'showDensity', 'showMarkets', 'showNoise', 'showStores', 'showVibe']);
       expect(readFileSync(resolve(DOWNLOAD_DIR, exported()[0]!), 'utf8')).not.toMatch(/prim|isochrones|geocodeCache|listingLocations/i);
       expect(await status().getText()).toContain(exported()[0]!);
     });
@@ -962,6 +962,29 @@ describe('Extension on Firefox', () => {
       await driver.wait(async () => !/\(bakery\): \d+ min on foot/.test(await badgeText('lbc:1000000001')), 10_000);
     });
 
+    it('checks for parks, health and activities within walking distance, parks measured to their edge', async () => {
+      await driver.switchTo().window(optionsHandle);
+      const card = (css: string) => driver.findElement(By.css(`[data-criterion="amenities"] ${css}`));
+      await clickInSidebar(await card('input[type="checkbox"]'));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.amenities !== undefined, 10_000);
+      expect((await readStoredProfile(driver)).criteria.amenities).toEqual({ value: { minutes: 10, kinds: ['park'] }, dealBreaker: false, weight: 2 });
+      await clickInSidebar(await card('input[data-amenity="pharmacy"]'));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.amenities?.value?.kinds?.join() === 'park,pharmacy', 10_000);
+
+      await driver.switchTo().window(listTab);
+      // Jardin des Plantes (Paris 5e): a park and a pharmacy within 20 minutes' walk.
+      await driver.wait(async () => {
+        const text = await badgeText('lbc:1000000001');
+        return /\(park\): \d+ min on foot/.test(text) && /\(pharmacy\)/.test(text);
+      }, 10_000);
+
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, { criteria: {} });
+      await reloadOptions(driver);
+      await driver.switchTo().window(listTab);
+      await driver.wait(async () => !/\(park\): \d+ min on foot/.test(await badgeText('lbc:1000000001')), 10_000);
+    });
+
     it('checks road and rail noise from the noise map it ships, and draws it on the map', async () => {
       await driver.switchTo().window(optionsHandle);
       const card = (css: string) => driver.findElement(By.css(`[data-criterion="noise"] ${css}`));
@@ -1072,6 +1095,23 @@ describe('Extension on Firefox', () => {
       await driver.switchTo().window(listTab);
     });
 
+    it('shows shops, markets and activities on the map with their own checkboxes, remembered', async () => {
+      await driver.switchTo().window(optionsHandle);
+      await driver.wait(async () => (await bodyData(driver, 'map-layers')) === 'shops markets amenities', 15_000);
+      await clickInSidebar(await driver.findElement(By.id('show-markets')));
+      await driver.wait(async () => (await bodyData(driver, 'map-layers')) === 'shops amenities', 10_000);
+      expect(await driver.findElement(By.css('#stores-legend [data-layer="markets"]')).getAttribute('class')).toContain('off');
+      // Remembered: saved apart from the profile.
+      const stored = () =>
+        driver.executeAsyncScript<unknown>(`const done = arguments[arguments.length - 1]; browser.storage.local.get('showMarkets').then((r) => done(r.showMarkets ?? null));`);
+      await driver.wait(async () => (await stored()) === false, 10_000);
+      expect(await driver.findElement(By.id('show-stores')).isSelected()).toBe(true);
+      await clickInSidebar(await driver.findElement(By.id('show-markets')));
+      await driver.wait(async () => (await bodyData(driver, 'map-layers')) === 'shops markets amenities', 10_000);
+      expect(await stored()).toBe(true);
+      await driver.switchTo().window(listTab);
+    });
+
     it('tunes the scoring and the badge lines on the advanced settings page, and resets them', async () => {
       // Lines of a card badge: shown, and folded away until "Show all".
       const lines = (id: string) =>
@@ -1090,6 +1130,8 @@ describe('Extension on Firefox', () => {
       // Markets on a line of their own, also behind "Show all".
       await driver.wait(async () => /Nearest market: .*\d+ min on foot/.test((await lines('lbc:1000000001')).folded), 10_000);
       expect((await lines('lbc:1000000001')).folded).not.toMatch(/Shops on foot: [^|]*market/);
+      // Parks, health, sport and culture too, also behind "Show all".
+      await driver.wait(async () => /Around on foot: .*\d+ min/.test((await lines('lbc:1000000001')).folded), 10_000);
       expect((await lines('lbc:1000000001')).toggle).toMatch(/Show all \(\d+ more\)/);
       // Really hidden in Firefox until "Show all" (kept on this badge), then hidden again.
       const foldedShown = () =>
@@ -1182,6 +1224,8 @@ describe('Extension on Firefox', () => {
       // The nearest market, with the days it is held (Marché Monge: Wed, Fri, Sun).
       const market = await around.findElement(By.css('ul.food li[data-shop="market"]'));
       expect(await market.getText()).toMatch(/market, (Mon|Tue|Wed|Thu|Fri|Sat|Sun)/);
+      // The nearest park, pharmacy… of each kind.
+      expect(await around.findElements(By.css('ul.places li[data-amenity="park"]'))).toHaveLength(1);
       // A store of the list: the map shows its name.
       const first = await around.findElement(By.css('li'));
       const name = await first.findElement(By.css('b')).getText();

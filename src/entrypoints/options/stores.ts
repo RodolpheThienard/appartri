@@ -14,8 +14,9 @@ import { circleRing, type LngLat } from '@/lib/geo';
 import { t, type Locale, type MessageKey } from '@/lib/i18n';
 import type { PlacementTarget } from '@/lib/placements';
 import { marketDaysText } from '@/lib/badge';
+import { AMENITIES, amenityKind, type AmenitiesRule, type Amenity } from '@/lib/amenities';
 import { FOOD_SHOPS, foodShopKind, type FoodShop, type ShopsRule } from '@/lib/shops';
-import { loadShowStores, saveShowStores, watchProfile } from '@/lib/storage';
+import { loadShowAmenities, loadShowMarkets, loadShowStores, saveShowAmenities, saveShowMarkets, saveShowStores, watchProfile } from '@/lib/storage';
 import {
   DEFAULT_SUPERMARKET_RULE,
   PRICE_LEVELS,
@@ -24,7 +25,9 @@ import {
   WALK_METERS_PER_MINUTE,
   allStores,
   matchesRule,
+  nearestPerKind,
   poiKind,
+  POI_CATEGORIES,
   poiName,
   poisAround,
   sanitizeStores,
@@ -55,8 +58,24 @@ export const FOOD_COLORS: Record<FoodShop, string> = {
   deli: '#c08497',
   market: '#ff5d8f',
 };
+/** Parks, health, sport, culture (DATA-13, DATA-19): on the same map layer as the food shops. */
+export const AMENITY_COLORS: Record<Amenity, string> = {
+  park: '#2e9e5b',
+  pharmacy: '#16a3a3',
+  doctor: '#5b8def',
+  sport: '#f08a24',
+  pool: '#38c6f4',
+  cinema: '#8e5bd9',
+  library: '#a07850',
+  theatre: '#d94f8a',
+};
+type PlaceKind = FoodShop | Amenity;
+const PLACE_KINDS: readonly PlaceKind[] = [...FOOD_SHOPS, ...AMENITIES];
+const KIND_COLORS: Record<PlaceKind, string> = { ...FOOD_COLORS, ...AMENITY_COLORS };
 const FOOD_KINDS = FOOD_SHOPS.map(foodShopKind);
-const foodShopOf = (kind: number): FoodShop | undefined => FOOD_SHOPS[FOOD_KINDS.indexOf(kind)];
+const PLACE_INDEXES = PLACE_KINDS.map((kind) => POI_CATEGORIES.indexOf(kind));
+const placeKindOf = (kind: number): PlaceKind | undefined => PLACE_KINDS[PLACE_INDEXES.indexOf(kind)];
+const isAmenity = (kind: PlaceKind): kind is Amenity => (AMENITIES as readonly string[]).includes(kind);
 const SIZE_RADIUS: Record<StoreSize, number> = { convenience: 4, supermarket: 6, hypermarket: 9 };
 
 const STORES_SOURCE = 'stores';
@@ -67,9 +86,24 @@ const FOOD_LAYER = 'food-circle';
 
 type AroundTarget = PlacementTarget & { near: LngLat };
 
+/** What the map can show, each with its own checkbox (all on by default). */
+type MapLayer = 'shops' | 'markets' | 'amenities';
+const LAYER_TOGGLES: Record<MapLayer, { id: string; load: () => Promise<boolean>; save: (show: boolean) => Promise<void> }> = {
+  shops: { id: 'show-stores', load: loadShowStores, save: saveShowStores },
+  markets: { id: 'show-markets', load: loadShowMarkets, save: saveShowMarkets },
+  amenities: { id: 'show-amenities', load: loadShowAmenities, save: saveShowAmenities },
+};
+const MAP_LAYERS = Object.keys(LAYER_TOGGLES) as MapLayer[];
+/** Point kinds on the small-dot layer each checkbox shows (grocery stores have their own layer). */
+const LAYER_KINDS: Record<MapLayer, readonly PlaceKind[]> = {
+  shops: FOOD_SHOPS.filter((shop) => shop !== 'market'),
+  markets: ['market'],
+  amenities: AMENITIES,
+};
+
 export class StoresView {
   private data: Promise<StoreData | null> | null = null;
-  private show = true;
+  private show: Record<MapLayer, boolean> = { shops: true, markets: true, amenities: true };
   private around: AroundTarget | null = null;
   private aroundMarker: Marker | null = null;
   private layers: Promise<void> | null = null;
@@ -85,27 +119,32 @@ export class StoresView {
     private locale: Locale,
     private rule: SupermarketRule | undefined,
     private shopsRule: ShopsRule | undefined,
+    private amenitiesRule: AmenitiesRule | undefined,
   ) {
-    this.rules = JSON.stringify([rule, shopsRule]);
-    const toggle = $<HTMLInputElement>('show-stores');
-    toggle.checked = this.show;
-    toggle.addEventListener('change', () => {
-      this.show = toggle.checked;
-      void saveShowStores(this.show);
-      void this.refresh();
-    });
-    void loadShowStores().then((show) => {
-      this.show = show;
-      toggle.checked = show;
-      void this.refresh();
-    });
+    this.rules = JSON.stringify([rule, shopsRule, amenitiesRule]);
+    for (const layer of MAP_LAYERS) {
+      const { id, load, save } = LAYER_TOGGLES[layer];
+      const toggle = $<HTMLInputElement>(id);
+      toggle.checked = this.show[layer];
+      toggle.addEventListener('change', () => {
+        this.show[layer] = toggle.checked;
+        void save(toggle.checked);
+        void this.refresh();
+      });
+      void load().then((show) => {
+        this.show[layer] = show;
+        toggle.checked = show;
+        void this.refresh();
+      });
+    }
     watchProfile((profile) => {
       // Every change of the profile (the map position on each move…): only the criteria matter here.
-      const rules = JSON.stringify([profile.criteria.supermarket?.value, profile.criteria.shops?.value]);
+      const rules = JSON.stringify([profile.criteria.supermarket?.value, profile.criteria.shops?.value, profile.criteria.amenities?.value]);
       if (rules === this.rules) return;
       this.rules = rules;
       this.rule = profile.criteria.supermarket?.value;
       this.shopsRule = profile.criteria.shops?.value;
+      this.amenitiesRule = profile.criteria.amenities?.value;
       void this.refresh();
     });
     this.renderLegend();
@@ -157,8 +196,8 @@ export class StoresView {
   }
 
   private async refresh(): Promise<void> {
-    const visible = this.show || this.around !== null;
-    $('stores-legend').classList.toggle('off', !visible);
+    const visible = this.around !== null || MAP_LAYERS.some((layer) => this.show[layer]);
+    this.markLegend();
     if (!visible && !this.layers) {
       this.renderAround(null);
       return;
@@ -179,12 +218,24 @@ export class StoresView {
     });
     // Refreshes overlap (stored choice loaded, a listing's surroundings opened…): an older one
     // finishing last must not undo a newer one, so what to show is read again now.
-    const shown = this.show || this.around !== null;
-    $('stores-legend').classList.toggle('off', !shown);
-    map.setLayoutProperty(STORE_LAYER, 'visibility', shown ? 'visible' : 'none');
-    map.setLayoutProperty(FOOD_LAYER, 'visibility', shown ? 'visible' : 'none');
-    document.body.dataset.storesShown = shown ? String(this.drawn.stores) : '0';
-    document.body.dataset.foodShown = shown ? String(this.drawn.food) : '0';
+    // A listing's surroundings show everything.
+    const shown = (layer: MapLayer) => this.show[layer] || this.around !== null;
+    this.markLegend();
+    const kinds = MAP_LAYERS.flatMap((layer) => (shown(layer) ? LAYER_KINDS[layer] : []));
+    map.setLayoutProperty(STORE_LAYER, 'visibility', shown('shops') ? 'visible' : 'none');
+    map.setLayoutProperty(FOOD_LAYER, 'visibility', kinds.length ? 'visible' : 'none');
+    map.setFilter(FOOD_LAYER, ['in', ['get', 'k'], ['literal', kinds]]);
+    document.body.dataset.storesShown = shown('shops') ? String(this.drawn.stores) : '0';
+    document.body.dataset.foodShown = kinds.length ? String(this.drawn.food) : '0';
+  }
+
+  /** Legend groups faded for what the map does not show. */
+  private markLegend(): void {
+    const legend = $('stores-legend');
+    document.body.dataset.mapLayers = MAP_LAYERS.filter((layer) => this.show[layer] || this.around !== null).join(' ');
+    for (const layer of MAP_LAYERS) {
+      legend.querySelector(`[data-layer="${layer}"]`)?.classList.toggle('off', !this.show[layer] && this.around === null);
+    }
   }
 
   /** Sends every store and food shop to the map, once (about 12,500 points). */
@@ -200,7 +251,7 @@ export class StoresView {
     });
     const food: GeoJSON.Feature[] = [];
     for (let i = 0; i < data.shops.length / 4; i++) {
-      const shop = foodShopOf(poiKind(data, i));
+      const shop = placeKindOf(poiKind(data, i));
       if (!shop) continue;
       const market = data.markets?.get(i);
       food.push({
@@ -223,8 +274,12 @@ export class StoresView {
           ['>=', ['get', 'si'], STORE_SIZES.indexOf(rule.size)],
           PRICE_LEVELS.every((level) => rule.prices.includes(level)) ? true : ['in', ['get', 'p'], ['literal', rule.prices]],
         ];
-    const picked = this.shopsRule?.kinds;
-    const food: unknown = picked ? ['in', ['get', 'k'], ['literal', picked]] : true;
+    // Each family faded by its own criterion: the kinds it checks stay bright.
+    const food: unknown = [
+      'any',
+      ['in', ['get', 'k'], ['literal', this.shopsRule?.kinds ?? [...FOOD_SHOPS]]],
+      ['in', ['get', 'k'], ['literal', this.amenitiesRule?.kinds ?? [...AMENITIES]]],
+    ];
     for (const [layer, match, faded] of [
       [STORE_LAYER, store, 0.3],
       [FOOD_LAYER, food, 0.25],
@@ -256,7 +311,7 @@ export class StoresView {
           source: FOOD_SOURCE,
           minzoom: 13,
           paint: {
-            'circle-color': ['match', ['get', 'k'], ...FOOD_SHOPS.flatMap((shop) => [shop, FOOD_COLORS[shop]]), '#999'] as never,
+            'circle-color': ['match', ['get', 'k'], ...PLACE_KINDS.flatMap((kind) => [kind, KIND_COLORS[kind]]), '#999'] as never,
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 2, 17, 5] as never,
             'circle-stroke-color': '#141414',
             'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 0.3, 16, 1] as never,
@@ -286,7 +341,7 @@ export class StoresView {
           const feature = event.features?.[0];
           const point = feature?.geometry.type === 'Point' ? (feature.geometry.coordinates as LngLat) : undefined;
           if (!feature || !point) return;
-          const { n, k, d, h } = feature.properties as { n: string; k: FoodShop; d?: number; h?: string };
+          const { n, k, d, h } = feature.properties as { n: string; k: PlaceKind; d?: number; h?: string };
           this.showFoodPopup(point, n, k, d ? { days: d, hours: h ?? '' } : undefined);
         });
         for (const layer of [STORE_LAYER, FOOD_LAYER]) {
@@ -323,12 +378,12 @@ export class StoresView {
   }
 
   /** Kind of a food shop, with the days of a market: "market, Wed, Sat". */
-  private foodKindText(shop: FoodShop, days: number | undefined): string {
-    const kind = t(this.locale, `badge.shopKind.${shop}` as MessageKey);
+  private foodKindText(shop: PlaceKind, days: number | undefined): string {
+    const kind = t(this.locale, (isAmenity(shop) ? `badge.amenityKind.${shop}` : `badge.shopKind.${shop}`) as MessageKey);
     return days ? `${kind}, ${marketDaysText(days, this.locale)}` : kind;
   }
 
-  private showFoodPopup(point: LngLat, name: string, shop: FoodShop, market?: MarketDays): void {
+  private showFoodPopup(point: LngLat, name: string, shop: PlaceKind, market?: MarketDays): void {
     if (!this.map) return;
     this.popup?.remove();
     const kind = this.foodKindText(shop, market?.days);
@@ -353,13 +408,20 @@ export class StoresView {
       dot.style.setProperty('--c', color);
       return el('span', {}, dot, label);
     };
+    const group = (layer: MapLayer, ...items: HTMLElement[]) => el('span', { className: 'group', dataset: { layer } }, ...items);
     $('stores-legend').replaceChildren(
-      ...PRICE_LEVELS.map((level) => item(PRICE_COLORS[level], tr(`badge.storePrice.${level}`))),
-      item(PRICE_COLORS.unknown, tr('options.shops.priceUnknown')),
-      el('span', {}, tr('options.shops.legendSize')),
-      ...FOOD_SHOPS.map((shop) => item(FOOD_COLORS[shop], tr(`badge.shopKind.${shop}`))),
+      group(
+        'shops',
+        ...PRICE_LEVELS.map((level) => item(PRICE_COLORS[level], tr(`badge.storePrice.${level}`))),
+        item(PRICE_COLORS.unknown, tr('options.shops.priceUnknown')),
+        el('span', {}, tr('options.shops.legendSize')),
+        ...FOOD_SHOPS.filter((shop) => shop !== 'market').map((shop) => item(FOOD_COLORS[shop], tr(`badge.shopKind.${shop}`))),
+      ),
+      group('markets', item(FOOD_COLORS.market, tr('badge.shopKind.market'))),
+      group('amenities', ...AMENITIES.map((amenity) => item(AMENITY_COLORS[amenity], tr(`badge.amenityKind.${amenity}`)))),
       el('span', {}, tr('options.shops.legendFood')),
     );
+    this.markLegend();
   }
 
   private renderAround(data: StoreData | null): void {
@@ -427,6 +489,13 @@ export class StoresView {
       el('div', { className: 'chips', dataset: { role: 'food' } }, ...foodCounts.map(([shop, n]) => chip(tr(`badge.shopKind.${shop}`), n, FOOD_COLORS[shop]))),
     );
     box.dataset.foodWithin = String(foodWithin.length);
+    // Parks, health, sport, culture within the same time, by kind.
+    const placesWithin = data ? poisAround(data, target.near, AMENITIES.map(amenityKind), radius) : [];
+    const placeCounts = AMENITIES.map((amenity) => [amenity, placesWithin.filter((p) => poiKind(data!, p.index) === amenityKind(amenity)).length] as const).filter(([, n]) => n > 0);
+    summary.append(
+      el('p', { className: 'within' }, tr('options.shops.placesWithin', { minutes: rule.minutes, count: placesWithin.length })),
+      el('div', { className: 'chips', dataset: { role: 'places' } }, ...placeCounts.map(([amenity, n]) => chip(tr(`badge.amenityKind.${amenity}`), n, AMENITY_COLORS[amenity]))),
+    );
 
     const list = el('ul');
     for (const store of stores) {
@@ -472,12 +541,39 @@ export class StoresView {
       });
       foodList.append(li);
     }
+    // The nearest park, pharmacy… of each kind (parks measured to their edge).
+    const placesList = el('ul', { className: 'places' });
+    const nearestPlaces = data ? nearestPerKind(data, target.near, AMENITIES.map(amenityKind), maxMinutes * WALK_METERS_PER_MINUTE) : 'outside';
+    for (const amenity of AMENITIES) {
+      const nearest = nearestPlaces === 'outside' ? undefined : nearestPlaces.get(amenityKind(amenity));
+      if (!nearest) continue;
+      const kind = tr(`badge.amenityKind.${amenity}`);
+      const name = poiName(data!, nearest.index);
+      const at: LngLat = [data!.shops[nearest.index * 4]!, data!.shops[nearest.index * 4 + 1]!];
+      const minutes = Math.max(1, Math.round(walkMinutes(nearest.meters)));
+      const dot = el('i');
+      dot.style.setProperty('--c', AMENITY_COLORS[amenity]);
+      const picked = this.amenitiesRule?.kinds.includes(amenity) ?? false;
+      const li = el(
+        'li',
+        { className: picked && minutes <= (this.amenitiesRule?.minutes ?? 0) ? 'match' : '', dataset: { amenity } },
+        dot,
+        el('span', { className: 'what' }, el('b', {}, name || kind), el('span', { className: 'kind' }, kind)),
+        el('span', { className: 'time' }, tr('options.shops.minutes', { minutes })),
+      );
+      li.addEventListener('click', () => {
+        this.map?.flyTo({ center: at, zoom: Math.max(this.map.getZoom(), 16) });
+        this.showFoodPopup(at, name, amenity);
+      });
+      placesList.append(li);
+    }
     box.replaceChildren(
       head,
       summary,
       el('p', { className: 'section-label' }, tr('options.shops.nearest')),
       list,
       ...(foodList.childElementCount ? [el('p', { className: 'section-label' }, tr('options.shops.nearestFood')), foodList] : []),
+      ...(placesList.childElementCount ? [el('p', { className: 'section-label' }, tr('options.shops.nearestPlaces')), placesList] : []),
     );
   }
 }

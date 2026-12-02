@@ -165,6 +165,28 @@ export function saveShowStores(show: boolean): Promise<void> {
   return showStoresItem.setValue(show);
 }
 
+/** Markets shown on the settings map (on by default). */
+const showMarketsItem = storage.defineItem<boolean>('local:showMarkets', { fallback: true });
+
+export async function loadShowMarkets(): Promise<boolean> {
+  return (await showMarketsItem.getValue()) !== false;
+}
+
+export function saveShowMarkets(show: boolean): Promise<void> {
+  return showMarketsItem.setValue(show);
+}
+
+/** Parks, health, sport and culture places shown on the settings map (on by default). */
+const showAmenitiesItem = storage.defineItem<boolean>('local:showAmenities', { fallback: true });
+
+export async function loadShowAmenities(): Promise<boolean> {
+  return (await showAmenitiesItem.getValue()) !== false;
+}
+
+export function saveShowAmenities(show: boolean): Promise<void> {
+  return showAmenitiesItem.setValue(show);
+}
+
 /** Traffic noise shown on the settings map (off by default). */
 const showNoiseItem = storage.defineItem<boolean>('local:showNoise', { fallback: false });
 
@@ -310,6 +332,8 @@ export function saveCollapsedSections(collapsed: string[]): Promise<void> {
  */
 export interface BackupExtras {
   showStores: boolean;
+  showMarkets: boolean;
+  showAmenities: boolean;
   showNoise: boolean;
   showVibe: boolean;
   showDensity: boolean;
@@ -317,20 +341,24 @@ export interface BackupExtras {
 }
 
 export async function loadBackupExtras(): Promise<BackupExtras> {
-  const [showStores, showNoise, showVibe, showDensity, collapsedSections] = await Promise.all([
+  const [showStores, showMarkets, showAmenities, showNoise, showVibe, showDensity, collapsedSections] = await Promise.all([
     loadShowStores(),
+    loadShowMarkets(),
+    loadShowAmenities(),
     loadShowNoise(),
     loadShowVibe(),
     loadShowDensity(),
     loadCollapsedSections(),
   ]);
-  return { showStores, showNoise, showVibe, showDensity, collapsedSections };
+  return { showStores, showMarkets, showAmenities, showNoise, showVibe, showDensity, collapsedSections };
 }
 
 /** Restores what a backup holds (already sanitized); parts absent from the file are kept. */
 export async function restoreBackupExtras(extras: Partial<BackupExtras>): Promise<void> {
   await Promise.all([
     extras.showStores !== undefined && saveShowStores(extras.showStores),
+    extras.showMarkets !== undefined && saveShowMarkets(extras.showMarkets),
+    extras.showAmenities !== undefined && saveShowAmenities(extras.showAmenities),
     extras.showNoise !== undefined && saveShowNoise(extras.showNoise),
     extras.showVibe !== undefined && saveShowVibe(extras.showVibe),
     extras.showDensity !== undefined && saveShowDensity(extras.showDensity),

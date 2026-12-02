@@ -10,6 +10,7 @@
  *   at twice that time; no data where the listing is (outside Île-de-France) is like a criterion
  *   the listing does not mention.
  * - Food shops (shops criterion): the same for each kind picked (bakery, butcher…), averaged.
+ * - Parks, health, sport, culture (amenities criterion): the same (parks measured to their edge).
  * - Road / rail noise (noise criterion): 1 up to the loudest band accepted, then down to 0 two
  *   bands (10 dB) louder; no map where the listing is (outside the Grand Paris) is skipped.
  * - Neighborhood vibe (vibe criterion): 1 for the vibe wanted (calm / balanced / lively), 0.5 next
@@ -36,6 +37,7 @@ import type { NoiseLookup } from './noise';
 import { weightPoints, type AdvancedSettings } from './advanced';
 import { densityLevel, type DensityLevel, type DensityLookup } from './density';
 import { classifyVibe, vibeSubScore, type Vibe, type VibeLookup } from './vibe';
+import type { Amenity, AmenitiesLookup } from './amenities';
 import type { FoodShop, ShopsLookup, ShopsSummary, SummaryKind } from './shops';
 import { walkMinutes, type PriceLevel, type StoreLookup, type StoreSize } from './supermarkets';
 import {
@@ -84,6 +86,12 @@ export type Reason =
   | { type: 'shop'; kind: FoodShop; limit: number; shop?: { name: string; minutes: number; days?: number }; ok: boolean; dealBreaker: boolean }
   /** No shop data where the listing is. */
   | { type: 'shops-unknown'; dealBreaker: boolean }
+  /** Nearest park, pharmacy… of a kind picked; no `place` when none is within twice the time. */
+  | { type: 'amenity'; kind: Amenity; limit: number; place?: { name: string; minutes: number }; ok: boolean; dealBreaker: boolean }
+  /** No data where the listing is. */
+  | { type: 'amenities-unknown'; dealBreaker: boolean }
+  /** Nearest park, pharmacy… of each kind, walking minutes (information only; kinds a criterion checks left out). */
+  | { type: 'amenities-around'; items: { kind: Amenity; minutes: number }[] }
   /** Road / rail noise band at the listing (`level` 50 = below 55 dB) against the loudest accepted. */
   | { type: 'noise'; level: number; limit: number; ok: boolean; dealBreaker: boolean }
   /** No noise map where the listing is. */
@@ -126,6 +134,7 @@ export function needsLocation(context: Pick<Profile, 'places' | 'zones'> & { cri
     context.zones.length > 0 ||
     context.criteria?.supermarket !== undefined ||
     context.criteria?.shops !== undefined ||
+    context.criteria?.amenities !== undefined ||
     context.criteria?.noise !== undefined ||
     context.criteria?.vibe !== undefined
   );
@@ -136,6 +145,7 @@ export interface Nearby {
   /** Undefined: not looked up (treated as no data). */
   store?: StoreLookup;
   shops?: ShopsLookup;
+  amenities?: AmenitiesLookup;
   noise?: NoiseLookup;
   vibe?: VibeLookup;
   /** Information only. */
@@ -250,6 +260,15 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
       result.reasons.push({ type: 'market-nearby', name: market.name, minutes: Math.max(1, Math.round(walkMinutes(market.meters))), ...(market.days ? { days: market.days } : {}) });
     }
   }
+  // Parks, health, sport, culture around: information, kinds already in the criterion left out.
+  if (nearby.shopsSummary?.status === 'found' && nearby.shopsSummary.amenities && result.score !== null) {
+    const checked = new Set<string>(context.criteria?.amenities?.value.kinds ?? []);
+    const items = Object.entries(nearby.shopsSummary.amenities)
+      .filter(([kind]) => !checked.has(kind))
+      .map(([kind, meters]) => ({ kind: kind as Amenity, minutes: Math.max(1, Math.round(walkMinutes(meters))) }))
+      .sort((a, b) => a.minutes - b.minutes);
+    if (items.length) result.reasons.push({ type: 'amenities-around', items });
+  }
   // Population density: information at the end, whenever something was scored.
   if (nearby.density?.status === 'found' && result.score !== null) {
     result.reasons.push({ type: 'density', perKm2: nearby.density.perKm2, level: densityLevel(nearby.density.perKm2, context.advanced?.density) });
@@ -360,6 +379,30 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
       totalWeight += points(shops.weight);
     }
   }
+  // Parks, health, sport, culture: one line per kind; the criterion's sub-score is their average.
+  const amenities = criteria?.amenities;
+  if (amenities) {
+    const lookup = nearby.amenities;
+    const { dealBreaker, value } = amenities;
+    if (!lookup || lookup.status === 'outside') {
+      reasons.push({ type: 'amenities-unknown', dealBreaker });
+      if (dealBreaker) uncertain = true;
+    } else {
+      let sum = 0;
+      let allOk = true;
+      for (const kind of value.kinds) {
+        const found = lookup.places[kind];
+        const minutes = found ? Math.max(1, Math.round(walkMinutes(found.meters))) : undefined;
+        const ok = minutes !== undefined && minutes <= value.minutes;
+        allOk &&= ok;
+        sum += minutes === undefined ? 0 : overLimit(minutes, value.minutes, value.minutes);
+        reasons.push({ type: 'amenity', kind, limit: value.minutes, ...(found ? { place: { name: found.name, minutes: minutes! } } : {}), ok, dealBreaker });
+      }
+      if (!allOk && dealBreaker) dealBreakerFailed = true;
+      weighted += (sum / value.kinds.length) * points(amenities.weight);
+      totalWeight += points(amenities.weight);
+    }
+  }
   // Noise: listed with the listing criteria.
   const noise = criteria?.noise;
   if (noise) {
@@ -403,6 +446,8 @@ function reorder(reasons: Reason[], placeReasons: Reason[]): Reason[] {
     r.type === 'supermarket-unknown' ||
     r.type === 'shop' ||
     r.type === 'shops-unknown' ||
+    r.type === 'amenity' ||
+    r.type === 'amenities-unknown' ||
     r.type === 'noise' ||
     r.type === 'noise-unknown' ||
     r.type === 'vibe' ||

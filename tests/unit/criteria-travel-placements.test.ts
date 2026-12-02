@@ -345,7 +345,7 @@ describe('listings placed by hand', () => {
       asked.push(message.type);
       return message.type === 'density-at' ? { status: 'found', perKm2: 9000 } : null;
     };
-    const profile = sanitizeProfile({ criteria: { noise: { value: 65, weight: 2 } }, advanced: { version: 4, lines: { nearbyShops: 'never', markets: 'never' } } });
+    const profile = sanitizeProfile({ criteria: { noise: { value: 65, weight: 2 } }, advanced: { version: 4, lines: { nearbyShops: 'never', markets: 'never', nearbyAmenities: 'never' } } });
     const nearby = await fetchNearby(SORBONNE, profile, send as never);
     expect(asked.sort()).toEqual(['density-at', 'noise-at']);
     expect(nearby).toEqual({ density: { status: 'found', perKm2: 9000 } });

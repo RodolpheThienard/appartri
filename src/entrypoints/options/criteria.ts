@@ -17,6 +17,7 @@ import {
 } from '@/lib/profile';
 import { DEFAULT_MAX_NOISE, NOISE_LEVELS } from '@/lib/noise';
 import { DEFAULT_VIBE, VIBES, type Vibe } from '@/lib/vibe';
+import { AMENITIES, DEFAULT_AMENITIES_RULE, MAX_AMENITY_MINUTES, type AmenitiesRule } from '@/lib/amenities';
 import { DEFAULT_SHOPS_RULE, FOOD_SHOPS, MAX_SHOP_MINUTES, type ShopsRule } from '@/lib/shops';
 import { saveCriteria } from '@/lib/storage';
 import {
@@ -42,8 +43,8 @@ export class CriteriaEditor {
   }
 
   private update(
-    key: CriterionKey | 'supermarket' | 'shops' | 'noise' | 'vibe',
-    criterion: Criterion<number | EnergyClass | SupermarketRule | ShopsRule | Vibe> | undefined,
+    key: CriterionKey | 'supermarket' | 'shops' | 'amenities' | 'noise' | 'vibe',
+    criterion: Criterion<number | EnergyClass | SupermarketRule | ShopsRule | AmenitiesRule | Vibe> | undefined,
   ): void {
     const next: Record<string, unknown> = { ...this.criteria };
     if (criterion) next[key] = criterion;
@@ -58,7 +59,7 @@ export class CriteriaEditor {
     // Shown in the "Shops nearby" section.
     $('shops-list').replaceChildren(this.renderSupermarket(tr), this.renderShops(tr));
     // Shown in the "Neighborhood" section.
-    $('neighborhood-list').replaceChildren(this.renderNoise(tr), this.renderVibe(tr));
+    $('neighborhood-list').replaceChildren(this.renderNoise(tr), this.renderVibe(tr), this.renderAmenities(tr));
   }
 
   private renderNoise(tr: (key: MessageKey) => string): HTMLElement {
@@ -246,6 +247,56 @@ export class CriteriaEditor {
       kinds,
       ...this.weighting(current, save, tr),
       el('p', { className: 'full hint-text', textContent: tr('options.criteria.shopsHint') }),
+    );
+    return card;
+  }
+
+  private renderAmenities(tr: (key: MessageKey) => string): HTMLElement {
+    const current = this.criteria.amenities;
+    const card = el('div', { className: `card criterion${current ? '' : ' off'}`, dataset: { criterion: 'amenities' } });
+    const enabled = el('input', { type: 'checkbox', checked: current !== undefined });
+    enabled.addEventListener('change', () => {
+      const value = { ...DEFAULT_AMENITIES_RULE, kinds: [...DEFAULT_AMENITIES_RULE.kinds] };
+      this.update('amenities', enabled.checked ? { value, dealBreaker: false, weight: 2 } : undefined);
+      this.render();
+    });
+    card.append(el('label', { className: 'full check' }, enabled, tr('options.criteria.amenities')));
+    if (!current) return card;
+    const save = () => this.update('amenities', { ...current, value: { ...current.value, kinds: [...current.value.kinds] } });
+
+    const minutes = el('input', { type: 'text', inputMode: 'numeric', value: String(current.value.minutes) });
+    minutes.dataset.role = 'minutes';
+    minutes.addEventListener('change', () => {
+      const typed = parseDecimal(minutes.value);
+      current.value.minutes = Math.round(clamp(typed ?? current.value.minutes, 1, MAX_AMENITY_MINUTES));
+      minutes.value = String(current.value.minutes);
+      save();
+    });
+
+    // Kinds: at least one stays checked.
+    const kinds = el('div', { className: 'full prices' });
+    const boxes = AMENITIES.map((shop) => {
+      const box = el('input', { type: 'checkbox', checked: current.value.kinds.includes(shop), value: shop });
+      box.dataset.amenity = shop;
+      box.addEventListener('change', () => {
+        const next = AMENITIES.filter((s) => boxes.find((b) => b.value === s)?.checked);
+        if (next.length === 0) {
+          box.checked = true;
+          return;
+        }
+        current.value.kinds = next;
+        save();
+      });
+      kinds.append(el('label', { className: 'check' }, box, tr(`badge.amenityKind.${shop}` as MessageKey)));
+      return box;
+    });
+
+    card.append(
+      el('label', {}, tr('options.criteria.supermarketMinutes'), minutes),
+      el('span', { className: 'full field-label', textContent: tr('options.criteria.shopsKinds') }),
+      kinds,
+      ...this.weighting(current, save, tr),
+      el('p', { className: 'full hint-text', textContent: tr('options.criteria.amenitiesHint') }),
     );
     return card;
   }

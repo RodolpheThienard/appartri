@@ -30,7 +30,7 @@ import {
   type DistrictQuery,
   type RememberedLocation,
 } from './locate';
-import type { DensityAtResponse, LocateDistrictResponse, Message, NearestShopsResponse, NearestStoreResponse, NoiseAtResponse, ShopsSummaryResponse, VibeAtResponse } from './messages';
+import type { DensityAtResponse, LocateDistrictResponse, Message, NearestAmenitiesResponse, NearestShopsResponse, NearestStoreResponse, NoiseAtResponse, ShopsSummaryResponse, VibeAtResponse } from './messages';
 import { noiseKey, type NoiseLookup } from './noise';
 import { vibeKey, type VibeLookup } from './vibe';
 import { densityKey, type DensityLookup } from './density';
@@ -38,6 +38,7 @@ import { placedByHand, sanitizeFacts, type ListingPlacement } from './placements
 import type { Profile } from './profile';
 import { needsLocation, scoreListing, type ScoreResult, type ScoringContext } from './scoring';
 import type { SiteAdapter } from './sites/types';
+import { amenitiesKey, type AmenitiesLookup } from './amenities';
 import { shopsKey, type ShopsLookup, type ShopsSummary } from './shops';
 import { lookupKey, type StoreLookup } from './supermarkets';
 import {
@@ -107,6 +108,7 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   };
   const stores = new Map<string, Lookup<StoreLookup>>();
   const foodShops = new Map<string, Lookup<ShopsLookup>>();
+  const places = new Map<string, Lookup<AmenitiesLookup>>();
   const noises = new Map<string, Lookup<NoiseLookup>>();
   const vibes = new Map<string, Lookup<VibeLookup>>();
   const densities = new Map<string, Lookup<DensityLookup>>();
@@ -121,19 +123,23 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     const shopsRule = profile.criteria.shops?.value;
     const foodKey = point && shopsRule ? shopsKey(point, shopsRule) : '';
     const shops = point && shopsRule ? cached(foodShops, foodKey, () => send({ type: 'nearest-shops', lngLat: point, rule: shopsRule }) as Promise<NearestShopsResponse>) : undefined;
+    const amenitiesRule = profile.criteria.amenities?.value;
+    const placesKey = point && amenitiesRule ? amenitiesKey(point, amenitiesRule) : '';
+    const amenities = point && amenitiesRule ? cached(places, placesKey, () => send({ type: 'nearest-amenities', lngLat: point, rule: amenitiesRule }) as Promise<NearestAmenitiesResponse>) : undefined;
     const noiseCriterion = profile.criteria.noise;
     const noise = point && noiseCriterion ? cached(noises, noiseKey(point), () => send({ type: 'noise-at', lngLat: point }) as Promise<NoiseAtResponse>) : undefined;
     const vibe = point && profile.criteria.vibe ? cached(vibes, vibeKey(point), () => send({ type: 'vibe-at', lngLat: point }) as Promise<VibeAtResponse>) : undefined;
     // Information shown whenever the position is known (and something is scored).
     const density = point ? cached(densities, densityKey(point), () => send({ type: 'density-at', lngLat: point }) as Promise<DensityAtResponse>) : undefined;
     // Information line, unless the user never shows it.
-    const wantSummary = point && (profile.advanced.lines.nearbyShops !== 'never' || profile.advanced.lines.markets !== 'never');
+    const lines = profile.advanced.lines;
+    const wantSummary = point && (lines.nearbyShops !== 'never' || lines.markets !== 'never' || lines.nearbyAmenities !== 'never');
     const summary = wantSummary ? cached(summaries, densityKey(point), () => send({ type: 'shops-summary', lngLat: point }) as Promise<ShopsSummaryResponse>) : undefined;
-    if (store === 'pending' || shops === 'pending' || noise === 'pending' || vibe === 'pending' || density === 'pending' || summary === 'pending') return { result: PENDING, key: `${baseKey}|nearby-pending` };
+    if (store === 'pending' || shops === 'pending' || amenities === 'pending' || noise === 'pending' || vibe === 'pending' || density === 'pending' || summary === 'pending') return { result: PENDING, key: `${baseKey}|nearby-pending` };
     const answer = <T,>(state: Lookup<T> | undefined): T | undefined => (state === 'failed' || state === 'pending' ? undefined : state);
     const found = (state: Lookup<unknown> | undefined) => (state && state !== 'failed' ? JSON.stringify(state) : '');
-    const key = `${baseKey}|${storeKey}|${foodKey}|${found(noise)}|${found(vibe)}|${found(density)}|${found(summary)}`;
-    return { result: scoreListing(listing, context, { store: answer(store), shops: answer(shops), noise: answer(noise), vibe: answer(vibe), density: answer(density), shopsSummary: answer(summary) }), key };
+    const key = `${baseKey}|${storeKey}|${foodKey}|${placesKey}|${found(noise)}|${found(vibe)}|${found(density)}|${found(summary)}`;
+    return { result: scoreListing(listing, context, { store: answer(store), shops: answer(shops), amenities: answer(amenities), noise: answer(noise), vibe: answer(vibe), density: answer(density), shopsSummary: answer(summary) }), key };
   };
 
   const currentLocale = (): Locale => resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);
