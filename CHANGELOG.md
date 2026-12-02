@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-02
+
 ### Added
 - **Price per m² against flats sold nearby** (DATA-03): on a listing for sale, a line gives the flats sold in its cadastral section since three years ago (DVF, the official sales records), their median price per m² and the middle half, and how far the listing is from it (“12% above”). Flats of a similar size are counted when there are enough of them. Information only, in “Show all” by default.
 - **Natural and technological risks** (DATA-04): on a listing page, a line gives the risks Géorisques knows at the address (flooding, rising groundwater, clay shrink-swell, radon, polluted soil, hazardous pipelines…) with their level. Information only, in “Show all” by default.
@@ -347,7 +349,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/RodolpheThienard/appartri/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/RodolpheThienard/appartri/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/RodolpheThienard/appartri/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/RodolpheThienard/appartri/compare/v0.23.0...v0.24.0
