@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-02
+
 ### Added
 - **Position from the listing text** (GEO-02): when a portal gives only the district or an area, a street or a station named in the title or description (“rue Monge”, “métro Censier-Daubenton”) places the listing there, if it lies near the portal's estimate. Still approximate; the badge says which street. Remembered for the listing's result cards.
 - **Energy ratings recorded in the building** (DATA-02): on a listing page with its address (or placed by hand), a line gives the DPE records of the building from the ADEME open data: how many, the usual class and the range, the construction period, and the record of a flat with the listing's surface, with a warning when it differs from the class the listing gives. Information only, in “Show all” by default, with its own choice on the advanced settings page.
@@ -337,7 +339,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/RodolpheThienard/appartri/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/RodolpheThienard/appartri/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/RodolpheThienard/appartri/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/RodolpheThienard/appartri/compare/v0.22.1...v0.23.0
