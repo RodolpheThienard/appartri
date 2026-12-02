@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-02
+
 ### Changed
 - **Data collection declared** (CORE-15): the extension now tells Firefox what leaves the browser, shown when installing: positions of listings and places, details read from the listing pages, and the text typed in the address and stop searches, sent only to the public data services that answer them. The website's privacy page lists each service (IGN, ADEME, DVF, Géorisques, Île-de-France Mobilités) and what it receives.
 
@@ -352,7 +354,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/RodolpheThienard/appartri/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/RodolpheThienard/appartri/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/RodolpheThienard/appartri/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/RodolpheThienard/appartri/compare/v0.24.0...v0.25.0
