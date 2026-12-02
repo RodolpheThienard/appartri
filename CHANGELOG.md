@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-02
+
 ### Changed
 - **Energy ratings say what they mean**: the building's line now explains the usual class (“mostly E, inefficient”), gives the yearly energy bill these DPEs estimate (€ per m², and for the listing's surface), the bill of the flat's own record, and when its class can no longer be let (G since 2025, F from 2028, E from 2034). Bills are ADEME's conventional estimates (standard use, prices when the DPE was made).
 - **Risks (Géorisques) hidden by default**: the line can be turned back on in the advanced settings (“Badge lines”); Géorisques is then asked only when it is shown. Settings that kept the former default are switched to the new one.
@@ -358,7 +360,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/RodolpheThienard/appartri/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/RodolpheThienard/appartri/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/RodolpheThienard/appartri/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/RodolpheThienard/appartri/compare/v0.25.0...v0.26.0
