@@ -46,7 +46,12 @@ export default defineConfig({
               id: GECKO_ID,
               // 140 = current ESR, first version supporting data_collection_permissions.
               strict_min_version: '140.0',
-              data_collection_permissions: { required: ['none'] },
+              // What leaves the browser, to public data services only (no Appartri server), as
+              // listed on the website's privacy page: positions of listings and places
+              // (locationInfo), text read from the listing pages (websiteContent: district, street
+              // named in the description, surface, energy rating), and the text typed in the
+              // address and stop searches (searchTerms). Needed by the features: required.
+              data_collection_permissions: { required: ['locationInfo', 'websiteContent', 'searchTerms'] },
             },
             gecko_android: { strict_min_version: '142.0' },
           },

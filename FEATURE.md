@@ -39,7 +39,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | CORE-18 | Generic content-script engine + one small adapter per portal (`SiteAdapter`) | MVP | done |
 | CORE-16 | Lightweight content scripts: embedded data parsed once, filtered DOM observer, idle scheduling, bounded caches (perf E2E test) | MVP | done |
 | CORE-17 | Settings kept across versions: in-place updates keep storage (E2E test), format migrations, persistent dev profile | MVP | done |
-| CORE-15 | Review the `data_collection_permissions` declaration before publishing on addons.mozilla.org (searches send the typed text to IGN / IDFM) | MVP | todo |
+| CORE-15 | `data_collection_permissions` declared in the manifest (`locationInfo`, `websiteContent`, `searchTerms`, required) and privacy notice on the website listing every service and what it receives | MVP | done |
 | CORE-19 | Extension version in the settings; Feedback section (suggest a feature, report a bug, share) linking to the project website | MVP | done |
 | CORE-20 | Project website **appartri.unimplemented.fr** (source `website/`, served from the `gh-pages` branch, `npm run site:publish`): presentation, install, feedback page opening a prefilled issue on this repo (`/feedback/?type=idea\|bug&version=…&browser=…`), privacy notice (CORE-15) | MVP | done |
 | CORE-14 | Portal HTML fixtures (SeLoger, Leboncoin and Bien'ici listing and search pages done) + periodic smoke test on the real sites | MVP | doing |
@@ -49,7 +49,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 - **CORE-08 unit tests** (S, ongoing). Add a test with each new module; target the adapters (all fixtures), scoring and every data parser.
 - **CORE-14 portal smoke test** (M). A scheduled GitHub Action (weekly) loads one public search page per portal in headless Firefox with the extension, and fails if no badge appears. No login, no load: one page per portal per week. Done when: a markup change on a portal turns the scheduled run red.
 - **CORE-20 website** (done). Left: GitHub releases with the `.zip` attached, so the site's download button gets a file (today the tags carry no asset).
-- **CORE-15 data collection** (S). List what leaves the browser (typed addresses and stop names to IGN / IDFM, listing positions to each data API, PRIM key to PRIM) in `data_collection_permissions` and in a privacy section of the README; done before the AMO listing.
+- **CORE-15 data collection** (done). The manifest declares `locationInfo`, `websiteContent` and `searchTerms` as required; the website's privacy page lists each service (IGN Géoplateforme and API Carto, ADEME, Etalab DVF, Géorisques, IDFM, PRIM) and what it receives. Keep both in step when a new online source is added.
 - **CORE-05, CORE-06/07, CORE-11/12** (V2): see roadmap step 6. WXT already builds Chrome; the work is the E2E harness (Playwright) and the store listings.
 
 ## 0b. Design

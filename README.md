@@ -136,6 +136,10 @@ Places (and their travel times), areas, listing criteria, badge thresholds, adva
 - **`npm run dev`**: uses a persistent Firefox profile in `.dev-profile/` (git-ignored) with that preference set, so settings survive between dev sessions.
 - **Backup**: on the **Advanced settings** page, **Export settings** writes `appartri-settings-<date>.json` with all your settings (profile, placed listings, what the map shows, closed sections; not the caches, never the PRIM API key); **Import settings** restores it (after confirmation). Use it before reinstalling or to move to another computer. Imported files are validated: invalid entries are dropped, older formats are converted.
 
+## Privacy
+
+No account, no tracking, no Appartri server: settings stay in the browser, and only public data services are asked (IGN, ADEME, Etalab DVF, Géorisques, Île-de-France Mobilités), each with what its answer needs. The manifest declares it to Firefox (`data_collection_permissions`: location, website content, search terms). Details: [appartri.unimplemented.fr/privacy](https://appartri.unimplemented.fr/privacy/), source [website/privacy/index.html](website/privacy/index.html); update both when adding an online source.
+
 ## Performance
 
 The extension aims to stay invisible on CPU and memory: the settings page (with the map) only runs when open; on SeLoger, the content script parses the page's embedded data once, ignores page changes that do not touch result cards (carousels, ads), works when the browser is idle, and keeps its caches bounded (1,000 listing positions, 2,000 districts, 500 placed listings). With listing criteria only (no place, no area), nothing is geocoded at all. Set `debug: true` in the extension storage to expose an update counter (`data-appartri-updates` on `<html>`), used by the performance test.

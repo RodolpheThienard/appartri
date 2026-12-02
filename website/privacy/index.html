@@ -35,7 +35,7 @@
         <ul>
           <li>Your places, areas, criteria, badge thresholds and language.</li>
           <li>Listings you placed on the map yourself.</li>
-          <li>Caches: listing positions, district positions, reachable areas of your places.</li>
+          <li>Caches: listing positions, district positions, reachable areas of your places, answers of the data services below.</li>
           <li>Your optional PRIM API key (public transport). It is never included in backups.</li>
         </ul>
         <p>Uninstalling the extension deletes all of it. <b>Export settings</b> saves it to a file you keep.</p>
@@ -43,14 +43,20 @@
         <h2>What is sent, to whom, and why</h2>
         <table>
           <tr><th>Service</th><th>What is sent</th><th>When</th></tr>
-          <tr><td>IGN Géoplateforme (French national mapping agency)</td><td>The text you type in the address search, the map position; district, town and postcode shown on a listing card; the position and travel time of a place; the map area you look at (map tiles)</td><td>When you search an address, a listing without coordinates is shown, a place uses a walking or driving time, the map is displayed</td></tr>
+          <tr><td>IGN Géoplateforme (French national mapping agency)</td><td>The text you type in the address search; the district, town and postcode shown on a listing; a street or station named in a listing's title or description, with its postcode; the position and travel time of a place; the map area you look at (map tiles)</td><td>When you search an address, a listing without its address is shown, a place uses a walking or driving time, the map is displayed</td></tr>
+          <tr><td>ADEME open data (energy ratings, data.ademe.fr)</td><td>A listing's position; to find its address, its surface, energy rating (class or consumption figure) and postcode, with the portal's approximate position</td><td>When you open a listing page</td></tr>
+          <tr><td>IGN API Carto (cadastre)</td><td>A listing's position</td><td>When you open the page of a listing for sale</td></tr>
+          <tr><td>Etalab DVF (property sales records)</td><td>The cadastral section of that position (town and section code)</td><td>Same</td></tr>
+          <tr><td>Géorisques (Ministry of Ecological Transition)</td><td>A listing's position</td><td>When you open a listing page</td></tr>
           <tr><td>Île-de-France Mobilités open data</td><td>The text you type in the transit stop search</td><td>When you search a stop</td></tr>
           <tr><td>Île-de-France Mobilités PRIM</td><td>Your PRIM key and the position of a place measured by public transport</td><td>Only if you entered a PRIM key</td></tr>
         </table>
-        <p>Not sent: your settings as a whole, the listings you look at, your browsing history. Rail network and grocery store data ship with the extension and are used offline.</p>
+        <p>These are public services; each receives only what its answer needs, without anything identifying you besides what any web request carries (your IP address). Answers are kept in your browser for 30 days to a year, so a listing seen again sends nothing.</p>
+        <p>Not sent: your settings as a whole, the names you give your places, the listings' links or prices, your browsing history. Rail network, shops, noise, density and other maps ship with the extension and are used offline.</p>
+        <p>In Firefox's terms (shown when installing): <b>location</b> (positions of listings and places), <b>website content</b> (what is read from the listing pages, above) and <b>search terms</b> (the address and stop searches).</p>
 
         <h2>Real-estate portals</h2>
-        <p>On SeLoger, Leboncoin and Bien'ici, Appartri reads the page you are viewing to score its listings, in your browser. It does not collect, store or send the pages.</p>
+        <p>On SeLoger, Leboncoin and Bien'ici, Appartri reads the page you are viewing to score its listings, in your browser. It does not store or send the pages; only the few details listed above go to the public services. It keeps the positions of listings it found, to show them again.</p>
 
         <h2>Feedback</h2>
         <p>The <b>Suggest a feature</b> and <b>Report a bug</b> buttons open this website with the extension version and browser name in the address. Feedback is then written as a GitHub issue, under your GitHub account, only if you submit it there; GitHub's privacy policy applies.</p>
@@ -67,7 +73,7 @@
         <ul>
           <li>Vos lieux, zones, critères, seuils des pastilles et votre langue.</li>
           <li>Les annonces que vous avez placées vous-même sur la carte.</li>
-          <li>Les caches : positions des annonces et des quartiers, zones accessibles depuis vos lieux.</li>
+          <li>Les caches : positions des annonces et des quartiers, zones accessibles depuis vos lieux, réponses des services de données ci-dessous.</li>
           <li>Votre clé API PRIM facultative (transports en commun). Elle n'est jamais incluse dans les sauvegardes.</li>
         </ul>
         <p>Désinstaller l'extension efface tout. <b>Exporter les réglages</b> les enregistre dans un fichier que vous gardez.</p>
@@ -75,14 +81,20 @@
         <h2>Ce qui est envoyé, à qui et pourquoi</h2>
         <table>
           <tr><th>Service</th><th>Ce qui est envoyé</th><th>Quand</th></tr>
-          <tr><td>Géoplateforme de l'IGN</td><td>Le texte tapé dans la recherche d'adresse, la position de la carte ; le quartier, la ville et le code postal affichés sur une carte d'annonce ; la position et le temps de trajet d'un lieu ; la zone de carte affichée (fond de carte)</td><td>Quand vous cherchez une adresse, qu'une annonce sans coordonnées s'affiche, qu'un lieu utilise un temps à pied ou en voiture, que la carte s'affiche</td></tr>
+          <tr><td>Géoplateforme de l'IGN</td><td>Le texte tapé dans la recherche d'adresse ; le quartier, la ville et le code postal affichés sur une annonce ; une rue ou une station citée dans le titre ou la description d'une annonce, avec son code postal ; la position et le temps de trajet d'un lieu ; la zone de carte affichée (fond de carte)</td><td>Quand vous cherchez une adresse, qu'une annonce sans adresse s'affiche, qu'un lieu utilise un temps à pied ou en voiture, que la carte s'affiche</td></tr>
+          <tr><td>Open data de l'ADEME (DPE, data.ademe.fr)</td><td>La position d'une annonce ; pour retrouver son adresse, sa surface, son DPE (classe ou consommation) et son code postal, avec la position approximative donnée par le portail</td><td>Quand vous ouvrez la page d'une annonce</td></tr>
+          <tr><td>API Carto de l'IGN (cadastre)</td><td>La position d'une annonce</td><td>Quand vous ouvrez la page d'une annonce à vendre</td></tr>
+          <tr><td>DVF d'Etalab (ventes immobilières)</td><td>La section cadastrale de cette position (commune et code de section)</td><td>Idem</td></tr>
+          <tr><td>Géorisques (ministère de la Transition écologique)</td><td>La position d'une annonce</td><td>Quand vous ouvrez la page d'une annonce</td></tr>
           <tr><td>Open data d'Île-de-France Mobilités</td><td>Le texte tapé dans la recherche d'arrêt</td><td>Quand vous cherchez un arrêt</td></tr>
           <tr><td>PRIM d'Île-de-France Mobilités</td><td>Votre clé PRIM et la position d'un lieu mesuré en transports</td><td>Seulement si vous avez saisi une clé PRIM</td></tr>
         </table>
-        <p>Jamais envoyés : l'ensemble de vos réglages, les annonces que vous consultez, votre historique. Le réseau ferré et les magasins sont fournis avec l'extension et utilisés hors ligne.</p>
+        <p>Ce sont des services publics ; chacun ne reçoit que ce dont sa réponse a besoin, sans rien qui vous identifie au-delà de ce que porte toute requête web (votre adresse IP). Les réponses sont gardées dans votre navigateur de 30 jours à un an : une annonce revue n'envoie rien.</p>
+        <p>Jamais envoyés : l'ensemble de vos réglages, les noms que vous donnez à vos lieux, les liens et les prix des annonces, votre historique. Le réseau ferré, les commerces, le bruit, la densité et les autres cartes sont fournis avec l'extension et utilisés hors ligne.</p>
+        <p>Dans les termes de Firefox (affichés à l'installation) : <b>localisation</b> (positions des annonces et des lieux), <b>contenu des sites web</b> (ce qui est lu sur les pages d'annonces, ci-dessus) et <b>termes de recherche</b> (recherches d'adresse et d'arrêt).</p>
 
         <h2>Portails immobiliers</h2>
-        <p>Sur SeLoger, Leboncoin et Bien'ici, Appartri lit la page affichée pour noter ses annonces, dans votre navigateur. Il ne collecte, n'enregistre ni n'envoie ces pages.</p>
+        <p>Sur SeLoger, Leboncoin et Bien'ici, Appartri lit la page affichée pour noter ses annonces, dans votre navigateur. Il n'enregistre ni n'envoie ces pages : seuls les quelques éléments listés ci-dessus partent vers les services publics. Il garde les positions des annonces trouvées, pour les réafficher.</p>
 
         <h2>Vos retours</h2>
         <p>Les boutons <b>Proposer une idée</b> et <b>Signaler un bug</b> ouvrent ce site avec la version de l'extension et le nom du navigateur dans l'adresse. Le retour est ensuite rédigé comme une issue GitHub, sous votre compte GitHub, seulement si vous l'envoyez ; la politique de confidentialité de GitHub s'applique.</p>
@@ -95,7 +107,7 @@
 
   <footer>
     <div class="wrap">
-      <span data-i18n="footer.data">Data: IGN Géoplateforme, Île-de-France Mobilités, © OpenStreetMap contributors.</span>
+      <span data-i18n="footer.data">Data: IGN, ADEME, DGFiP (DVF), Géorisques, Île-de-France Mobilités, © OpenStreetMap contributors.</span>
       <nav>
         <a href="../" data-i18n="footer.home">Home</a>
         <a href="../feedback/" data-i18n="nav.feedback">Feedback</a>

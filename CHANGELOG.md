@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Data collection declared** (CORE-15): the extension now tells Firefox what leaves the browser, shown when installing: positions of listings and places, details read from the listing pages, and the text typed in the address and stop searches, sent only to the public data services that answer them. The website's privacy page lists each service (IGN, ADEME, DVF, Géorisques, Île-de-France Mobilités) and what it receives.
+
 ## [0.27.0] - 2026-12-02
 
 ### Added
