@@ -37,6 +37,8 @@ import type { NoiseLookup } from './noise';
 import { weightPoints, type AdvancedSettings } from './advanced';
 import { densityLevel, type DensityLevel, type DensityLookup } from './density';
 import { summarizeDpe, type EnergyLookup, type EnergySummary } from './energy';
+import { isForSale, summarizeMarket, type MarketLookup, type MarketSummary } from './market';
+import type { Risk, RisksLookup } from './risks';
 import { classifyVibe, vibeSubScore, type Vibe, type VibeLookup } from './vibe';
 import type { Amenity, AmenitiesLookup } from './amenities';
 import type { FoodShop, ShopsLookup, ShopsSummary, SummaryKind } from './shops';
@@ -109,6 +111,12 @@ export type Reason =
   | { type: 'density'; perKm2: number; level: DensityLevel }
   /** Energy ratings recorded in the building (information only, exact positions). */
   | ({ type: 'energy-records' } & EnergySummary)
+  /** Flats sold nearby, and the listing's price per m² against them (information only, listings for sale). */
+  | ({ type: 'market' } & MarketSummary)
+  /** Risks known at the position (information only); `approximate`: around the estimated position. */
+  | { type: 'risks'; risks: Risk[]; approximate: boolean }
+  /** Position from the building of a matching energy rating (`exact`: matched on the consumption figure). */
+  | { type: 'location-dpe'; address: string; exact: boolean }
   | { type: 'zone-inside'; name: string }
   | { type: 'zone-outside-all' }
   | { type: 'zone-excluded'; name: string };
@@ -157,6 +165,10 @@ export interface Nearby {
   shopsSummary?: ShopsSummary;
   /** Information only: the building's recorded energy ratings. */
   energy?: EnergyLookup;
+  /** Information only: flats sold nearby. */
+  market?: MarketLookup;
+  /** Information only: risks at the position. */
+  risks?: RisksLookup;
 }
 
 /** Criteria the user turned on. */
@@ -278,6 +290,15 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
   if (nearby.energy?.status === 'found' && nearby.energy.building && result.score !== null && listing.location && !listing.location.approximate) {
     const summary = summarizeDpe(nearby.energy.building, listing);
     if (summary) result.reasons.push({ type: 'energy-records', ...summary });
+  }
+  // Price per m² against the sales nearby: information, listings for sale.
+  if (nearby.market?.status === 'found' && result.score !== null && isForSale(listing)) {
+    const summary = summarizeMarket(nearby.market.sales, listing);
+    if (summary) result.reasons.push({ type: 'market', ...summary });
+  }
+  // Risks at the position: information.
+  if (nearby.risks?.status === 'found' && result.score !== null && listing.location) {
+    result.reasons.push({ type: 'risks', risks: nearby.risks.risks, approximate: listing.location.approximate });
   }
   // Population density: information at the end, whenever something was scored.
   if (nearby.density?.status === 'found' && result.score !== null) {
@@ -493,7 +514,10 @@ function finish(
   if (uncertain && color === 'green') color = 'yellow';
 
   if (location?.source === 'manual') reasons.unshift({ type: 'location-manual' });
-  else if (location?.approximate) {
+  else if (location?.source === 'dpe') {
+    reasons.unshift({ type: 'location-dpe', address: location.label ?? '', exact: !location.approximate });
+    if (location.approximate && color === 'green') color = 'yellow';
+  } else if (location?.approximate) {
     reasons.unshift(
       location.source === 'street'
         ? { type: 'location-approximate', source: 'street', ...(location.label ? { street: location.label } : {}) }

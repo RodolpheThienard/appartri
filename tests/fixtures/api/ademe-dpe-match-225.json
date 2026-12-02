@@ -1,0 +1,41 @@
+{
+ "total": 4,
+ "results": [
+  {
+   "adresse_ban": "66 Rue de Rivoli 75004 Paris",
+   "_geopoint": "48.85744301242782,2.3522250548409063",
+   "conso_5_usages_par_m2_ep": 225,
+   "date_etablissement_dpe": "2022-07-11",
+   "surface_habitable_logement": 87.6,
+   "etiquette_dpe": "D",
+   "_geo_distance": 442.5292852606618
+  },
+  {
+   "adresse_ban": "12 Rue de Pontoise 75005 Paris",
+   "_geopoint": "48.84996697993477,2.3519470457408227",
+   "conso_5_usages_par_m2_ep": 225.2,
+   "date_etablissement_dpe": "2023-12-28",
+   "surface_habitable_logement": 88.2,
+   "etiquette_dpe": "D",
+   "_geo_distance": 670.7365835433247
+  },
+  {
+   "adresse_ban": "91 Boulevard Beaumarchais 75003 Paris",
+   "_geopoint": "48.859379044320015,2.367372023486434",
+   "conso_5_usages_par_m2_ep": 225,
+   "date_etablissement_dpe": "2021-12-12",
+   "surface_habitable_logement": 88.2,
+   "etiquette_dpe": "D",
+   "_geo_distance": 901.6066157760908
+  },
+  {
+   "adresse_ban": "15 Rue Chapon 75003 Paris",
+   "_geopoint": "48.863281970875086,2.3562810272446955",
+   "conso_5_usages_par_m2_ep": 225.2,
+   "date_etablissement_dpe": "2022-03-09",
+   "surface_habitable_logement": 87.4,
+   "etiquette_dpe": "D",
+   "_geo_distance": 922.4152380798824
+  }
+ ]
+}

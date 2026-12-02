@@ -107,6 +107,9 @@ export function parseBieniciDetail(doc: Document): Listing | null {
   // Energy class (DPE): the highlighted line of the scale.
   const energy = text(sheet.querySelector('.dpe .dpe-line.active .dpe-line__classification')).charAt(0);
   if (/^[A-G]$/.test(energy)) listing.energyClass = energy;
+  // Its consumption figure (kWh/m²/year), shown on the same line.
+  const value = Number(text(sheet.querySelector('.dpe .dpe-line.active .dpe-data .value')).replace(/\s/g, '').replace(',', '.'));
+  if (value > 0) listing.energyValue = value;
   // Description, for the street it may name (GEO-02).
   const description = text(sheet.querySelector('.description.vue-description') ?? sheet.querySelector('.see-more-description__content'));
   if (description) listing.description = description.slice(0, MAX_DESCRIPTION);

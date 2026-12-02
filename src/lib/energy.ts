@@ -137,3 +137,89 @@ export function sanitizeBuilding(input: unknown): BuildingDpe | null {
 
 /** Answer of the background: the building (null: none recorded), or `unavailable` (service unreachable). */
 export type EnergyLookup = { status: 'found'; building: BuildingDpe | null } | { status: 'unavailable' };
+
+// ---- Address from a matching energy rating (GEO-03) -------------------------------------------
+
+/**
+ * What a listing says about its own DPE, to find it among the records near the portal's estimate:
+ * its surface and the consumption figure (kWh/m²/year, primary energy) or, failing that, the class.
+ */
+export interface DpeMatchQuery {
+  surface: number;
+  /** Consumption figure shown by the portal: with it, a match is nearly certain. */
+  energyValue?: number;
+  energyClass?: string;
+  postalCode?: string;
+  near: LngLat;
+  /** Search radius around the estimate (m). */
+  radius: number;
+}
+
+/** Surfaces given as integers are rounded by the portal: a wider tolerance then. */
+const surfaceRange = (surface: number): [number, number] => {
+  const tolerance = Number.isInteger(surface) ? 0.6 : 0.15;
+  return [Math.round((surface - tolerance) * 100) / 100, Math.round((surface + tolerance) * 100) / 100];
+};
+
+/** Records with the listing's surface and consumption (or class), in its postcode, near the estimate. */
+export function dpeMatchUrl(query: DpeMatchQuery): string {
+  const [from, to] = surfaceRange(query.surface);
+  const filters = [`surface_habitable_logement:[${from} TO ${to}]`];
+  if (query.energyValue !== undefined) filters.push(`conso_5_usages_par_m2_ep:[${query.energyValue - 0.6} TO ${query.energyValue + 0.6}]`);
+  else if (query.energyClass) filters.push(`etiquette_dpe:"${query.energyClass}"`);
+  if (query.postalCode) filters.push(`code_postal_ban:"${query.postalCode}"`);
+  const url = new URL(DPE_URL);
+  url.search = new URLSearchParams({
+    geo_distance: `${query.near[0].toFixed(5)},${query.near[1].toFixed(5)},${Math.round(query.radius)}`,
+    qs: filters.join(' AND '),
+    select: 'adresse_ban,_geopoint',
+    size: '30',
+  }).toString();
+  return url.toString();
+}
+
+export const dpeMatchKey = (query: DpeMatchQuery) =>
+  [query.near[0].toFixed(4), query.near[1].toFixed(4), query.radius, query.surface, query.energyValue ?? '', query.energyValue === undefined ? (query.energyClass ?? '') : '', query.postalCode ?? ''].join('|');
+
+/** A building the listing's DPE may belong to. */
+export interface DpeAddress {
+  address: string;
+  lngLat: LngLat;
+}
+
+/** The distinct addresses of the matching records (a few at most: more means no answer). */
+export function parseDpeMatch(json: unknown): DpeAddress[] {
+  const r = asRecord(json);
+  const results = r?.results;
+  if (!Array.isArray(results)) throw new Error('unexpected DPE answer');
+  const addresses = new Map<string, LngLat>();
+  for (const row of results) {
+    const record = asRecord(row);
+    const address = typeof record?.adresse_ban === 'string' ? record.adresse_ban.trim() : '';
+    const geo = typeof record?._geopoint === 'string' ? record._geopoint.split(',').map(Number) : [];
+    if (address && geo.length === 2 && geo.every(Number.isFinite) && !addresses.has(address)) addresses.set(address, [geo[1]!, geo[0]!]);
+  }
+  return [...addresses].slice(0, 5).map(([address, lngLat]) => ({ address, lngLat }));
+}
+
+/** Checks cached addresses (storage may hold anything). */
+export function sanitizeDpeAddresses(input: unknown): DpeAddress[] {
+  return Array.isArray(input)
+    ? input.flatMap((a) => {
+        const r = asRecord(a);
+        const lngLat = r?.lngLat;
+        return r && typeof r.address === 'string' && Array.isArray(lngLat) && lngLat.length === 2 && lngLat.every((v) => typeof v === 'number')
+          ? [{ address: r.address, lngLat: [lngLat[0], lngLat[1]] as LngLat }]
+          : [];
+      })
+    : [];
+}
+
+/**
+ * The listing's building when the records point at exactly one address; `exact`: matched on the
+ * consumption figure (nearly certain), else on the class only (likely).
+ */
+export type DpeMatch = { status: 'found'; address: string; lngLat: LngLat; exact: boolean } | { status: 'not-found' } | { status: 'unavailable' };
+
+/** Radius searched around the portal's estimate (m): a district or area center, or a street. */
+export const dpeSearchRadius = (source: 'district' | 'area' | 'street') => (source === 'street' ? 400 : 1000);

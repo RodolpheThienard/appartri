@@ -24,6 +24,7 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
     case 'location-manual':
     case 'location-approximate':
     case 'location-basis':
+    case 'location-dpe':
       return 'location';
     case 'zone-inside':
     case 'zone-outside-all':
@@ -60,6 +61,10 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
       return 'density';
     case 'energy-records':
       return 'energy';
+    case 'market':
+      return 'market';
+    case 'risks':
+      return 'risks';
     default:
       return null;
   }
@@ -218,6 +223,35 @@ export function describeReason(reason: Reason, locale: Locale): string {
       return t(locale, reason.source === 'district' ? 'badge.locationDistrict' : 'badge.locationApproximate');
     case 'energy-records':
       return energyText(reason, locale);
+    case 'location-dpe':
+      return t(locale, reason.exact ? 'badge.locationDpeExact' : 'badge.locationDpe', { address: reason.address });
+    case 'market': {
+      const money = (n: number) => formatNumber(locale, n, 0);
+      const base = t(locale, reason.similar ? 'badge.marketSimilar' : 'badge.market', {
+        since: reason.since,
+        count: reason.count,
+        median: money(reason.median),
+        low: money(reason.low),
+        high: money(reason.high),
+      });
+      if (reason.perM2 === undefined || reason.gap === undefined) return base;
+      const gap =
+        Math.abs(reason.gap) < 3
+          ? t(locale, 'badge.marketInLine')
+          : t(locale, reason.gap > 0 ? 'badge.marketAbove' : 'badge.marketBelow', { gap: Math.abs(reason.gap) });
+      return `${base} ${t(locale, 'badge.marketListing', { perM2: money(reason.perM2), gap })}`;
+    }
+    case 'risks': {
+      const intro = t(locale, reason.approximate ? 'badge.risksAround' : 'badge.risksAt');
+      if (reason.risks.length === 0) return `${intro} ${t(locale, 'badge.risksNone')}`;
+      const list = reason.risks
+        .map(([kind, level]) => {
+          const name = t(locale, `badge.risk.${kind}` as BadgeKey);
+          return level === 'known' ? name : `${name} (${t(locale, `badge.riskLevel.${level}` as BadgeKey)})`;
+        })
+        .join(', ');
+      return `${intro} ${list}.`;
+    }
     case 'zone-inside':
       return t(locale, 'badge.zoneInside', { name: reason.name });
     case 'zone-outside-all':

@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Price per m² against flats sold nearby** (DATA-03): on a listing for sale, a line gives the flats sold in its cadastral section since three years ago (DVF, the official sales records), their median price per m² and the middle half, and how far the listing is from it (“12% above”). Flats of a similar size are counted when there are enough of them. Information only, in “Show all” by default.
+- **Natural and technological risks** (DATA-04): on a listing page, a line gives the risks Géorisques knows at the address (flooding, rising groundwater, clay shrink-swell, radon, polluted soil, hazardous pipelines…) with their level. Information only, in “Show all” by default.
+- **Address from the listing's energy rating** (GEO-03): when a portal hides the address but shows the DPE, the ADEME record with the same surface and consumption figure (or class) in the listing's postcode, near the portal's estimate, gives its building, if only one matches. Matched on the consumption figure (SeLoger, Bien'ici), the address counts as exact; on the class only, as likely. The badge says where the address comes from.
+
+### Changed
+- Online lookups (street, energy rating, sales, risks) no longer hold the badge: it shows at once with the portal's position, then moves or completes itself when the answers come.
+
 ## [0.26.0] - 2026-12-02
 
 ### Added

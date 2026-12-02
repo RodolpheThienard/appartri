@@ -183,7 +183,7 @@ describe('Extension on Firefox', () => {
       .setPreference('webgl.disabled', false)
       // Portal host names resolve to the local fixture server, over plain HTTP. The geocoding
       // service resolves locally too: unreachable, so the tests never depend on the network.
-      .setPreference('network.dns.localDomains', 'www.seloger.com,www.leboncoin.fr,www.bienici.com,data.geopf.fr,data.ademe.fr,prim.iledefrance-mobilites.fr')
+      .setPreference('network.dns.localDomains', 'www.seloger.com,www.leboncoin.fr,www.bienici.com,data.geopf.fr,data.ademe.fr,georisques.gouv.fr,apicarto.ign.fr,app.dvf.etalab.gouv.fr,prim.iledefrance-mobilites.fr')
       .setPreference('dom.security.https_first', false)
       .setPreference('dom.security.https_only_mode', false)
       .setPreference('network.stricttransportsecurity.preloadlist', false)
@@ -549,6 +549,16 @@ describe('Extension on Firefox', () => {
       await driver.wait(async () => (await text()).includes('Energy ratings (DPE) at 20 Rue Monge 75005 Paris: 3 recorded, mostly E (D to E). Built before 1948.'), 10_000);
     });
 
+    it('shows the risks known at the address (DATA-04)', async () => {
+      await driver.switchTo().window(optionsHandle);
+      await seedApiCache(driver, { 'georisques|2.35140,48.84020': [['inondation', 'high'], ['radon', 'low']] });
+      await driver.switchTo().window(listingHandle);
+      await driver.navigate().refresh();
+      await waitForBadge('green');
+      const text = () => driver.executeScript<string>('return document.querySelector("appartri-badge").shadowRoot.textContent');
+      await driver.wait(async () => (await text()).includes('Risks at the address (Géorisques): flooding (high), radon (low).'), 10_000);
+    });
+
     it('shows a yellow badge when the location is only approximate', async () => {
       await driver.get(`${fixturesBase}/detail-area.html`); // Paris 15e, about 5 km away
       await driver.switchTo().window(optionsHandle);
@@ -810,6 +820,19 @@ describe('Extension on Firefox', () => {
       expect(await driver.findElement(By.css('appartri-badge')).getAttribute('data-score')).toBe('100');
       const text = await driver.executeScript('return document.querySelector("appartri-badge").shadowRoot.textContent');
       expect(text).toContain(en['badge.locationDistrict']);
+    });
+
+    it('finds the address of a listing from its energy rating: surface and consumption figure (GEO-03)', async () => {
+      const tab = await driver.getWindowHandle();
+      await driver.switchTo().window(optionsHandle);
+      // 37.6 m², 172 kWh/m²/year, 75005, within 1 km of the Jardin des Plantes district center.
+      await seedApiCache(driver, { 'ademe-dpe|match|2.3555|48.8417|1000|37.6|172||75005': [{ address: '5 Rue Gracieuse 75005 Paris', lngLat: [2.3545, 48.843] }] });
+      await driver.switchTo().window(tab);
+      await driver.get(`${bieniciBase}/detail-district.html`);
+      const text = () => driver.executeScript<string>('return document.querySelector("appartri-badge")?.shadowRoot.textContent ?? ""');
+      await driver.wait(async () => (await text()).includes("Address found from the listing's energy rating: 5 Rue Gracieuse 75005 Paris."), 10_000);
+      // An address: green is possible again.
+      await driver.wait(async () => (await driver.findElement(By.css('appartri-badge')).getAttribute('data-color')) === 'green', 10_000);
     });
   });
 

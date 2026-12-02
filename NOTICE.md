@@ -20,9 +20,10 @@ reuses them:
 | `src/public/density/` | INSEE, Filosofi 2021, données carroyées 200 m | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | `src/public/noise/` | Strategic noise maps 2022: DRIEAT Île-de-France, Cerema, DDT de Seine-et-Marne and du Val-d'Oise; DGAC airport noise exposure plans (PEB); communes from geo.api.gouv.fr | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | `tests/fixtures/api/ademe-dpe-*.json` | ADEME, DPE Logements existants (depuis juillet 2021) | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
+| `tests/fixtures/api/dvf-*.json`, `apicarto-*.json`, `georisques-*.json` | DGFiP DVF (via Etalab), IGN cadastre (API Carto), Géorisques | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | `website/assets/fonts/` | Space Grotesk, © The Space Grotesk Project Authors | [SIL Open Font License 1.1](website/assets/fonts/OFL.txt) |
 
-Map tiles and data fetched at run time (IGN Géoplateforme, OpenStreetMap, ADEME energy ratings, open data APIs) are
+Map tiles and data fetched at run time (IGN Géoplateforme and API Carto, OpenStreetMap, ADEME energy ratings, DVF sales via Etalab, Géorisques, open data APIs) are
 used under their providers' terms and are not part of this repository.
 
 Software dependencies (`package.json`) keep their own licenses.

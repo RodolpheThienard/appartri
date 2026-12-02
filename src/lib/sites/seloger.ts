@@ -123,6 +123,27 @@ export function geometryToLocation(
   return center ? { lngLat: center, approximate: true, source: 'area' } : undefined;
 }
 
+/**
+ * Consumption figure of the listing's DPE (kWh/m²/year, primary energy), from the page's energy
+ * certificates; left out for a DPE made before July 2021 (another method, not in the ADEME records).
+ */
+export function selogerEnergyValue(energy: unknown): number | undefined {
+  const certificates = get(energy, 'certificates');
+  for (const certificate of Array.isArray(certificates) ? certificates : []) {
+    const scales = get(certificate, 'scales');
+    for (const scale of Array.isArray(scales) ? scales : []) {
+      const type = asString(get(scale, 'type')) ?? '';
+      if (!/ENERGY/i.test(type) || /BEFORE/i.test(type)) continue;
+      const values = get(scale, 'values');
+      for (const value of Array.isArray(values) ? values : []) {
+        const match = /^(\d+(?:[.,]\d+)?)\s*kWh/i.exec(asString(get(value, 'value')) ?? '');
+        if (match) return Number(match[1]!.replace(',', '.'));
+      }
+    }
+  }
+  return undefined;
+}
+
 /** Parses a SeLoger listing page ("annonce"). Returns null on other pages. */
 export function parseSelogerDetail(doc: Document): Listing | null {
   const classified = get(readPageState(doc), 'app_cldp', 'data', 'classified');
@@ -152,6 +173,8 @@ export function parseSelogerDetail(doc: Document): Listing | null {
   if (postalCode) listing.postalCode = postalCode;
   if (district) listing.district = district;
   if (energyClass && /^[A-G]$/.test(energyClass)) listing.energyClass = energyClass;
+  const energyValue = selogerEnergyValue(get(classified, 'sections', 'energy'));
+  if (energyValue !== undefined) listing.energyValue = energyValue;
   if (geo) listing.location = geo;
   // Description, for the street it may name (GEO-02); the page's text as a fallback.
   const description =

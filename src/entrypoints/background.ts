@@ -1,7 +1,21 @@
 import { browser, type PublicPath } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
-import { createApi, DPE_SOURCE, STREET_SOURCE } from '@/lib/api';
-import { dpeUrl, energyKey, parseDpe, sanitizeBuilding, type EnergyLookup } from '@/lib/energy';
+import { createApi, DPE_SOURCE, DVF_SOURCE, PARCEL_SOURCE, RISKS_SOURCE, STREET_SOURCE } from '@/lib/api';
+import {
+  dpeMatchKey,
+  dpeMatchUrl,
+  dpeUrl,
+  energyKey,
+  parseDpe,
+  parseDpeMatch,
+  sanitizeBuilding,
+  sanitizeDpeAddresses,
+  type DpeMatch,
+  type DpeMatchQuery,
+  type EnergyLookup,
+} from '@/lib/energy';
+import { dvfKey, dvfUrl, MARKET_YEARS, parcelsUrl, parseSales, parseSection, sanitizeSales, sectionKey, type MarketLookup, type Section } from '@/lib/market';
+import { parseRisks, risksKey, risksUrl, sanitizeRisks, type RisksLookup } from '@/lib/risks';
 import { createDistrictLocator, geocodeDistrict } from '@/lib/locate';
 import { parseStreetAnswer, pickStreetPoint, sanitizeStreetPoints, streetKey, streetUrl, type StreetLookup } from '@/lib/street';
 import { isMessage } from '@/lib/messages';
@@ -40,6 +54,50 @@ const api = createApi({ getCached: getCachedAnswer, setCached: setCachedAnswer, 
 async function energyAt(point: LngLat): Promise<EnergyLookup> {
   const answer = await api.get(DPE_SOURCE, energyKey(point), dpeUrl(point), (json) => parseDpe(json, point));
   return answer.status === 'ok' ? { status: 'found', building: answer.value === null ? null : sanitizeBuilding(answer.value) } : { status: 'unavailable' };
+}
+
+/** The flats sold in the cadastral section of a position (DATA-03). */
+async function marketAt(point: LngLat): Promise<MarketLookup> {
+  const parcel = await api.get(PARCEL_SOURCE, sectionKey(point), parcelsUrl(point), (json) => parseSection(json, point));
+  if (parcel.status !== 'ok') return { status: 'unavailable' };
+  const section = parcel.value as Section | null;
+  if (!section || typeof section.commune !== 'string' || typeof section.section !== 'string') return { status: 'outside' };
+  // A year more than counted: the summary picks its window when shown.
+  const since = new Date().getFullYear() - MARKET_YEARS - 1;
+  const sales = await api.get(DVF_SOURCE, dvfKey(section), dvfUrl(section), (json) => parseSales(json, since));
+  return sales.status === 'ok' ? { status: 'found', sales: sanitizeSales(sales.value) } : { status: 'unavailable' };
+}
+
+async function risksAt(point: LngLat): Promise<RisksLookup> {
+  const answer = await api.get(RISKS_SOURCE, risksKey(point), risksUrl(point), parseRisks);
+  return answer.status === 'ok' ? { status: 'found', risks: sanitizeRisks(answer.value) } : { status: 'unavailable' };
+}
+
+/** A matching query from a message: plausible numbers only. */
+function dpeQuery(input: unknown): DpeMatchQuery | null {
+  const q = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {};
+  const surface = Number(q.surface);
+  const radius = Number(q.radius);
+  if (!(surface >= 9 && surface <= 1000) || !(radius > 0 && radius <= 2000) || !isValidLngLat(q.near)) return null;
+  const value = Number(q.energyValue);
+  const energyClass = typeof q.energyClass === 'string' && /^[A-G]$/.test(q.energyClass) ? q.energyClass : undefined;
+  const postalCode = typeof q.postalCode === 'string' && /^\d{5}$/.test(q.postalCode) ? q.postalCode : undefined;
+  if (!(value > 0 && value < 2000) && !energyClass) return null;
+  return {
+    surface,
+    radius,
+    near: [q.near[0], q.near[1]],
+    ...(value > 0 && value < 2000 ? { energyValue: Math.round(value * 10) / 10 } : { energyClass }),
+    ...(postalCode ? { postalCode } : {}),
+  };
+}
+
+/** The listing's building from its energy rating (GEO-03): only when one address matches. */
+async function locateDpe(query: DpeMatchQuery): Promise<DpeMatch> {
+  const answer = await api.get(DPE_SOURCE, `match|${dpeMatchKey(query)}`, dpeMatchUrl(query), parseDpeMatch);
+  if (answer.status !== 'ok') return { status: 'unavailable' };
+  const addresses = sanitizeDpeAddresses(answer.value);
+  return addresses.length === 1 ? { status: 'found', ...addresses[0]!, exact: query.energyValue !== undefined } : { status: 'not-found' };
 }
 
 /** Strings from a message, a few at most. */
@@ -146,6 +204,18 @@ export default defineBackground(() => {
     if (message.type === 'energy-at') {
       if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
       return energyAt([message.lngLat[0], message.lngLat[1]]);
+    }
+    if (message.type === 'market-at') {
+      if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      return marketAt([message.lngLat[0], message.lngLat[1]]);
+    }
+    if (message.type === 'risks-at') {
+      if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      return risksAt([message.lngLat[0], message.lngLat[1]]);
+    }
+    if (message.type === 'locate-dpe') {
+      const query = dpeQuery(message.query);
+      return query ? locateDpe(query) : Promise.resolve(null);
     }
     if (message.type === 'locate-street') {
       if (!isValidLngLat(message.near)) return Promise.resolve(null);

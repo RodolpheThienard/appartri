@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { describeReason } from '@/lib/badge';
-import { dpeUrl, parseDpe, sanitizeBuilding, summarizeDpe, type BuildingDpe } from '@/lib/energy';
+import { dpeMatchUrl, dpeSearchRadius, dpeUrl, parseDpe, parseDpeMatch, sanitizeBuilding, sanitizeDpeAddresses, summarizeDpe, type BuildingDpe } from '@/lib/energy';
+import { selogerEnergyValue } from '@/lib/sites/seloger';
 import type { LngLat } from '@/lib/geo';
 import { scoreListing } from '@/lib/scoring';
 import { DEFAULT_THRESHOLDS } from '@/lib/profile';
@@ -76,5 +77,54 @@ describe('recorded energy ratings (DATA-02)', () => {
     expect(describeReason(line, 'fr')).toContain('l’annonce indique D');
     const approximate = scoreListing({ ...listing, location: { ...listing.location, approximate: true, source: 'area' as const } }, profile, { energy: { status: 'found', building } });
     expect(approximate.reasons.some((reason) => reason.type === 'energy-records')).toBe(false);
+  });
+});
+
+describe('address from a matching energy rating (GEO-03)', () => {
+  const match = JSON.parse(readFileSync('tests/fixtures/api/ademe-dpe-match-225.json', 'utf8'));
+
+  it('asks for the listing surface and consumption figure, in its postcode, near the estimate', () => {
+    const url = new URL(dpeMatchUrl({ surface: 87.6, energyValue: 225, postalCode: '75004', near: [2.357, 48.855], radius: 1000 }));
+    expect(url.searchParams.get('qs')).toBe('surface_habitable_logement:[87.45 TO 87.75] AND conso_5_usages_par_m2_ep:[224.4 TO 225.6] AND code_postal_ban:"75004"');
+    expect(url.searchParams.get('geo_distance')).toBe('2.35700,48.85500,1000');
+    // A surface rounded by the portal: a wider tolerance; the class when there is no figure.
+    const byClass = new URL(dpeMatchUrl({ surface: 42, energyClass: 'D', near: [2.357, 48.855], radius: 400 }));
+    expect(byClass.searchParams.get('qs')).toBe('surface_habitable_logement:[41.4 TO 42.6] AND etiquette_dpe:"D"');
+  });
+
+  it('lists the distinct addresses that match (several: no answer)', () => {
+    const addresses = parseDpeMatch(match);
+    expect(addresses.map((a) => a.address)).toEqual([
+      '66 Rue de Rivoli 75004 Paris',
+      '12 Rue de Pontoise 75005 Paris',
+      '91 Boulevard Beaumarchais 75003 Paris',
+      '15 Rue Chapon 75003 Paris',
+    ]);
+    expect(addresses[0]!.lngLat[0]).toBeCloseTo(2.3522, 3);
+    expect(sanitizeDpeAddresses([...addresses, { address: 1 }])).toEqual(addresses);
+    expect(() => parseDpeMatch({})).toThrow();
+  });
+
+  it('searches nearer a street than a district', () => {
+    expect(dpeSearchRadius('street')).toBeLessThan(dpeSearchRadius('district'));
+  });
+
+  it('says in the badge where the address comes from, approximate unless matched on the figure', () => {
+    expect(describeReason({ type: 'location-dpe', address: '66 Rue de Rivoli 75004 Paris', exact: true }, 'en')).toBe(
+      "Address found from the listing's energy rating: 66 Rue de Rivoli 75004 Paris.",
+    );
+    const context = { places: [], zones: [], thresholds: DEFAULT_THRESHOLDS, criteria: { maxPrice: { value: 2000, dealBreaker: false, weight: 2 as const } } };
+    const located = (approximate: boolean) =>
+      scoreListing({ id: 'x', price: 1000, location: { lngLat: RIVOLI, approximate, source: 'dpe', label: '66 Rue de Rivoli 75004 Paris' } }, { ...context, zones: [], places: [{ id: 'w', name: 'W', lngLat: RIVOLI, maxDistanceKm: 5, dealBreaker: false, weight: 2 }] });
+    expect(located(false).color).toBe('green');
+    expect(located(true).color).toBe('yellow');
+    expect(located(true).reasons[0]).toEqual({ type: 'location-dpe', address: '66 Rue de Rivoli 75004 Paris', exact: false });
+  });
+
+  it('reads the consumption figure SeLoger gives, not for a DPE made before July 2021', () => {
+    const scale = (type: string) => ({ certificates: [{ scales: [{ type, values: [{ value: '394 kWh/m².an', label: 'Consommation' }] }] }] });
+    expect(selogerEnergyValue(scale('FR_ENERGY'))).toBe(394);
+    expect(selogerEnergyValue(scale('FR_ENERGY_BEFORE_2021'))).toBeUndefined();
+    expect(selogerEnergyValue(undefined)).toBeUndefined();
   });
 });

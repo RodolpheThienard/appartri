@@ -27,7 +27,13 @@ export interface ApiSource {
 export const DPE_SOURCE: ApiSource = { name: 'ademe-dpe', ttlDays: 30, minIntervalMs: 300 };
 /** Géoplateforme street geocoding (GEO-02): streets do not move. */
 export const STREET_SOURCE: ApiSource = { name: 'geopf-street', ttlDays: 90, minIntervalMs: 150 };
-export const API_SOURCES: readonly ApiSource[] = [DPE_SOURCE, STREET_SOURCE];
+/** IGN API Carto cadastre (DATA-03): parcels do not move. */
+export const PARCEL_SOURCE: ApiSource = { name: 'ign-parcels', ttlDays: 365, minIntervalMs: 200 };
+/** Etalab DVF sales of a cadastral section (DATA-03): published twice a year. */
+export const DVF_SOURCE: ApiSource = { name: 'etalab-dvf', ttlDays: 30, minIntervalMs: 500 };
+/** Géorisques report of a position (DATA-04). */
+export const RISKS_SOURCE: ApiSource = { name: 'georisques', ttlDays: 90, minIntervalMs: 300 };
+export const API_SOURCES: readonly ApiSource[] = [DPE_SOURCE, STREET_SOURCE, PARCEL_SOURCE, DVF_SOURCE, RISKS_SOURCE];
 
 export interface CacheEntry {
   /** Epoch milliseconds. */

@@ -12,6 +12,7 @@ import { formatNumber, resolveLocale, t, translatePage, type Locale, type Messag
 import type { Isochrone } from '@/lib/isochrone';
 import type { Listing } from '@/lib/listing';
 import type { Message } from '@/lib/messages';
+import { isForSale } from '@/lib/market';
 import { fetchNearby } from '@/lib/nearby';
 import { aroundHash, type ListingPlacement } from '@/lib/placements';
 import type { Profile } from '@/lib/profile';
@@ -125,7 +126,7 @@ function card(id: string, placement: ListingPlacement): HTMLElement {
   );
 
   const listing = listingOf(id, placement);
-  void fetchNearby(placement.lngLat, profile, send, listing.location?.approximate === false).then((nearby) => {
+  void fetchNearby(placement.lngLat, profile, send, listing.location?.approximate === false, isForSale(listing)).then((nearby) => {
     const result = scoreListing(listing, { ...profile, isochrones }, nearby);
     score.textContent = result.score === null ? tr('listings.noScore') : tr('badge.score', { score: result.score });
     score.dataset.color = result.color;

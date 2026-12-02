@@ -68,6 +68,7 @@ describe("Bien'ici pages (anonymized fixtures)", () => {
       rooms: 2,
       surface: 37.6,
       energyClass: 'D',
+      energyValue: 172,
     });
     // The results stay under the listing page: still read as cards.
     expect(parseBieniciSearch(doc)).toHaveLength(1);

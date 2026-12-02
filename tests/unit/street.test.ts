@@ -78,3 +78,12 @@ describe('streets and stations named in the listing (GEO-02)', () => {
     expect(describeReason({ type: 'location-approximate', source: 'street', street: 'Rue Monge' }, 'fr')).toBe('Position approximative : Rue Monge, cité dans l’annonce.');
   });
 });
+
+describe('positions remembered from an energy rating (GEO-03)', () => {
+  it('stay exact when matched on the consumption figure', () => {
+    const exact = rememberLocation({}, 'b:1', { lngLat: [2.35, 48.84], approximate: false, source: 'dpe', label: '5 Rue Gracieuse' }, 1);
+    expect(resolveListingLocation({ id: 'b:1' }, exact, null)).toEqual({ lngLat: [2.35, 48.84], approximate: false, source: 'dpe', label: '5 Rue Gracieuse' });
+    const likely = rememberLocation({}, 'b:2', { lngLat: [2.35, 48.84], approximate: true, source: 'dpe', label: '5 Rue Gracieuse' }, 1);
+    expect(resolveListingLocation({ id: 'b:2' }, likely, null)?.approximate).toBe(true);
+  });
+});

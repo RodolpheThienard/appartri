@@ -8,6 +8,8 @@ import type { LngLat } from './geo';
 import type {
   DensityAtResponse,
   EnergyAtResponse,
+  MarketAtResponse,
+  RisksAtResponse,
   NearestAmenitiesResponse,
   Message,
   NearestShopsResponse,
@@ -19,14 +21,17 @@ import type {
 import type { Profile } from './profile';
 import type { Nearby } from './scoring';
 
-/** `exact`: the building is known (an address, or placed by hand): its energy ratings are asked too. */
-export async function fetchNearby(point: LngLat, profile: Profile, send: (message: Message) => Promise<unknown>, exact = false): Promise<Nearby> {
+/**
+ * `exact`: the building is known (an address, or placed by hand): its energy ratings are asked too.
+ * `forSale`: the listing is for sale: the sales nearby are asked too.
+ */
+export async function fetchNearby(point: LngLat, profile: Profile, send: (message: Message) => Promise<unknown>, exact = false, forSale = false): Promise<Nearby> {
   const ask = <T>(message: Message): Promise<T | undefined> =>
     send(message)
       .then((answer) => (answer ?? undefined) as T | undefined)
       .catch(() => undefined);
   const { criteria, advanced } = profile;
-  const [store, shops, amenities, noise, vibe, density, shopsSummary, energy] = await Promise.all([
+  const [store, shops, amenities, noise, vibe, density, shopsSummary, energy, market, risks] = await Promise.all([
     criteria.supermarket ? ask<NearestStoreResponse>({ type: 'nearest-store', lngLat: point, rule: criteria.supermarket.value }) : undefined,
     criteria.shops ? ask<NearestShopsResponse>({ type: 'nearest-shops', lngLat: point, rule: criteria.shops.value }) : undefined,
     criteria.amenities ? ask<NearestAmenitiesResponse>({ type: 'nearest-amenities', lngLat: point, rule: criteria.amenities.value }) : undefined,
@@ -35,6 +40,8 @@ export async function fetchNearby(point: LngLat, profile: Profile, send: (messag
     ask<DensityAtResponse>({ type: 'density-at', lngLat: point }),
     advanced.lines.nearbyShops !== 'never' || advanced.lines.markets !== 'never' || advanced.lines.nearbyAmenities !== 'never' ? ask<ShopsSummaryResponse>({ type: 'shops-summary', lngLat: point }) : undefined,
     exact && advanced.lines.energy !== 'never' ? ask<EnergyAtResponse>({ type: 'energy-at', lngLat: point }) : undefined,
+    forSale && advanced.lines.market !== 'never' ? ask<MarketAtResponse>({ type: 'market-at', lngLat: point }) : undefined,
+    advanced.lines.risks !== 'never' ? ask<RisksAtResponse>({ type: 'risks-at', lngLat: point }) : undefined,
   ]);
   return {
     ...(store ? { store } : {}),
@@ -45,5 +52,7 @@ export async function fetchNearby(point: LngLat, profile: Profile, send: (messag
     ...(density ? { density } : {}),
     ...(shopsSummary ? { shopsSummary } : {}),
     ...(energy ? { energy } : {}),
+    ...(market ? { market } : {}),
+    ...(risks ? { risks } : {}),
   };
 }

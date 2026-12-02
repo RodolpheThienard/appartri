@@ -145,13 +145,13 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 |---|---|---|---|
 | GEO-01 | Read the coordinates present in the portal's page | MVP | done |
 | GEO-02 | Geocode the text with BAN | MVP | done |
-| GEO-03 | Cross-match ADEME energy ratings (surface + label + town) to refine the address | V1 | todo |
+| GEO-03 | Cross-match ADEME energy ratings (surface + label + town) to refine the address | V1 | done |
 | GEO-04 | Manual placement of a listing: "Place on map" on any badge, then a click on the settings map; beats every other position; movable on the settings map, kept in backups; **Save** button on the badges (saved as is, position still from the portal); **saved listings page** (two columns): link to the listing, a name and an address of one's own (the address moves it), price / surface / rooms saved when placed, score out of 100 with every badge line (times to places, areas, criteria, shops…) | MVP | done |
 | GEO-05 | Search results (no coordinates on the portal): exact position remembered from listing pages already opened, otherwise the district center (IGN geocoding: district + postcode, district + town, town, postcode; cached 90 days, paced, retried on errors), shown as approximate | MVP | done |
 
 **How**
 - **GEO-02 geocode the listing text** (M, done: `src/lib/street.ts`; adapters read the description on listing pages). Many listings name a street in the title or description ("rue Monge", "proche métro Censier"). Extract street / station names, geocode them with the Géoplateforme restricted to the listing's postcode, keep it only if it falls in the listing's district. Position source `street`, still approximate. Needs SITE-06's text reading.
-- **GEO-03 match energy ratings** (M). With DATA-02: DPE records carry an address and a surface; a DPE near the district with the same surface (± 1 m²) and the same energy class as the listing gives its exact address. Position source `dpe`.
+- **GEO-03 match energy ratings** (M, done: `src/lib/energy.ts`, listing pages; matched on surface + consumption figure (kWh/m²/year, SeLoger and Bien'ici) or class, in the listing's postcode, within 1 km of the district / area estimate or 400 m of a street; kept only when one address matches; exact on the figure, approximate on the class). With DATA-02: DPE records carry an address and a surface; a DPE near the district with the same surface (± 1 m²) and the same energy class as the listing gives its exact address. Position source `dpe`.
 
 ## 6. Criteria / enrichment
 
@@ -159,8 +159,8 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 |---|---|---|---|---|
 | DATA-01 | Travel time to my places by public transport: Île-de-France done (estimate from the rail network shipped with the extension, no key; exact IDFM calculator on PRIM with an optional free API key); buses without a key and other regions todo | Navitia / OTP / Valhalla | MVP | doing |
 | DATA-02 | Actual energy rating (DPE / GES) and building history | ADEME | MVP | done |
-| DATA-03 | Price per m² vs actual sales in the area | DVF | MVP | todo |
-| DATA-04 | Risks (flooding, clay, radon, polluted soils) | Géorisques | MVP | todo |
+| DATA-03 | Price per m² vs actual sales in the area | DVF | MVP | done |
+| DATA-04 | Risks (flooding, clay, radon, polluted soils) | Géorisques | MVP | done |
 | DATA-05 | Noise (roads, rail, air traffic) in Île-de-France, day (Lden) and night (Ln): noise criterion, gradient map on the settings map | Strategic noise maps (DRIEAT, Cerema, DDT), DGAC PEB | MVP | done |
 | DATA-06 | Actual sunlight (floor, orientation, shadows) | SunCalc + BD TOPO | V1 | todo |
 | DATA-07 | Estimated overlooking | BD TOPO | V1 | todo |
@@ -192,9 +192,9 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 - **DATA-18 vibe** (M, Île-de-France done). One Overpass query (CSV) → `scripts/build-vibe.mjs` counts bars (bar, pub, nightclub, biergarten) and places to eat (restaurant, fast food, café, food court) within 200 m of every ~100 m pixel; PNG value = bars × 16 + places to eat, each stored as a step (exact up to 6, then at least 8 … 50). A second map counts places open after midnight (OSM `opening_hours` closing after 00:00 at least one day, 24/7, evening open end; nightclubs always; `scripts/lib/hours.mjs`). Scale: 2 × bars + places to eat + 2 × open late, calm ≤ 10, lively ≥ 50 (calibrated on known streets); the user picks the vibe wanted, the neighboring one gets half the points. Left: other regions with the data packs (COVER-04); opening hours are tagged on ~40 % of places.
 
 *MVP data (roadmap step 2, all through CORE-03)*
-- **DATA-03 DVF price per m²** (M). Sales of the last 3 years around the listing: either the Cerema "API données foncières" (DVF+, open, by town or bounding box) or Etalab's geolocated DVF files per town. Keep flats only (type local = Appartement), compute the median €/m² within ~500 m (widen until ≥ 10 sales), compare with the listing's price per m² (purchases only; rentals skip it, see DATA-15). Badge: "6 % below nearby sales (median 10,450 €/m², 38 sales)". Start with a spike to pick the source (bounding-box query vs per-town file size).
+- **DATA-03 DVF price per m²** (M, done: `src/lib/market.ts`). Source picked: the Etalab DVF application API (`app.dvf.etalab.gouv.fr/api/mutations3/<commune>/<section>`, CORS open, data up to the last half-year) per cadastral section, the section coming from IGN API Carto (parcels around the position); the Cerema DVF+ API is pre-production only, the geo-DVF files have no CORS. Plain sales of exactly one flat, last 3 years, plausible €/m²; similar sizes (± 40 %) when ≥ 10. Badge: median, middle half, the listing's gap (listings for sale only: price ≥ 20,000 €). Information only; a criterion (“at most X % above”) can follow.
 - **DATA-02 actual energy rating** (M, done for exact positions: information line, `src/lib/energy.ts`). ADEME open data "DPE logements existants" (API on data.ademe.fr, Etalab licence): DPEs around the position with the listing's surface; show when the listing's class differs from recorded DPEs, and the building's ratings. Feeds GEO-03.
-- **DATA-04 risks** (M). Géorisques API (free): flood (PPRI / TRI zones), clay shrink-swell, radon by town, polluted sites nearby. The point report endpoint has had reported outages: spike first, with a fallback on the town-level risk list (`code_insee`). Criterion: "no flood zone", "radon ≤ category 2"…
+- **DATA-04 risks** (M, done: `src/lib/risks.ts`). Géorisques `resultats_rapport_risque?latlon=` (CORS open): natural and technological risks with their status at the address; kept when known there, with the level Géorisques gives. Information only, listing pages; criteria (“no flood zone”…) can follow.
 - **DATA-05 noise** (M, done). Built by `scripts/build-noise.mjs` from the strategic noise maps 2022 (type A zones, Lden and Ln): DRIEAT archives for the Grand Paris (roads, SNCF, RATP), Cerema per département for 77 / 78 / 91 (roads and SNCF lines not under concession), DDT 95 (with A1 / A16) and DDT 77 (toll motorways); and the DGAC noise exposure plans (PEB zones A–C, Lden) for the airports. Web Mercator grayscale PNGs (value = band lower bound, band + 1 = air traffic, 1 = quiet, 0 = not mapped), zones scanned at 5 m and max-pooled into the output grid (zones exclude buildings): 25 m for the Grand Paris (a listing reads the loudest pixel within ~25 m, its façades), 50 m for the rest of Île-de-France. Gaps: toll motorways of 78 and 91 (A13, A10 / A11, A6 under concession: no vector data published), RER branches outside the Grand Paris, airport night levels (PEB are Lden only). Left: floor / courtyard side from the listing text (SITE-06).
 
 *Richer V1 (roadmap step 5)*

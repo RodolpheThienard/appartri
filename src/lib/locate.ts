@@ -214,9 +214,11 @@ export function retryDelayMs(attempt: number): number | null {
 
 export interface RememberedLocation {
   lngLat: LngLat;
-  source: 'address' | 'area' | 'street';
-  /** Street or station named in the listing (`street`). */
+  source: 'address' | 'area' | 'street' | 'dpe';
+  /** Street or station named in the listing (`street`), address of its energy rating (`dpe`). */
   label?: string;
+  /** `dpe` matched on the consumption figure: as good as an address. */
+  exact?: true;
   /** Epoch milliseconds. */
   at: number;
 }
@@ -229,7 +231,8 @@ export function rememberLocation(
   now = Date.now(),
 ): Record<string, RememberedLocation> {
   if (location.source === 'district' || location.source === 'manual') return cache;
-  const next = { ...cache, [id]: { lngLat: location.lngLat, source: location.source, ...(location.label ? { label: location.label } : {}), at: now } };
+  const exact = location.source === 'dpe' && !location.approximate;
+  const next = { ...cache, [id]: { lngLat: location.lngLat, source: location.source, ...(location.label ? { label: location.label } : {}), ...(exact ? { exact: true as const } : {}), at: now } };
   const ids = Object.keys(next);
   if (ids.length <= MAX_REMEMBERED_LISTINGS) return next;
   ids.sort((a, b) => next[a]!.at - next[b]!.at);
@@ -253,7 +256,8 @@ export function resolveListingLocation(
   if (listing.location) return listing.location;
   const known = remembered[listing.id];
   if (known && isValidLngLat(known.lngLat)) {
-    return { lngLat: known.lngLat, approximate: known.source !== 'address', source: known.source, ...(known.label ? { label: known.label } : {}) };
+    const approximate = !(known.source === 'address' || (known.source === 'dpe' && known.exact === true));
+    return { lngLat: known.lngLat, approximate, source: known.source, ...(known.label ? { label: known.label } : {}) };
   }
   return district ? { lngLat: district.lngLat, approximate: true, source: 'district' } : undefined;
 }

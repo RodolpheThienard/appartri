@@ -5,7 +5,9 @@ import type { PlacementTarget } from './placements';
 import type { NoiseLookup } from './noise';
 import type { VibeLookup } from './vibe';
 import type { DensityLookup } from './density';
-import type { EnergyLookup } from './energy';
+import type { DpeMatch, DpeMatchQuery, EnergyLookup } from './energy';
+import type { MarketLookup } from './market';
+import type { RisksLookup } from './risks';
 import type { StreetHints, StreetLookup } from './street';
 import type { AmenitiesLookup, AmenitiesRule } from './amenities';
 import type { ShopsLookup, ShopsRule, ShopsSummary } from './shops';
@@ -37,7 +39,13 @@ export type Message =
   /** Recorded energy ratings of the building at an exact position (ADEME, online). */
   | { type: 'energy-at'; lngLat: LngLat }
   /** A street or station the listing names, near the portal's estimate (Géoplateforme, online). */
-  | { type: 'locate-street'; hints: StreetHints; postalCode?: string; near: LngLat };
+  | { type: 'locate-street'; hints: StreetHints; postalCode?: string; near: LngLat }
+  /** The building of the listing's energy rating, near the portal's estimate (ADEME, online). */
+  | { type: 'locate-dpe'; query: DpeMatchQuery }
+  /** Flats sold in the cadastral section of a position (DVF, online). */
+  | { type: 'market-at'; lngLat: LngLat }
+  /** Natural and technological risks at a position (Géorisques, online). */
+  | { type: 'risks-at'; lngLat: LngLat };
 
 export type LocateDistrictResponse = LocateResult;
 /** Null when the store list could not be loaded. */
@@ -54,6 +62,9 @@ export type VibeAtResponse = VibeLookup | null;
 export type DensityAtResponse = DensityLookup | null;
 export type EnergyAtResponse = EnergyLookup;
 export type LocateStreetResponse = StreetLookup;
+export type LocateDpeResponse = DpeMatch;
+export type MarketAtResponse = MarketLookup;
+export type RisksAtResponse = RisksLookup;
 
 export function isMessage(value: unknown): value is Message {
   if (typeof value !== 'object' || value === null) return false;
@@ -72,7 +83,11 @@ export function isMessage(value: unknown): value is Message {
     case 'density-at':
     case 'shops-summary':
     case 'energy-at':
+    case 'market-at':
+    case 'risks-at':
       return Array.isArray((value as { lngLat?: unknown }).lngLat);
+    case 'locate-dpe':
+      return typeof (value as { query?: unknown }).query === 'object' && (value as { query?: unknown }).query !== null;
     case 'locate-street':
       return Array.isArray((value as { near?: unknown }).near) && typeof (value as { hints?: unknown }).hints === 'object';
     case 'nearest-store':
