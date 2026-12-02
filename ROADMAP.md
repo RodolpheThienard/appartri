@@ -66,12 +66,12 @@ Done when: the "Shops around" view shows every category, each can be a criterion
 
 ### 2. Finish the MVP data (v0.19 – v0.23)
 Goal: the four MVP criteria the portals hide. All need the listing position, all are network calls → first a shared, cached API layer.
-1. **API layer** (CORE-03): cache per (source, position), quotas, retries, offline-safe.
+1. **API layer** (CORE-03): cache per (source, position), quotas, retries, offline-safe — ✅ (v0.26).
 2. **Price per m² vs nearby sales** (DATA-03, DVF).
-3. **Actual energy rating** (DATA-02, ADEME DPE) — also refines positions (GEO-03).
+3. **Actual energy rating** (DATA-02, ADEME DPE) — ✅ for listings with their address (v0.26); refining positions (GEO-03) next.
 4. **Risks** (DATA-04, Géorisques).
-5. **Noise** (DATA-05) — ✅ road and rail noise in the Grand Paris (v0.17); rest of Île-de-France, air traffic, night level next.
-6. **Address geocoding from the listing text** (GEO-02).
+5. **Noise** (DATA-05) — ✅ road and rail noise in the Grand Paris (v0.17); all of Île-de-France, airports and night level (v0.26).
+6. **Address geocoding from the listing text** (GEO-02) — ✅ streets and stations named in the listing (v0.26).
 
 Done when: a listing badge explains price, energy, risks and noise with their sources, and nothing is fetched twice for the same position.
 

@@ -10,7 +10,7 @@
  * Only real-estate categories are scored: other ads (cars, furniture…) get no badge.
  */
 import type { Listing } from '../listing';
-import { parsePrice, parseRoomsAndSurface, text } from './text';
+import { MAX_DESCRIPTION, parsePrice, parseRoomsAndSurface, text } from './text';
 import { affectsListings as affectsAnyListing } from './observe';
 
 export { parsePrice, parseRoomsAndSurface } from './text';
@@ -103,6 +103,9 @@ export function parseLeboncoinDetail(doc: Document): Listing | null {
     (letter) => /^[A-G]$/.test(text(letter)) && /\bh-sz-24\b/.test(letter.className),
   );
   if (energy) listing.energyClass = text(energy);
+  // Description (its start: the rest is behind "Voir plus"), for the street it may name (GEO-02).
+  const description = text(doc.querySelector('[data-qa-id="adview_description_container"]')).replace(/\s*Voir plus$/, '');
+  if (description) listing.description = description.slice(0, MAX_DESCRIPTION);
   return listing;
 }
 

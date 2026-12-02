@@ -1,6 +1,6 @@
 /** User search profile, stored locally in the browser. */
 import { circleRing, isValidLngLat, type LngLat } from './geo';
-import { isLanguagePreference, type LanguagePreference } from './i18n';
+import { isLanguagePreference, type LanguagePreference } from './i18n-core';
 import { sanitizeAdvanced, type AdvancedSettings } from './advanced';
 import { sanitizeMaxNoise } from './noise';
 import { sanitizeVibe, type Vibe } from './vibe';

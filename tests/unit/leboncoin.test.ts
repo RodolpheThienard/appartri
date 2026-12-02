@@ -82,6 +82,11 @@ describe('Leboncoin pages (anonymized fixtures)', () => {
     });
   });
 
+  it('reads the start of the description, for the street it names (GEO-02)', () => {
+    const listing = parseLeboncoinDetail(load(resolve(dir, 'detail-street.html')));
+    expect(listing?.description).toBe('Lumineux 2 pièces situé rue Monge, à deux pas du métro Censier-Daubenton.');
+  });
+
   it('ignores search pages and non-real-estate ads as listing pages', () => {
     expect(parseLeboncoinDetail(load(resolve(dir, 'list-search.html')))).toBeNull();
     const car = new DOMParser().parseFromString(

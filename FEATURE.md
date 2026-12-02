@@ -25,7 +25,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 |---|---|---|---|
 | CORE-01 | Cross-browser Manifest V3 extension skeleton with WXT (background, content scripts, options page) | MVP | done |
 | CORE-02 | Local storage (`browser.storage.local`): profile, listings placed by hand, isochrones; bounded caches (listing positions, districts) with their size and a "Clear cache" button in the settings | MVP | done |
-| CORE-03 | API access layer with caching and quota handling | MVP | todo |
+| CORE-03 | API access layer with caching and quota handling | MVP | done |
 | CORE-04 | **Firefox** build and support | MVP | done |
 | CORE-05 | Shared cache backend / heavy computations | V2 | todo |
 | CORE-06 | **Chrome** / Chromium build and support (Edge, Brave…) | V2 | todo |
@@ -45,7 +45,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | CORE-14 | Portal HTML fixtures (SeLoger, Leboncoin and Bien'ici listing and search pages done) + periodic smoke test on the real sites | MVP | doing |
 
 **How**
-- **CORE-03 API layer** (M). One `fetchCached(source, key, url)` helper in the background: cache in `storage.local` (or IndexedDB once it grows) with a per-source lifetime (DVF: 30 days, Géorisques: 90, DPE: 30), a per-source request pace (like the district geocoder), retries with backoff, and "unavailable" kept apart from "no data". Content scripts ask the background by message, as for districts and stores. Done when: two badges at the same position make one request; tests cover cache hits, expiry and errors.
+- **CORE-03 API layer** (M, done: `src/lib/api.ts`). One `fetchCached(source, key, url)` helper in the background: cache in `storage.local` (or IndexedDB once it grows) with a per-source lifetime (DVF: 30 days, Géorisques: 90, DPE: 30), a per-source request pace (like the district geocoder), retries with backoff, and "unavailable" kept apart from "no data". Content scripts ask the background by message, as for districts and stores. Done when: two badges at the same position make one request; tests cover cache hits, expiry and errors.
 - **CORE-08 unit tests** (S, ongoing). Add a test with each new module; target the adapters (all fixtures), scoring and every data parser.
 - **CORE-14 portal smoke test** (M). A scheduled GitHub Action (weekly) loads one public search page per portal in headless Firefox with the extension, and fails if no badge appears. No login, no load: one page per portal per week. Done when: a markup change on a portal turns the scheduled run red.
 - **CORE-20 website** (done). Left: GitHub releases with the `.zip` attached, so the site's download button gets a file (today the tags carry no asset).
@@ -144,13 +144,13 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | ID | Feature | Phase | Status |
 |---|---|---|---|
 | GEO-01 | Read the coordinates present in the portal's page | MVP | done |
-| GEO-02 | Geocode the text with BAN | MVP | todo |
+| GEO-02 | Geocode the text with BAN | MVP | done |
 | GEO-03 | Cross-match ADEME energy ratings (surface + label + town) to refine the address | V1 | todo |
 | GEO-04 | Manual placement of a listing: "Place on map" on any badge, then a click on the settings map; beats every other position; movable on the settings map, kept in backups; **Save** button on the badges (saved as is, position still from the portal); **saved listings page** (two columns): link to the listing, a name and an address of one's own (the address moves it), price / surface / rooms saved when placed, score out of 100 with every badge line (times to places, areas, criteria, shops…) | MVP | done |
 | GEO-05 | Search results (no coordinates on the portal): exact position remembered from listing pages already opened, otherwise the district center (IGN geocoding: district + postcode, district + town, town, postcode; cached 90 days, paced, retried on errors), shown as approximate | MVP | done |
 
 **How**
-- **GEO-02 geocode the listing text** (M). Many listings name a street in the title or description ("rue Monge", "proche métro Censier"). Extract street / station names, geocode them with the Géoplateforme restricted to the listing's postcode, keep it only if it falls in the listing's district. Position source `street`, still approximate. Needs SITE-06's text reading.
+- **GEO-02 geocode the listing text** (M, done: `src/lib/street.ts`; adapters read the description on listing pages). Many listings name a street in the title or description ("rue Monge", "proche métro Censier"). Extract street / station names, geocode them with the Géoplateforme restricted to the listing's postcode, keep it only if it falls in the listing's district. Position source `street`, still approximate. Needs SITE-06's text reading.
 - **GEO-03 match energy ratings** (M). With DATA-02: DPE records carry an address and a surface; a DPE near the district with the same surface (± 1 m²) and the same energy class as the listing gives its exact address. Position source `dpe`.
 
 ## 6. Criteria / enrichment
@@ -158,10 +158,10 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | ID | Feature | Source | Phase | Status |
 |---|---|---|---|---|
 | DATA-01 | Travel time to my places by public transport: Île-de-France done (estimate from the rail network shipped with the extension, no key; exact IDFM calculator on PRIM with an optional free API key); buses without a key and other regions todo | Navitia / OTP / Valhalla | MVP | doing |
-| DATA-02 | Actual energy rating (DPE / GES) and building history | ADEME | MVP | todo |
+| DATA-02 | Actual energy rating (DPE / GES) and building history | ADEME | MVP | done |
 | DATA-03 | Price per m² vs actual sales in the area | DVF | MVP | todo |
 | DATA-04 | Risks (flooding, clay, radon, polluted soils) | Géorisques | MVP | todo |
-| DATA-05 | Noise (roads, rail, air traffic): Grand Paris roads, SNCF and RATP done (noise criterion, gradient map on the settings map); rest of Île-de-France, air traffic and night level (Ln) todo | Strategic noise maps (DRIEAT), Bruitparif | MVP | doing |
+| DATA-05 | Noise (roads, rail, air traffic) in Île-de-France, day (Lden) and night (Ln): noise criterion, gradient map on the settings map | Strategic noise maps (DRIEAT, Cerema, DDT), DGAC PEB | MVP | done |
 | DATA-06 | Actual sunlight (floor, orientation, shadows) | SunCalc + BD TOPO | V1 | todo |
 | DATA-07 | Estimated overlooking | BD TOPO | V1 | todo |
 | DATA-08 | Construction year, building height | BDNB | V1 | todo |
@@ -193,9 +193,9 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 
 *MVP data (roadmap step 2, all through CORE-03)*
 - **DATA-03 DVF price per m²** (M). Sales of the last 3 years around the listing: either the Cerema "API données foncières" (DVF+, open, by town or bounding box) or Etalab's geolocated DVF files per town. Keep flats only (type local = Appartement), compute the median €/m² within ~500 m (widen until ≥ 10 sales), compare with the listing's price per m² (purchases only; rentals skip it, see DATA-15). Badge: "6 % below nearby sales (median 10,450 €/m², 38 sales)". Start with a spike to pick the source (bounding-box query vs per-town file size).
-- **DATA-02 actual energy rating** (M). ADEME open data "DPE logements existants" (API on data.ademe.fr, Etalab licence): DPEs around the position with the listing's surface; show when the listing's class differs from recorded DPEs, and the building's ratings. Feeds GEO-03.
+- **DATA-02 actual energy rating** (M, done for exact positions: information line, `src/lib/energy.ts`). ADEME open data "DPE logements existants" (API on data.ademe.fr, Etalab licence): DPEs around the position with the listing's surface; show when the listing's class differs from recorded DPEs, and the building's ratings. Feeds GEO-03.
 - **DATA-04 risks** (M). Géorisques API (free): flood (PPRI / TRI zones), clay shrink-swell, radon by town, polluted sites nearby. The point report endpoint has had reported outages: spike first, with a fallback on the town-level risk list (`code_insee`). Criterion: "no flood zone", "radon ≤ category 2"…
-- **DATA-05 noise** (M, Grand Paris done). Built from the DRIEAT strategic noise maps 2022 (type A zones, Lden; roads, SNCF, RATP) into a 25 m Web Mercator grayscale PNG (value = band lower bound, 1 = quiet, 0 = not mapped), drawn at 5 m and max-pooled because zones exclude buildings; a listing reads the loudest pixel within ~25 m (its façades). Left: grande couronne (DDT maps per département, only major roads / railways), air traffic (Roissy, Orly, Le Bourget: PEB / airport noise maps), night level Ln (same pipeline, second image), floor / courtyard side from the listing text (SITE-06).
+- **DATA-05 noise** (M, done). Built by `scripts/build-noise.mjs` from the strategic noise maps 2022 (type A zones, Lden and Ln): DRIEAT archives for the Grand Paris (roads, SNCF, RATP), Cerema per département for 77 / 78 / 91 (roads and SNCF lines not under concession), DDT 95 (with A1 / A16) and DDT 77 (toll motorways); and the DGAC noise exposure plans (PEB zones A–C, Lden) for the airports. Web Mercator grayscale PNGs (value = band lower bound, band + 1 = air traffic, 1 = quiet, 0 = not mapped), zones scanned at 5 m and max-pooled into the output grid (zones exclude buildings): 25 m for the Grand Paris (a listing reads the loudest pixel within ~25 m, its façades), 50 m for the rest of Île-de-France. Gaps: toll motorways of 78 and 91 (A13, A10 / A11, A6 under concession: no vector data published), RER branches outside the Grand Paris, airport night levels (PEB are Lden only). Left: floor / courtyard side from the listing text (SITE-06).
 
 *Richer V1 (roadmap step 5)*
 - **DATA-01 buses without a key** (L). Île-de-France buses are tens of thousands of stops: add only frequent lines (e.g. ≥ 6 departures an hour in the morning) to the rail network, measure the size; otherwise buses stay with the PRIM key. Other regions: roadmap step 4.

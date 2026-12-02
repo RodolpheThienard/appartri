@@ -5,7 +5,8 @@
  * - card: a compact badge in the corner of each search result card.
  * Hosts expose `data-color` / `data-score` for tests and debugging.
  */
-import { formatNumber, t, type Locale, type MessageKey } from './i18n';
+import { tb as t, type BadgeKey } from './badge-i18n';
+import { formatNumber, type Locale } from './i18n-core';
 import type { BadgeLineGroup, LineDisplay } from './advanced';
 import type { Reason, ScoreResult } from './scoring';
 import { maskDays } from './shops';
@@ -57,6 +58,8 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
       return 'markets';
     case 'density':
       return 'density';
+    case 'energy-records':
+      return 'energy';
     default:
       return null;
   }
@@ -79,24 +82,46 @@ export function arrangeLines(result: ScoreResult, lines: Partial<Record<BadgeLin
 export function marketDaysText(mask: number, locale: Locale): string {
   if ((mask & 127) === 127) return t(locale, 'badge.everyDay');
   return maskDays(mask)
-    .map((day) => t(locale, `badge.day.${day}` as MessageKey))
+    .map((day) => t(locale, `badge.day.${day}` as BadgeKey))
     .join(', ');
 }
 
 /** "market" → "market, Wed, Sat" when its days are known. */
 const withDays = (kind: string, days: number | undefined, locale: Locale) => (days ? `${kind}, ${marketDaysText(days, locale)}` : kind);
 
+/** "Energy ratings at 66 Rue de Rivoli: 12 recorded, mostly D (C to F), built before 1948. 42 m²: E (2023), the listing says D." */
+function energyText(reason: Extract<Reason, { type: 'energy-records' }>, locale: Locale): string {
+  const range = reason.best === reason.worst ? '' : t(locale, 'badge.energyRange', { best: reason.best, worst: reason.worst });
+  const parts = [t(locale, 'badge.energyBuilding', { address: reason.address, count: reason.count, usual: reason.usual, range })];
+  // ADEME periods: "avant 1948", "1948-1974", "après 2021".
+  const before = /^avant\s+(\d{4})$/i.exec(reason.period ?? '');
+  const after = /^apr[eè]s\s+(\d{4})$/i.exec(reason.period ?? '');
+  const between = /^(\d{4})\s*-\s*(\d{4})$/.exec(reason.period ?? '');
+  if (before) parts.push(t(locale, 'badge.energyBuiltBefore', { year: before[1]! }));
+  else if (after) parts.push(t(locale, 'badge.energyBuiltAfter', { year: after[1]! }));
+  else if (between) parts.push(t(locale, 'badge.energyBuiltBetween', { from: between[1]!, to: between[2]! }));
+  if (reason.match) {
+    const surface = formatNumber(locale, reason.match.surface, reason.match.surface % 1 ? 1 : 0);
+    parts.push(
+      reason.listed
+        ? t(locale, 'badge.energyMismatch', { surface, cls: reason.match.cls, year: reason.match.year, listed: reason.listed })
+        : t(locale, 'badge.energyMatch', { surface, cls: reason.match.cls, year: reason.match.year }),
+    );
+  }
+  return parts.join(' ');
+}
+
 export function describeReason(reason: Reason, locale: Locale): string {
   switch (reason.type) {
     case 'location-manual':
       return t(locale, 'badge.locationManual');
     case 'place-travel': {
-      const params = { name: reason.name, minutes: reason.minutes, mode: t(locale, `badge.mode.${reason.mode}` as MessageKey) };
+      const params = { name: reason.name, minutes: reason.minutes, mode: t(locale, `badge.mode.${reason.mode}` as BadgeKey) };
       return withDealBreaker(t(locale, reason.ok ? 'badge.travelOk' : 'badge.travelTooFar', params), !reason.ok, reason.dealBreaker, locale);
     }
     case 'criterion': {
       const format = (v: number | string) => (typeof v === 'number' ? formatNumber(locale, v, 0) : v);
-      const text = t(locale, `badge.criterion.${reason.key}` as MessageKey, { actual: format(reason.actual), limit: format(reason.limit) });
+      const text = t(locale, `badge.criterion.${reason.key}` as BadgeKey, { actual: format(reason.actual), limit: format(reason.limit) });
       return withDealBreaker(reason.ok ? text : t(locale, 'badge.criterionNotMet', { text }), !reason.ok, reason.dealBreaker, locale);
     }
     case 'supermarket': {
@@ -104,16 +129,16 @@ export function describeReason(reason: Reason, locale: Locale): string {
         return withDealBreaker(t(locale, 'badge.supermarketNone', { limit: reason.limit }), true, reason.dealBreaker, locale);
       }
       const { name, size, price, minutes } = reason.store;
-      const kind = [t(locale, `badge.storeSize.${size}` as MessageKey), price ? t(locale, `badge.storePrice.${price}` as MessageKey) : '']
+      const kind = [t(locale, `badge.storeSize.${size}` as BadgeKey), price ? t(locale, `badge.storePrice.${price}` as BadgeKey) : '']
         .filter(Boolean)
         .join(', ');
-      const params = { name: name || t(locale, `badge.storeSize.${size}` as MessageKey), kind, minutes, limit: reason.limit };
+      const params = { name: name || t(locale, `badge.storeSize.${size}` as BadgeKey), kind, minutes, limit: reason.limit };
       return withDealBreaker(t(locale, reason.ok ? 'badge.supermarketOk' : 'badge.supermarketTooFar', params), !reason.ok, reason.dealBreaker, locale);
     }
     case 'supermarket-unknown':
       return t(locale, 'badge.supermarketUnknown');
     case 'shop': {
-      const kind = withDays(t(locale, `badge.shopKind.${reason.kind}` as MessageKey), reason.shop?.days, locale);
+      const kind = withDays(t(locale, `badge.shopKind.${reason.kind}` as BadgeKey), reason.shop?.days, locale);
       if (!reason.shop) return withDealBreaker(t(locale, 'badge.shopNone', { kind, limit: reason.limit }), true, reason.dealBreaker, locale);
       const params = { kind, name: reason.shop.name || kind, minutes: reason.shop.minutes, limit: reason.limit };
       return withDealBreaker(t(locale, reason.ok ? 'badge.shopOk' : 'badge.shopTooFar', params), !reason.ok, reason.dealBreaker, locale);
@@ -121,7 +146,7 @@ export function describeReason(reason: Reason, locale: Locale): string {
     case 'shops-unknown':
       return t(locale, 'badge.shopsUnknown');
     case 'amenity': {
-      const kind = t(locale, `badge.amenityKind.${reason.kind}` as MessageKey);
+      const kind = t(locale, `badge.amenityKind.${reason.kind}` as BadgeKey);
       if (!reason.place) return withDealBreaker(t(locale, 'badge.amenityNone', { kind, limit: reason.limit }), true, reason.dealBreaker, locale);
       const params = { kind, name: reason.place.name || kind, minutes: reason.place.minutes, limit: reason.limit };
       return withDealBreaker(t(locale, reason.ok ? 'badge.shopOk' : 'badge.shopTooFar', params), !reason.ok, reason.dealBreaker, locale);
@@ -130,37 +155,40 @@ export function describeReason(reason: Reason, locale: Locale): string {
       return t(locale, 'badge.amenitiesUnknown');
     case 'amenities-around':
       return t(locale, 'badge.amenitiesAroundInfo', {
-        list: reason.items.map((item) => t(locale, 'badge.shopsAroundItem', { kind: t(locale, `badge.amenityKind.${item.kind}` as MessageKey), minutes: item.minutes })).join(', '),
+        list: reason.items.map((item) => t(locale, 'badge.shopsAroundItem', { kind: t(locale, `badge.amenityKind.${item.kind}` as BadgeKey), minutes: item.minutes })).join(', '),
       });
     case 'noise': {
       const band = reason.level < 55 ? t(locale, 'badge.noiseQuiet') : t(locale, 'badge.noiseBand', { from: reason.level, to: reason.level + 5 });
-      const params = { band, limit: reason.limit + 5 };
-      return withDealBreaker(t(locale, reason.ok ? 'badge.noiseOk' : 'badge.noiseTooLoud', params), !reason.ok, reason.dealBreaker, locale);
+      const params = { band: reason.air ? `${band} ${t(locale, 'badge.noiseAir')}` : band, limit: reason.limit + 5 };
+      const text = withDealBreaker(t(locale, reason.ok ? 'badge.noiseOk' : 'badge.noiseTooLoud', params), !reason.ok, reason.dealBreaker, locale);
+      if (reason.night === undefined) return text;
+      const night = reason.night < 50 ? t(locale, 'badge.noiseNightQuiet') : t(locale, 'badge.noiseBand', { from: reason.night, to: reason.night + 5 });
+      return `${text}, ${t(locale, 'badge.noiseNight', { band: night })}`;
     }
     case 'noise-unknown':
       return t(locale, 'badge.noiseUnknown');
     case 'vibe': {
       const count = (n: number, kind: 'Bars' | 'Food') => {
-        if (n === 0) return t(locale, `badge.vibe${kind}0` as MessageKey);
-        if (n === 1) return t(locale, `badge.vibe${kind}1` as MessageKey);
-        return t(locale, `badge.vibe${kind}` as MessageKey, { n: n > VIBE_EXACT_MAX ? `${n}+` : n });
+        if (n === 0) return t(locale, `badge.vibe${kind}0` as BadgeKey);
+        if (n === 1) return t(locale, `badge.vibe${kind}1` as BadgeKey);
+        return t(locale, `badge.vibe${kind}` as BadgeKey, { n: n > VIBE_EXACT_MAX ? `${n}+` : n });
       };
       const counts = t(locale, 'badge.vibe', {
-        vibe: t(locale, `badge.vibeTitle.${reason.vibe}` as MessageKey),
+        vibe: t(locale, `badge.vibeTitle.${reason.vibe}` as BadgeKey),
         bars: count(reason.bars, 'Bars'),
         food: count(reason.food, 'Food'),
         radius: VIBE_RADIUS,
       });
       const late = reason.late > VIBE_EXACT_MAX ? `${reason.late}+` : reason.late;
       const text = reason.late > 0 ? t(locale, 'badge.vibeLate', { text: counts, late }) : counts;
-      const shown = reason.ok ? text : t(locale, 'badge.vibeWanted', { text, wanted: t(locale, `badge.vibeName.${reason.wanted}` as MessageKey) });
+      const shown = reason.ok ? text : t(locale, 'badge.vibeWanted', { text, wanted: t(locale, `badge.vibeName.${reason.wanted}` as BadgeKey) });
       return withDealBreaker(shown, !reason.ok, reason.dealBreaker, locale);
     }
     case 'vibe-unknown':
       return t(locale, 'badge.vibeUnknown');
     case 'shops-around':
       return t(locale, 'badge.shopsAroundInfo', {
-        list: reason.items.map((item) => t(locale, 'badge.shopsAroundItem', { kind: t(locale, `badge.shopKind.${item.kind}` as MessageKey), minutes: item.minutes })).join(', '),
+        list: reason.items.map((item) => t(locale, 'badge.shopsAroundItem', { kind: t(locale, `badge.shopKind.${item.kind}` as BadgeKey), minutes: item.minutes })).join(', '),
       });
     case 'market-nearby': {
       const name = reason.name || t(locale, 'badge.shopKind.market');
@@ -171,10 +199,10 @@ export function describeReason(reason: Reason, locale: Locale): string {
     case 'density':
       return t(locale, 'badge.density', {
         density: formatNumber(locale, Math.round(reason.perKm2 / 100) * 100, 0),
-        level: t(locale, `badge.densityLevel.${reason.level}` as MessageKey),
+        level: t(locale, `badge.densityLevel.${reason.level}` as BadgeKey),
       });
     case 'criterion-unknown':
-      return t(locale, 'badge.criterionUnknown', { name: t(locale, `badge.criterionName.${reason.key}` as MessageKey) });
+      return t(locale, 'badge.criterionUnknown', { name: t(locale, `badge.criterionName.${reason.key}` as BadgeKey) });
     case 'no-criteria':
       return t(locale, 'badge.noCriteria');
     case 'location-unknown':
@@ -186,7 +214,10 @@ export function describeReason(reason: Reason, locale: Locale): string {
     case 'location-basis':
       return reason.label ? t(locale, 'badge.locationBasis', { label: reason.label }) : t(locale, 'badge.noLocationData');
     case 'location-approximate':
+      if (reason.source === 'street') return reason.street ? t(locale, 'badge.locationStreet', { street: reason.street }) : t(locale, 'badge.locationApproximate');
       return t(locale, reason.source === 'district' ? 'badge.locationDistrict' : 'badge.locationApproximate');
+    case 'energy-records':
+      return energyText(reason, locale);
     case 'zone-inside':
       return t(locale, 'badge.zoneInside', { name: reason.name });
     case 'zone-outside-all':
@@ -349,7 +380,7 @@ function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, loc
     label();
   }
 
-  const button = (className: string, key: MessageKey, onClick: () => void) => {
+  const button = (className: string, key: BadgeKey, onClick: () => void) => {
     const element = doc.createElement('button');
     element.className = className;
     element.type = 'button';

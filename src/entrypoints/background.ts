@@ -1,11 +1,24 @@
 import { browser, type PublicPath } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { createApi, DPE_SOURCE, STREET_SOURCE } from '@/lib/api';
+import { dpeUrl, energyKey, parseDpe, sanitizeBuilding, type EnergyLookup } from '@/lib/energy';
 import { createDistrictLocator, geocodeDistrict } from '@/lib/locate';
+import { parseStreetAnswer, pickStreetPoint, sanitizeStreetPoints, streetKey, streetUrl, type StreetLookup } from '@/lib/street';
 import { isMessage } from '@/lib/messages';
 import { aroundHash, placementHash, sanitizeTarget } from '@/lib/placements';
-import { getCachedDistrict, setCachedDistrict } from '@/lib/storage';
-import { isValidLngLat } from '@/lib/geo';
-import { NOISE_META_PATH, NOISE_PATH, noiseAt } from '@/lib/noise';
+import { getCachedAnswer, getCachedDistrict, setCachedAnswer, setCachedDistrict } from '@/lib/storage';
+import { isValidLngLat, type LngLat } from '@/lib/geo';
+import {
+  NOISE_META_PATH,
+  NOISE_NIGHT_META_PATH,
+  NOISE_NIGHT_PATH,
+  NOISE_OUTER_META_PATH,
+  NOISE_OUTER_NIGHT_META_PATH,
+  NOISE_OUTER_NIGHT_PATH,
+  NOISE_OUTER_PATH,
+  NOISE_PATH,
+  noiseLookup,
+} from '@/lib/noise';
 import { loadGrid, type Grid } from '@/lib/raster';
 import { DENSITY_META_PATH, DENSITY_PATH, densityAt } from '@/lib/density';
 import { VIBE_LATE_PATH, VIBE_META_PATH, VIBE_PATH, vibeAt } from '@/lib/vibe';
@@ -20,6 +33,34 @@ const locateDistrict = createDistrictLocator({
   setCached: setCachedDistrict,
   geocode: (query) => geocodeDistrict(query),
 });
+
+// Online sources (energy ratings, streets): cached, paced, retried (CORE-03).
+const api = createApi({ getCached: getCachedAnswer, setCached: setCachedAnswer, fetch: (input, init) => fetch(input, init) });
+
+async function energyAt(point: LngLat): Promise<EnergyLookup> {
+  const answer = await api.get(DPE_SOURCE, energyKey(point), dpeUrl(point), (json) => parseDpe(json, point));
+  return answer.status === 'ok' ? { status: 'found', building: answer.value === null ? null : sanitizeBuilding(answer.value) } : { status: 'unavailable' };
+}
+
+/** Strings from a message, a few at most. */
+const names = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 80).slice(0, 3) : [];
+
+/** The first street (then station) the listing names that lies near the portal's estimate. */
+async function locateStreet(hints: { streets?: unknown; stations?: unknown }, postalCode: string | undefined, near: LngLat): Promise<StreetLookup> {
+  let unavailable = false;
+  const questions = [...names(hints.streets).map((name) => ['street', name] as const), ...names(hints.stations).map((name) => ['station', name] as const)];
+  for (const [kind, name] of questions) {
+    const answer = await api.get(STREET_SOURCE, streetKey(kind, name, postalCode), streetUrl(kind, name, postalCode), (json) => parseStreetAnswer(json, kind, name));
+    if (answer.status !== 'ok') {
+      unavailable = true;
+      continue;
+    }
+    const point = pickStreetPoint([sanitizeStreetPoints(answer.value)], near);
+    if (point) return { status: 'found', point };
+  }
+  return unavailable ? { status: 'unavailable' } : { status: 'not-found' };
+}
 
 // Grocery stores and food shops: loaded on the first lookup, kept while the background lives (~350 KB).
 let stores: Promise<StoreData | null> | null = null;
@@ -47,8 +88,12 @@ function gridLoader(path: PublicPath, metaPath: PublicPath): () => Promise<Grid 
         return null;
       }));
 }
-// Noise: ~240 KB image, ~1.6 MB decoded. Vibe: two maps of ~2 MB decoded each.
+// Noise, day and night: Grand Paris maps (~2.3 MB decoded each) and Île-de-France maps (50 m,
+// ~8 MB decoded each). Vibe: two maps of ~2 MB decoded each.
 const loadNoise = gridLoader(NOISE_PATH, NOISE_META_PATH);
+const loadNoiseOuter = gridLoader(NOISE_OUTER_PATH, NOISE_OUTER_META_PATH);
+const loadNoiseNight = gridLoader(NOISE_NIGHT_PATH, NOISE_NIGHT_META_PATH);
+const loadNoiseNightOuter = gridLoader(NOISE_OUTER_NIGHT_PATH, NOISE_OUTER_NIGHT_META_PATH);
 const loadVibe = gridLoader(VIBE_PATH, VIBE_META_PATH);
 const loadVibeLate = gridLoader(VIBE_LATE_PATH, VIBE_META_PATH);
 // Density: ~1 MB decoded.
@@ -84,7 +129,9 @@ export default defineBackground(() => {
     if (message.type === 'noise-at') {
       if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
       const point = message.lngLat;
-      return loadNoise().then((grid) => (grid ? noiseAt(grid, [point[0], point[1]]) : null));
+      return Promise.all([loadNoise(), loadNoiseOuter(), loadNoiseNight(), loadNoiseNightOuter()]).then(([day, dayOuter, night, nightOuter]) =>
+        day || dayOuter ? noiseLookup({ day, dayOuter, night, nightOuter }, [point[0], point[1]]) : null,
+      );
     }
     if (message.type === 'vibe-at') {
       if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
@@ -95,6 +142,15 @@ export default defineBackground(() => {
       if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
       const point = message.lngLat;
       return loadDensity().then((grid) => (grid ? densityAt(grid, [point[0], point[1]]) : null));
+    }
+    if (message.type === 'energy-at') {
+      if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      return energyAt([message.lngLat[0], message.lngLat[1]]);
+    }
+    if (message.type === 'locate-street') {
+      if (!isValidLngLat(message.near)) return Promise.resolve(null);
+      const postalCode = typeof message.postalCode === 'string' && /^\d{5}$/.test(message.postalCode) ? message.postalCode : undefined;
+      return locateStreet(message.hints ?? {}, postalCode, [message.near[0], message.near[1]]);
     }
     if (message.type === 'nearest-store') {
       const rule = sanitizeSupermarketRule(message.rule);

@@ -9,14 +9,17 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { describeReason } from '@/lib/badge';
 import type { LngLat } from '@/lib/geo';
 import type { Listing } from '@/lib/listing';
-import { decodeGrayPng, gridCorners, loadNoiseGrid, noiseAt, QUIET, sanitizeNoiseMeta, toMercator, type NoiseGrid } from '@/lib/noise';
+import { decodeGrayPng, decodeNoise, gridCorners, loadNoiseGrid, noiseAt, noiseLookup, QUIET, QUIET_NIGHT, sanitizeNoiseMeta, toMercator, type NoiseGrid, type NoiseLookup, type NoiseMaps } from '@/lib/noise';
 import { DEFAULT_THRESHOLDS, sanitizeProfile, type ListingCriteria } from '@/lib/profile';
 import { needsLocation, scoreListing } from '@/lib/scoring';
 
 const DIR = resolve(import.meta.dirname, '../../src/public/noise');
 let grid: NoiseGrid;
+let maps: NoiseMaps;
+const load = async (name: string) => (await loadNoiseGrid(new Uint8Array(readFileSync(`${DIR}/${name}.png`)), JSON.parse(readFileSync(`${DIR}/${name}.json`, 'utf8'))))!;
 beforeAll(async () => {
-  grid = (await loadNoiseGrid(new Uint8Array(readFileSync(`${DIR}/idf-lden.png`)), JSON.parse(readFileSync(`${DIR}/idf-lden.json`, 'utf8'))))!;
+  grid = await load('idf-lden');
+  maps = { day: grid, dayOuter: await load('idf-outer-lden'), night: await load('idf-ln'), nightOuter: await load('idf-outer-ln') };
 });
 
 /** A tiny grayscale PNG with one filter type per row. */
@@ -87,8 +90,23 @@ describe('noise map file', () => {
     expect(nw[1]).toBeGreaterThan(48.95);
   });
 
-  it('only holds known values', () => {
-    expect(new Set(grid.data)).toEqual(new Set([0, 1, 55, 60, 65, 70, 75]));
+  it('only holds known values (band + 1: air traffic)', () => {
+    const known = new Set([0, 1, 55, 56, 60, 61, 65, 66, 70, 71, 75]);
+    for (const map of [maps.day!, maps.dayOuter!]) expect([...new Set(map.data)].every((v) => known.has(v))).toBe(true);
+    const night = new Set([0, 1, 50, 55, 60, 65, 70]);
+    for (const map of [maps.night!, maps.nightOuter!]) expect([...new Set(map.data)].every((v) => night.has(v))).toBe(true);
+  });
+
+  it('keeps every map light (the outer ones at 50 m)', () => {
+    for (const name of ['idf-lden', 'idf-ln', 'idf-outer-lden', 'idf-outer-ln']) expect(readFileSync(`${DIR}/${name}.png`).length).toBeLessThan(400_000);
+    expect(maps.dayOuter!.data.length).toBeLessThan(10_000_000);
+  });
+
+  it('decodes bands, quiet and air traffic', () => {
+    expect(decodeNoise(0)).toBeNull();
+    expect(decodeNoise(1)).toEqual({ level: QUIET, air: false });
+    expect(decodeNoise(66)).toEqual({ level: 65, air: true });
+    expect(decodeNoise(70)).toEqual({ level: 70, air: false });
   });
 
   it('rejects broken georeferences', () => {
@@ -130,6 +148,26 @@ describe('noise at a listing', () => {
   });
 });
 
+describe('noise at a listing, all of Île-de-France, day and night', () => {
+  const at = (point: LngLat) => noiseLookup(maps, point);
+
+  it('reads the Grand Paris maps first, with the night level', () => {
+    expect(at([2.3254, 48.8222])).toEqual({ status: 'found', level: 75, night: 70 }); // Porte d'Orléans
+    expect(at([2.337, 48.8467])).toEqual({ status: 'found', level: QUIET, night: QUIET_NIGHT }); // Luxembourg
+  });
+
+  it('covers the rest of Île-de-France (quiet away from the main roads)', () => {
+    expect(at([2.1204, 48.8049])).toMatchObject({ status: 'found', level: QUIET }); // Versailles
+    expect(at([2.62, 48.42])).toMatchObject({ status: 'found', level: QUIET }); // Fontainebleau forest
+    expect(at([4.8357, 45.764])).toEqual({ status: 'outside' }); // Lyon
+  });
+
+  it('says when the loudest source is air traffic, near the airports', () => {
+    expect(at([2.4655, 49.0228])).toMatchObject({ level: 65, air: true }); // Goussainville old village (Roissy)
+    expect(at([2.4125, 48.7325])).toMatchObject({ level: 65, air: true }); // Villeneuve-le-Roi (Orly)
+  });
+});
+
 describe('noise criterion', () => {
   const criteria = (dealBreaker = false): ListingCriteria => ({ noise: { value: 65, dealBreaker, weight: 2 } });
   const context = (c: ListingCriteria) => ({ places: [], zones: [], thresholds: DEFAULT_THRESHOLDS, criteria: c });
@@ -160,11 +198,18 @@ describe('noise criterion', () => {
 
   it('explains the band in the badge', () => {
     const reason = (level: number, dealBreaker = false) => scoreListing(listing, context(criteria(dealBreaker)), { noise: { status: 'found', level } }).reasons[0]!;
-    expect(describeReason(reason(60), 'en')).toBe('Traffic noise 60–65 dB (max 70 dB)');
-    expect(describeReason(reason(QUIET), 'en')).toBe('Traffic noise below 55 dB (max 70 dB)');
-    expect(describeReason(reason(75, true), 'en')).toBe('Traffic noise 75–80 dB, over 70 dB (deal-breaker)');
-    expect(describeReason(reason(60), 'fr')).toBe('Bruit routier et ferroviaire 60–65 dB (max 70 dB)');
+    expect(describeReason(reason(60), 'en')).toBe('Noise 60–65 dB (max 70 dB)');
+    expect(describeReason(reason(QUIET), 'en')).toBe('Noise below 55 dB (max 70 dB)');
+    expect(describeReason(reason(75, true), 'en')).toBe('Noise 75–80 dB, over 70 dB (deal-breaker)');
+    expect(describeReason(reason(60), 'fr')).toBe('Bruit 60–65 dB (max 70 dB)');
     const unknown = scoreListing(listing, context(criteria()), { noise: { status: 'outside' } }).reasons[0]!;
-    expect(describeReason(unknown, 'en')).toBe('Traffic noise: no map here (Grand Paris only)');
+    expect(describeReason(unknown, 'en')).toBe('Noise: no map here (Île-de-France only)');
+  });
+
+  it('gives the night level and says when the loudest source is air traffic', () => {
+    const line = (lookup: NoiseLookup) => describeReason(scoreListing(listing, context(criteria()), { noise: lookup }).reasons[0]!, 'en');
+    expect(line({ status: 'found', level: 60, night: 50 })).toBe('Noise 60–65 dB (max 70 dB), at night 50–55 dB');
+    expect(line({ status: 'found', level: QUIET, night: QUIET_NIGHT })).toBe('Noise below 55 dB (max 70 dB), at night below 50 dB');
+    expect(line({ status: 'found', level: 65, air: true })).toBe('Noise 65–70 dB (aircraft) (max 70 dB)');
   });
 });

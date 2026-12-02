@@ -142,6 +142,20 @@ async function patchStoredProfile(driver: WebDriver, patch: Record<string, unkno
   if (result !== 'ok') throw new Error(`could not write the profile: ${result}`);
 }
 
+/** Answers of the online sources (CORE-03), written in advance from an extension page: no live API. */
+async function seedApiCache(driver: WebDriver, entries: Record<string, unknown>): Promise<void> {
+  const at = Date.now();
+  const cache = Object.fromEntries(Object.entries(entries).map(([key, value]) => [key, { at, value }]));
+  const result = await driver.executeAsyncScript(
+    `const [cache, done] = arguments;
+     browser.storage.local.get('apiCache')
+       .then(({ apiCache }) => browser.storage.local.set({ apiCache: { ...apiCache, ...cache } }))
+       .then(() => done('ok'), (e) => done(String(e)));`,
+    cache,
+  );
+  if (result !== 'ok') throw new Error(`could not write the API cache: ${result}`);
+}
+
 async function readStoredProfile(driver: WebDriver): Promise<any> {
   return driver.executeAsyncScript(`
     const done = arguments[arguments.length - 1];
@@ -169,7 +183,7 @@ describe('Extension on Firefox', () => {
       .setPreference('webgl.disabled', false)
       // Portal host names resolve to the local fixture server, over plain HTTP. The geocoding
       // service resolves locally too: unreachable, so the tests never depend on the network.
-      .setPreference('network.dns.localDomains', 'www.seloger.com,www.leboncoin.fr,www.bienici.com,data.geopf.fr,prim.iledefrance-mobilites.fr')
+      .setPreference('network.dns.localDomains', 'www.seloger.com,www.leboncoin.fr,www.bienici.com,data.geopf.fr,data.ademe.fr,prim.iledefrance-mobilites.fr')
       .setPreference('dom.security.https_first', false)
       .setPreference('dom.security.https_only_mode', false)
       .setPreference('network.stricttransportsecurity.preloadlist', false)
@@ -523,6 +537,18 @@ describe('Extension on Firefox', () => {
       expect(await badge().getAttribute('data-score')).toBe('100');
     });
 
+    it('shows the energy ratings recorded in the building of a listing with its address (DATA-02)', async () => {
+      await driver.switchTo().window(optionsHandle);
+      await seedApiCache(driver, {
+        'ademe-dpe|2.35140,48.84020': { address: '20 Rue Monge 75005 Paris', meters: 4, period: 'avant 1948', records: [['E', 35.5, 2024], ['D', 60, 2023], ['E', 41, 2022]] },
+      });
+      await driver.switchTo().window(listingHandle);
+      await driver.navigate().refresh();
+      await waitForBadge('green');
+      const text = () => driver.executeScript<string>('return document.querySelector("appartri-badge").shadowRoot.textContent');
+      await driver.wait(async () => (await text()).includes('Energy ratings (DPE) at 20 Rue Monge 75005 Paris: 3 recorded, mostly E (D to E). Built before 1948.'), 10_000);
+    });
+
     it('shows a yellow badge when the location is only approximate', async () => {
       await driver.get(`${fixturesBase}/detail-area.html`); // Paris 15e, about 5 km away
       await driver.switchTo().window(optionsHandle);
@@ -709,6 +735,22 @@ describe('Extension on Firefox', () => {
       expect(await driver.findElement(By.css('appartri-badge')).getAttribute('data-score')).toBe('100');
       const text = await driver.executeScript('return document.querySelector("appartri-badge").shadowRoot.textContent');
       expect(text).toContain(en['badge.locationDistrict']);
+    });
+
+    it('places a listing at the street its description names, near its district (GEO-02)', async () => {
+      const tab = await driver.getWindowHandle();
+      await driver.switchTo().window(optionsHandle);
+      await seedApiCache(driver, { 'geopf-street|street|75005|rue monge': [{ lngLat: [2.3515, 48.8441], name: 'Rue Monge' }] });
+      await driver.switchTo().window(tab);
+      await driver.get(`${leboncoinBase}/detail-street.html`);
+      const text = () => driver.executeScript<string>('return document.querySelector("appartri-badge")?.shadowRoot.textContent ?? ""');
+      await driver.wait(async () => (await text()).includes('Approximate location: Rue Monge, named in the listing.'), 10_000);
+      expect(await text()).not.toContain(en['badge.locationDistrict']);
+      // Remembered for its result cards.
+      await driver.switchTo().window(optionsHandle);
+      const remembered = await driver.executeAsyncScript<any>(`const done = arguments[0]; browser.storage.local.get('listingLocations').then((r) => done(r.listingLocations));`);
+      expect(remembered['lbc:1000000009']).toMatchObject({ source: 'street', label: 'Rue Monge', lngLat: [2.3515, 48.8441] });
+      await driver.switchTo().window(tab);
     });
   });
 
@@ -985,7 +1027,7 @@ describe('Extension on Firefox', () => {
       await driver.wait(async () => !/\(park\): \d+ min on foot/.test(await badgeText('lbc:1000000001')), 10_000);
     });
 
-    it('checks road and rail noise from the noise map it ships, and draws it on the map', async () => {
+    it('checks road, rail and air noise, day and night, from the noise maps it ships, and draws them on the map', async () => {
       await driver.switchTo().window(optionsHandle);
       const card = (css: string) => driver.findElement(By.css(`[data-criterion="noise"] ${css}`));
       await clickInSidebar(await card('input[type="checkbox"]'));
@@ -993,9 +1035,10 @@ describe('Extension on Firefox', () => {
       expect((await readStoredProfile(driver)).criteria.noise).toEqual({ value: 65, dealBreaker: false, weight: 2 });
 
       await driver.switchTo().window(listTab);
-      // Jardin des Plantes (Paris 5e) is mapped; Versailles is outside the Grand Paris.
-      await driver.wait(async () => /Traffic noise (below 55|\d\d–\d\d) dB/.test(await badgeText('lbc:1000000001')), 10_000);
-      expect(await badgeText('lbc:1000000002')).toContain('Traffic noise: no map here (Grand Paris only)');
+      // Jardin des Plantes (Paris 5e): Grand Paris maps, day and night; Versailles: the Île-de-France maps.
+      await driver.wait(async () => /Noise (below 55|\d\d–\d\d) dB.*, at night (below 50|\d\d–\d\d) dB/.test(await badgeText('lbc:1000000001')), 10_000);
+      expect(await badgeText('lbc:1000000002')).toMatch(/Noise (below 55|\d\d–\d\d) dB/);
+      expect(await badgeText('lbc:1000000002')).not.toContain('no map here');
 
       // The gradient map, shown on demand.
       await driver.switchTo().window(optionsHandle);
@@ -1012,7 +1055,7 @@ describe('Extension on Firefox', () => {
       await patchStoredProfile(driver, { criteria: {} });
       await reloadOptions(driver);
       await driver.switchTo().window(listTab);
-      await driver.wait(async () => !(await badgeText('lbc:1000000001')).includes('Traffic noise'), 10_000);
+      await driver.wait(async () => !/Noise (below|\d)/.test(await badgeText('lbc:1000000001')), 10_000);
     });
 
     it('checks the neighborhood vibe from the vibe map it ships, and draws it on the map', async () => {

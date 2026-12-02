@@ -6,6 +6,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Position from the listing text** (GEO-02): when a portal gives only the district or an area, a street or a station named in the title or description (“rue Monge”, “métro Censier-Daubenton”) places the listing there, if it lies near the portal's estimate. Still approximate; the badge says which street. Remembered for the listing's result cards.
+- **Energy ratings recorded in the building** (DATA-02): on a listing page with its address (or placed by hand), a line gives the DPE records of the building from the ADEME open data: how many, the usual class and the range, the construction period, and the record of a flat with the listing's surface, with a warning when it differs from the class the listing gives. Information only, in “Show all” by default, with its own choice on the advanced settings page.
+- **Noise in all of Île-de-France, airports and night level** (DATA-05): the noise criterion and map now cover the whole region (main roads and railways outside the Grand Paris, at 50 m), the airports (noise exposure plans of Roissy, Orly, Le Bourget and the smaller airfields), and the badge gives the night level (Ln) next to the day one. A line says when the loudest source is air traffic.
+
+### Changed
+- **Lighter and faster**: the portals' pages load only the badge texts (content scripts about a third smaller: 103 → 70 KB); the gradient maps are stored with a better lossless encoding, and the Île-de-France noise maps no longer repeat the Grand Paris (maps 1.33 → 0.99 MB in all); the settings map colors its layers without blocking the page.
+- The settings map could stay without its stores and shops when a listing's surroundings opened while the map was still busy loading.
+- **Online data layer** (CORE-03): every online source (energy ratings, street geocoding) is asked by the background script through one layer: answers cached per source (30 to 90 days), one request per position even with many badges, requests spaced, retried with backoff (10 s timeout), and an older answer kept for when the service cannot be reached. “Clear cache” empties it too.
+
 ## [0.25.0] - 2026-12-02
 
 ### Added

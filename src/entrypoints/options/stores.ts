@@ -350,8 +350,10 @@ export class StoresView {
         }
         resolve();
       };
+      // The style can be busy long after the map loaded (a source loading): 'load' would never come
+      // again then; 'idle' always comes (after the first load too).
       if (map.isStyleLoaded()) add();
-      else map.once('load', add);
+      else map.once('idle', add);
     });
     return this.layers;
   }

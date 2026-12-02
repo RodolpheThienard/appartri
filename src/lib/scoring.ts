@@ -36,6 +36,7 @@ import type { Listing } from './listing';
 import type { NoiseLookup } from './noise';
 import { weightPoints, type AdvancedSettings } from './advanced';
 import { densityLevel, type DensityLevel, type DensityLookup } from './density';
+import { summarizeDpe, type EnergyLookup, type EnergySummary } from './energy';
 import { classifyVibe, vibeSubScore, type Vibe, type VibeLookup } from './vibe';
 import type { Amenity, AmenitiesLookup } from './amenities';
 import type { FoodShop, ShopsLookup, ShopsSummary, SummaryKind } from './shops';
@@ -63,7 +64,7 @@ export type Reason =
   | { type: 'location-unavailable' }
   /** What a search result's position was estimated from ("" when the card had nothing). */
   | { type: 'location-basis'; label: string }
-  | { type: 'location-approximate'; source: 'area' | 'district' }
+  | { type: 'location-approximate'; source: 'area' | 'district' | 'street'; street?: string }
   /** Placed on the map by the user. */
   | { type: 'location-manual' }
   | { type: 'place'; name: string; distanceKm: number; maxDistanceKm: number; ok: boolean; dealBreaker: boolean }
@@ -93,7 +94,7 @@ export type Reason =
   /** Nearest park, pharmacy… of each kind, walking minutes (information only; kinds a criterion checks left out). */
   | { type: 'amenities-around'; items: { kind: Amenity; minutes: number }[] }
   /** Road / rail noise band at the listing (`level` 50 = below 55 dB) against the loudest accepted. */
-  | { type: 'noise'; level: number; limit: number; ok: boolean; dealBreaker: boolean }
+  | { type: 'noise'; level: number; limit: number; ok: boolean; dealBreaker: boolean; night?: number; air?: true }
   /** No noise map where the listing is. */
   | { type: 'noise-unknown'; dealBreaker: boolean }
   /** Bars and places to eat around the listing (lower bounds above VIBE_EXACT_MAX), its vibe and the one wanted. */
@@ -106,6 +107,8 @@ export type Reason =
   | { type: 'market-nearby'; name: string; minutes: number; days?: number }
   /** Population density around the listing (information only). */
   | { type: 'density'; perKm2: number; level: DensityLevel }
+  /** Energy ratings recorded in the building (information only, exact positions). */
+  | ({ type: 'energy-records' } & EnergySummary)
   | { type: 'zone-inside'; name: string }
   | { type: 'zone-outside-all' }
   | { type: 'zone-excluded'; name: string };
@@ -152,6 +155,8 @@ export interface Nearby {
   density?: DensityLookup;
   /** Information only. */
   shopsSummary?: ShopsSummary;
+  /** Information only: the building's recorded energy ratings. */
+  energy?: EnergyLookup;
 }
 
 /** Criteria the user turned on. */
@@ -268,6 +273,11 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
       .map(([kind, meters]) => ({ kind: kind as Amenity, minutes: Math.max(1, Math.round(walkMinutes(meters))) }))
       .sort((a, b) => a.minutes - b.minutes);
     if (items.length) result.reasons.push({ type: 'amenities-around', items });
+  }
+  // Recorded energy ratings of the building: information, exact positions only.
+  if (nearby.energy?.status === 'found' && nearby.energy.building && result.score !== null && listing.location && !listing.location.approximate) {
+    const summary = summarizeDpe(nearby.energy.building, listing);
+    if (summary) result.reasons.push({ type: 'energy-records', ...summary });
   }
   // Population density: information at the end, whenever something was scored.
   if (nearby.density?.status === 'found' && result.score !== null) {
@@ -412,7 +422,15 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
       if (noise.dealBreaker) uncertain = true;
     } else {
       const ok = lookup.level <= noise.value;
-      reasons.push({ type: 'noise', level: lookup.level, limit: noise.value, ok, dealBreaker: noise.dealBreaker });
+      reasons.push({
+        type: 'noise',
+        level: lookup.level,
+        limit: noise.value,
+        ok,
+        dealBreaker: noise.dealBreaker,
+        ...(lookup.night !== undefined ? { night: lookup.night } : {}),
+        ...(lookup.air ? { air: true as const } : {}),
+      });
       if (!ok && noise.dealBreaker) dealBreakerFailed = true;
       weighted += overLimit(lookup.level, noise.value, 10) * points(noise.weight);
       totalWeight += points(noise.weight);
@@ -476,7 +494,11 @@ function finish(
 
   if (location?.source === 'manual') reasons.unshift({ type: 'location-manual' });
   else if (location?.approximate) {
-    reasons.unshift({ type: 'location-approximate', source: location.source === 'district' ? 'district' : 'area' });
+    reasons.unshift(
+      location.source === 'street'
+        ? { type: 'location-approximate', source: 'street', ...(location.label ? { street: location.label } : {}) }
+        : { type: 'location-approximate', source: location.source === 'district' ? 'district' : 'area' },
+    );
     if (color === 'green') color = 'yellow';
   }
 

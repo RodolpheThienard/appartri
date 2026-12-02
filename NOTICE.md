@@ -18,10 +18,11 @@ reuses them:
 | `src/public/shops/` (days and hours of Paris markets) | Ville de Paris, [Marchés découverts](https://opendata.paris.fr/explore/dataset/marches-decouverts/) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | `src/public/transit/` | © Île-de-France Mobilités (IDFM GTFS) | [Licence Mobilités](https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites) |
 | `src/public/density/` | INSEE, Filosofi 2021, données carroyées 200 m | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
-| `src/public/noise/` | DRIEAT Île-de-France, strategic noise maps 2022; communes from geo.api.gouv.fr | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
+| `src/public/noise/` | Strategic noise maps 2022: DRIEAT Île-de-France, Cerema, DDT de Seine-et-Marne and du Val-d'Oise; DGAC airport noise exposure plans (PEB); communes from geo.api.gouv.fr | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
+| `tests/fixtures/api/ademe-dpe-*.json` | ADEME, DPE Logements existants (depuis juillet 2021) | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | `website/assets/fonts/` | Space Grotesk, © The Space Grotesk Project Authors | [SIL Open Font License 1.1](website/assets/fonts/OFL.txt) |
 
-Map tiles and data fetched at run time (IGN Géoplateforme, OpenStreetMap, open data APIs) are
+Map tiles and data fetched at run time (IGN Géoplateforme, OpenStreetMap, ADEME energy ratings, open data APIs) are
 used under their providers' terms and are not part of this repository.
 
 Software dependencies (`package.json`) keep their own licenses.

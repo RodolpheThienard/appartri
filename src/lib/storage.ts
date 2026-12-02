@@ -1,6 +1,7 @@
+import { API_SOURCES, pruneCache, type CacheEntry } from './api';
 import { storage } from 'wxt/utils/storage';
 import type { AdvancedSettings } from './advanced';
-import type { LanguagePreference } from './i18n';
+import type { LanguagePreference } from './i18n-core';
 import { sanitizeIsochrones, type Isochrone } from './isochrone';
 import type { Listing } from './listing';
 import { isFresh, rememberLocation, type DistrictPoint, type RememberedLocation } from './locate';
@@ -287,16 +288,44 @@ export function setCachedDistrict(key: string, point: DistrictPoint | null): Pro
   return write;
 }
 
+/** Answers of the online sources (CORE-03, see api.ts), by "source|key". */
+const MAX_API_ENTRIES = 3000;
+const apiCacheItem = storage.defineItem<Record<string, CacheEntry>>('local:apiCache', { fallback: {} });
+
+export async function getCachedAnswer(key: string): Promise<CacheEntry | undefined> {
+  const entry = (await apiCacheItem.getValue())?.[key];
+  return entry && typeof entry.at === 'number' ? entry : undefined;
+}
+
+let pendingApi: Promise<void> = Promise.resolve();
+let apiWrites: Record<string, CacheEntry> = {};
+
+/** Answers written in batches (many badges at once): one storage write per burst. */
+export function setCachedAnswer(key: string, entry: CacheEntry): Promise<void> {
+  const first = Object.keys(apiWrites).length === 0;
+  apiWrites[key] = entry;
+  if (!first) return pendingApi;
+  const write = pendingApi.then(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const batch = apiWrites;
+    apiWrites = {};
+    const cache = (await apiCacheItem.getValue()) ?? {};
+    await apiCacheItem.setValue(pruneCache({ ...cache, ...batch }, API_SOURCES, MAX_API_ENTRIES));
+  });
+  pendingApi = write.catch(() => undefined);
+  return write;
+}
+
 /** Sizes of the caches, shown in the settings. */
-export async function cacheStats(): Promise<{ listings: number; districts: number }> {
-  const [listings, districts] = await Promise.all([rememberedItem.getValue(), geocodeItem.getValue()]);
-  return { listings: Object.keys(listings ?? {}).length, districts: Object.keys(districts ?? {}).length };
+export async function cacheStats(): Promise<{ listings: number; districts: number; answers: number }> {
+  const [listings, districts, answers] = await Promise.all([rememberedItem.getValue(), geocodeItem.getValue(), apiCacheItem.getValue()]);
+  return { listings: Object.keys(listings ?? {}).length, districts: Object.keys(districts ?? {}).length, answers: Object.keys(answers ?? {}).length };
 }
 
 /** Empties the caches (rebuilt as the user browses). Settings and placements are kept. */
 export async function clearCaches(): Promise<void> {
-  await Promise.all([pendingRemember, pendingGeocode]);
-  await Promise.all([rememberedItem.setValue({}), geocodeItem.setValue({})]);
+  await Promise.all([pendingRemember, pendingGeocode, pendingApi]);
+  await Promise.all([rememberedItem.setValue({}), geocodeItem.setValue({}), apiCacheItem.setValue({})]);
 }
 
 // ---- Debug ------------------------------------------------------------------------

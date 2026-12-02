@@ -20,7 +20,7 @@ import { browser } from 'wxt/browser';
 import { BADGE_TAG, CARD_BADGE_TAG, removeBadge, renderCardBadges, renderFloatingBadge, arrangeLines, type BadgeActions } from './badge';
 import type { LngLat } from './geo';
 import type { Isochrone } from './isochrone';
-import { resolveLocale, type Locale } from './i18n';
+import { resolveLocale, type Locale } from './i18n-core';
 import type { Listing } from './listing';
 import {
   districtKey,
@@ -30,10 +30,12 @@ import {
   type DistrictQuery,
   type RememberedLocation,
 } from './locate';
-import type { DensityAtResponse, LocateDistrictResponse, Message, NearestAmenitiesResponse, NearestShopsResponse, NearestStoreResponse, NoiseAtResponse, ShopsSummaryResponse, VibeAtResponse } from './messages';
+import type { DensityAtResponse, EnergyAtResponse, LocateDistrictResponse, LocateStreetResponse, Message, NearestAmenitiesResponse, NearestShopsResponse, NearestStoreResponse, NoiseAtResponse, ShopsSummaryResponse, VibeAtResponse } from './messages';
 import { noiseKey, type NoiseLookup } from './noise';
 import { vibeKey, type VibeLookup } from './vibe';
 import { densityKey, type DensityLookup } from './density';
+import { energyKey, type EnergyLookup } from './energy';
+import { extractStreetHints, hasHints, type StreetHints, type StreetLookup } from './street';
 import { placedByHand, sanitizeFacts, type ListingPlacement } from './placements';
 import type { Profile } from './profile';
 import { needsLocation, scoreListing, type ScoreResult, type ScoringContext } from './scoring';
@@ -113,9 +115,40 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   const vibes = new Map<string, Lookup<VibeLookup>>();
   const densities = new Map<string, Lookup<DensityLookup>>();
   const summaries = new Map<string, Lookup<ShopsSummary>>();
+  const energies = new Map<string, Lookup<EnergyLookup>>();
+  const streets = new Map<string, Lookup<StreetLookup>>();
+  /** Street and station names of each listing's text (read once per text). */
+  const hintsCache = new Map<string, StreetHints | null>();
+  const hintsOf = (listing: Listing): StreetHints | null => {
+    const text = [listing.title, listing.description].filter(Boolean).join('\n');
+    if (!text) return null;
+    const key = `${listing.id}|${text.length}`;
+    if (!hintsCache.has(key)) {
+      if (hintsCache.size >= MAX_LOOKUPS) hintsCache.clear();
+      const hints = extractStreetHints(text);
+      hintsCache.set(key, hasHints(hints) ? hints : null);
+    }
+    return hintsCache.get(key) ?? null;
+  };
+
+  /**
+   * A street or station the listing names, near the portal's estimate (GEO-02): better than a
+   * district or area center. 'pending' while the background looks it up.
+   */
+  const refine = (listing: Listing, location: Listing['location']): Listing['location'] | 'pending' => {
+    if (!location?.approximate || (location.source !== 'district' && location.source !== 'area')) return location;
+    const hints = hintsOf(listing);
+    if (!hints) return location;
+    const near = location.lngLat;
+    const key = `${JSON.stringify(hints)}|${listing.postalCode ?? ''}|${near[0].toFixed(3)},${near[1].toFixed(3)}`;
+    const state = cached(streets, key, () => send({ type: 'locate-street', hints, ...(listing.postalCode ? { postalCode: listing.postalCode } : {}), near }) as Promise<LocateStreetResponse>);
+    if (state === 'pending') return 'pending';
+    if (state === 'failed' || state.status !== 'found') return location;
+    return { lngLat: state.point.lngLat, approximate: true, source: 'street', label: state.point.name };
+  };
 
   /** Scores a listing whose position is settled, once what is around it is known. */
-  const scoreAt = (listing: Listing, baseKey: string): { result: ScoreResult; key: string } => {
+  const scoreAt = (listing: Listing, baseKey: string, detail = false): { result: ScoreResult; key: string } => {
     const point = listing.location?.lngLat;
     const rule = profile.criteria.supermarket?.value;
     const storeKey = point && rule ? lookupKey(point, rule) : '';
@@ -135,11 +168,18 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     const lines = profile.advanced.lines;
     const wantSummary = point && (lines.nearbyShops !== 'never' || lines.markets !== 'never' || lines.nearbyAmenities !== 'never');
     const summary = wantSummary ? cached(summaries, densityKey(point), () => send({ type: 'shops-summary', lngLat: point }) as Promise<ShopsSummaryResponse>) : undefined;
-    if (store === 'pending' || shops === 'pending' || amenities === 'pending' || noise === 'pending' || vibe === 'pending' || density === 'pending' || summary === 'pending') return { result: PENDING, key: `${baseKey}|nearby-pending` };
+    // Recorded energy ratings: on the listing page only (one request, not one per result card),
+    // where the building is known (exact position).
+    const exact = detail && point && listing.location && !listing.location.approximate && lines.energy !== 'never';
+    const energy = exact ? cached(energies, energyKey(point), () => send({ type: 'energy-at', lngLat: point }) as Promise<EnergyAtResponse>) : undefined;
+    if (store === 'pending' || shops === 'pending' || amenities === 'pending' || noise === 'pending' || vibe === 'pending' || density === 'pending' || summary === 'pending' || energy === 'pending') return { result: PENDING, key: `${baseKey}|nearby-pending` };
     const answer = <T,>(state: Lookup<T> | undefined): T | undefined => (state === 'failed' || state === 'pending' ? undefined : state);
     const found = (state: Lookup<unknown> | undefined) => (state && state !== 'failed' ? JSON.stringify(state) : '');
-    const key = `${baseKey}|${storeKey}|${foodKey}|${placesKey}|${found(noise)}|${found(vibe)}|${found(density)}|${found(summary)}`;
-    return { result: scoreListing(listing, context, { store: answer(store), shops: answer(shops), amenities: answer(amenities), noise: answer(noise), vibe: answer(vibe), density: answer(density), shopsSummary: answer(summary) }), key };
+    const key = `${baseKey}|${storeKey}|${foodKey}|${placesKey}|${found(noise)}|${found(vibe)}|${found(density)}|${found(summary)}|${found(energy)}`;
+    return {
+      result: scoreListing(listing, context, { store: answer(store), shops: answer(shops), amenities: answer(amenities), noise: answer(noise), vibe: answer(vibe), density: answer(density), shopsSummary: answer(summary), energy: answer(energy) }),
+      key,
+    };
   };
 
   const currentLocale = (): Locale => resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);
@@ -164,12 +204,14 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   };
 
   /** Score of a listing, locating it through its district when it has no position. */
-  const score = (listing: Listing): { result: ScoreResult; key: string; point?: LngLat } => {
+  const score = (listing: Listing, detail = false): { result: ScoreResult; key: string; point?: LngLat; location?: Listing['location'] } => {
     const known = resolveListingLocation(listing, remembered, null, placements);
     // Listing criteria only, or a known position: no geocoding.
     if (known || !needsLocation(profile)) {
-      const scored = known ? { ...listing, location: known } : listing;
-      return { ...scoreAt(scored, `${version}|${JSON.stringify(known ?? null)}`), point: (known ?? listing.location)?.lngLat };
+      const refined = needsLocation(profile) ? refine(listing, known) : known;
+      if (refined === 'pending') return { result: PENDING, key: `${version}|street-pending` };
+      const scored = refined ? { ...listing, location: refined } : listing;
+      return { ...scoreAt(scored, `${version}|${JSON.stringify(refined ?? null)}`, detail), point: (refined ?? listing.location)?.lngLat, location: refined };
     }
     const query: DistrictQuery = { district: listing.district, city: listing.city, postalCode: listing.postalCode };
     const districtId = districtKey(query);
@@ -179,11 +221,12 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
       state = districts.get(districtId);
     }
     if (state?.status === 'found' || state?.status === 'not-found') {
-      const location = resolveListingLocation(listing, remembered, state.status === 'found' ? state.point : null, placements);
-      const scored = scoreAt(location ? { ...listing, location } : listing, `${version}|${JSON.stringify(location ?? null)}`);
+      const location = refine(listing, resolveListingLocation(listing, remembered, state.status === 'found' ? state.point : null, placements));
+      if (location === 'pending') return { result: PENDING, key: `${version}|street-pending` };
+      const scored = scoreAt(location ? { ...listing, location } : listing, `${version}|${JSON.stringify(location ?? null)}`, detail);
       // Say what the estimate is based on (or that the page had nothing to go on).
-      if (scored.result !== PENDING) scored.result.reasons.push({ type: 'location-basis', label: locationLabel(listing) });
-      return { ...scored, point: location?.lngLat };
+      if (scored.result !== PENDING && location?.source !== 'street') scored.result.reasons.push({ type: 'location-basis', label: locationLabel(listing) });
+      return { ...scored, point: location?.lngLat, location };
     }
     const result = state?.status === 'failed' ? UNAVAILABLE : PENDING;
     return { result, key: `${version}|${state?.status ?? 'pending'}` };
@@ -217,8 +260,11 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
       lastDetailKey = '';
       return;
     }
-    if (listing.location) void rememberListingLocation(listing.id, listing.location);
-    const { result, key: scoreKey, point } = score(listing);
+    // The area a portal gives is not remembered over a street the listing names (found before).
+    if (listing.location && !(listing.location.source === 'area' && remembered[listing.id]?.source === 'street')) void rememberListingLocation(listing.id, listing.location);
+    const { result, key: scoreKey, point, location } = score(listing, true);
+    // A street named in the listing: its result cards use it too.
+    if (location?.source === 'street') void rememberListingLocation(listing.id, location);
     // Skip identical re-renders.
     const key = JSON.stringify([listing.id, scoreKey, placements[listing.id] !== undefined]);
     if (key === lastDetailKey && document.querySelector(BADGE_TAG)) return;

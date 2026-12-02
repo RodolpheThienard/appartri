@@ -5,6 +5,8 @@ import type { PlacementTarget } from './placements';
 import type { NoiseLookup } from './noise';
 import type { VibeLookup } from './vibe';
 import type { DensityLookup } from './density';
+import type { EnergyLookup } from './energy';
+import type { StreetHints, StreetLookup } from './street';
 import type { AmenitiesLookup, AmenitiesRule } from './amenities';
 import type { ShopsLookup, ShopsRule, ShopsSummary } from './shops';
 import type { StoreLookup, SupermarketRule } from './supermarkets';
@@ -31,7 +33,11 @@ export type Message =
   /** Bars and places to eat around a position (the vibe map lives in the background). */
   | { type: 'vibe-at'; lngLat: LngLat }
   /** Population density around a position (information; the map lives in the background). */
-  | { type: 'density-at'; lngLat: LngLat };
+  | { type: 'density-at'; lngLat: LngLat }
+  /** Recorded energy ratings of the building at an exact position (ADEME, online). */
+  | { type: 'energy-at'; lngLat: LngLat }
+  /** A street or station the listing names, near the portal's estimate (Géoplateforme, online). */
+  | { type: 'locate-street'; hints: StreetHints; postalCode?: string; near: LngLat };
 
 export type LocateDistrictResponse = LocateResult;
 /** Null when the store list could not be loaded. */
@@ -46,6 +52,8 @@ export type NoiseAtResponse = NoiseLookup | null;
 export type VibeAtResponse = VibeLookup | null;
 /** Null when the density map could not be loaded. */
 export type DensityAtResponse = DensityLookup | null;
+export type EnergyAtResponse = EnergyLookup;
+export type LocateStreetResponse = StreetLookup;
 
 export function isMessage(value: unknown): value is Message {
   if (typeof value !== 'object' || value === null) return false;
@@ -63,7 +71,10 @@ export function isMessage(value: unknown): value is Message {
     case 'vibe-at':
     case 'density-at':
     case 'shops-summary':
+    case 'energy-at':
       return Array.isArray((value as { lngLat?: unknown }).lngLat);
+    case 'locate-street':
+      return Array.isArray((value as { near?: unknown }).near) && typeof (value as { hints?: unknown }).hints === 'object';
     case 'nearest-store':
     case 'nearest-shops':
     case 'nearest-amenities':

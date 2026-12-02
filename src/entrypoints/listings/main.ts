@@ -124,8 +124,9 @@ function card(id: string, placement: ListingPlacement): HTMLElement {
     links,
   );
 
-  void fetchNearby(placement.lngLat, profile, send).then((nearby) => {
-    const result = scoreListing(listingOf(id, placement), { ...profile, isochrones }, nearby);
+  const listing = listingOf(id, placement);
+  void fetchNearby(placement.lngLat, profile, send, listing.location?.approximate === false).then((nearby) => {
+    const result = scoreListing(listing, { ...profile, isochrones }, nearby);
     score.textContent = result.score === null ? tr('listings.noScore') : tr('badge.score', { score: result.score });
     score.dataset.color = result.color;
     item.dataset.score = String(result.score ?? '');

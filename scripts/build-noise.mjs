@@ -1,39 +1,61 @@
 #!/usr/bin/env node
 /**
- * Builds the road / rail noise "gradient map" of the Grand Paris used by the noise criterion
- * (see src/lib/noise.ts): a grayscale PNG in Web Mercator where each pixel is the Lden level of
- * its 5 dB band (55, 60, 65, 70, 75), 1 for "mapped, below 55 dB" and 0 for "not mapped".
+ * Builds the road / rail / air noise "gradient maps" used by the noise criterion (see
+ * src/lib/noise.ts): grayscale PNGs in Web Mercator where each pixel is the level of its 5 dB band
+ * (Lden: 55 … 75; Ln, night: 50 … 70), 1 for "mapped, below the first band" and 0 for "not mapped".
+ * A band + 1 (56, 61…) marks a pixel whose loudest source is air traffic.
  *
  * Noise zones are computed outside buildings (buildings are holes) and street canyons are often
- * narrower than a pixel: zones are drawn on a fine grid (5 m), and each output pixel keeps the
- * loudest level it contains. Readers take the loudest pixel around a point (its façades).
+ * narrower than a pixel: zones are scanned on a fine grid (5 m) and each output pixel keeps the
+ * loudest level it contains (written straight into the output grid: little memory, whatever the
+ * area). Readers take the loudest pixel around a point (its façades).
  *
- * Input: the strategic noise maps (cartes de bruit stratégiques, 4th round, 2022) published by
- * the DRIEAT Île-de-France on data.gouv.fr (Licence Ouverte 2.0), unzipped: one archive per
- * département (75, 92, 93, 94, and the Grand Paris communes of 91 and 95). Type A zones, Lden
- * indicator, of roads (R, A04), SNCF railways and RATP lines. Coverage: the communes of the
- * Métropole du Grand Paris (geo.api.gouv.fr GeoJSON contours).
+ * Inputs (Licence Ouverte 2.0), unzipped into one directory:
+ * - strategic noise maps, 4th round (2022), type A zones, Lden (`_A_LD`, `_A_LDEN`) or Ln (`_A_LN`):
+ *   DRIEAT Île-de-France archives for the Métropole du Grand Paris (75, 92, 93, 94 and the Grand
+ *   Paris communes of 91 / 95: roads, SNCF, RATP); Cerema per département (77, 78, 91: roads and
+ *   SNCF lines not under concession); DDT 95 (all of 95, with the A1 / A16 motorways); DDT 77
+ *   (toll motorways);
+ * - with --peb: the DGAC airport noise exposure plans (PEB) zones A, B and C (Lden; no night level).
+ * Coverage: a GeoJSON of the communes mapped (geo.api.gouv.fr contours): 1 inside, 0 outside.
  *
- * Usage: node scripts/build-noise.mjs <unzipped dir> <communes.geojson> [cell meters, default 25]
- * Output: src/public/noise/idf-lden.png + idf-lden.json (grid georeference)
+ * Usage: node scripts/build-noise.mjs --input <dir> --coverage <communes.geojson> --indicator lden|ln
+ *          --out <name> [--cell 25] [--peb <dir with peb-za/zb/zc.geojson>] [--label <coverage label>]
+ *          [--under <finer map built before, e.g. idf-lden>]
+ * Output: src/public/noise/<name>.png + <name>.json (grid georeference)
  */
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { grayPng } from './lib/png.mjs';
+import { parseArgs } from 'node:util';
+import { clearCovered, grayPng, readGrayPng } from './lib/png.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = join(ROOT, 'src/public/noise');
-const [inputDir, communesFile, cellArg] = process.argv.slice(2);
-if (!inputDir || !communesFile) {
-  console.error('Usage: node scripts/build-noise.mjs <unzipped dir> <communes.geojson> [cell meters]');
+const { values: args } = parseArgs({
+  options: {
+    input: { type: 'string' },
+    coverage: { type: 'string' },
+    indicator: { type: 'string' },
+    out: { type: 'string' },
+    cell: { type: 'string', default: '25' },
+    peb: { type: 'string' },
+    label: { type: 'string', default: 'Île-de-France' },
+    under: { type: 'string' },
+  },
+});
+if (!args.input || !args.coverage || !args.out || !['lden', 'ln'].includes(args.indicator ?? '')) {
+  console.error('Usage: node scripts/build-noise.mjs --input <dir> --coverage <communes.geojson> --indicator lden|ln --out <name> [--cell 25] [--peb <dir>]');
   process.exit(1);
 }
-const CELL = Number(cellArg) || 25;
-/** Fine grid the zones are drawn on, in ground meters (a divisor of CELL). */
+const NIGHT = args.indicator === 'ln';
+const CELL = Number(args.cell) || 25;
+/** Fine grid the zones are scanned on, in ground meters (a divisor of CELL). */
 const FINE = 5;
 const SCALE = Math.round(CELL / FINE);
-const LEVELS = new Set([55, 60, 65, 70, 75]);
+const LEVELS = new Set(NIGHT ? [50, 55, 60, 65, 70] : [55, 60, 65, 70, 75]);
+/** Layers of the indicator, type A only (type C: industrial zones, not used). */
+const LAYER = NIGHT ? /^[NL]_BRUIT_ZBR_.*_A_LN(_.*)?\.shp$/i : /^[NL]_BRUIT_ZBR_.*_A_LD(EN)?(_.*)?\.shp$/i;
 
 // ---- Projections --------------------------------------------------------------------------
 // Lambert-93 (EPSG:2154) → WGS84, inverse Lambert conformal conic (GRS80).
@@ -132,7 +154,7 @@ function findFiles(dir, test, found = []) {
 }
 
 // ---- Grid ------------------------------------------------------------------------------------
-const communes = JSON.parse(readFileSync(communesFile, 'utf8')).features;
+const communes = JSON.parse(readFileSync(args.coverage, 'utf8')).features;
 const coverageRings = communes.flatMap((feature) => {
   const g = feature.geometry;
   const polygons = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
@@ -148,20 +170,20 @@ for (const rings of coverageRings) {
   }
 }
 // A Web Mercator meter is 1/cos(lat) ground meters: scale the cell to keep CELL on the ground.
-const midLat = (2 * Math.atan(Math.exp((minY + maxY) / 2 / A)) - Math.PI / 2);
+const midLat = 2 * Math.atan(Math.exp((minY + maxY) / 2 / A)) - Math.PI / 2;
 const outCell = CELL / Math.cos(midLat);
 minX = Math.floor(minX / outCell) * outCell - outCell;
 maxY = Math.ceil(maxY / outCell) * outCell + outCell;
 const outWidth = Math.ceil((maxX - minX) / outCell) + 2;
 const outHeight = Math.ceil((maxY - minY) / outCell) + 2;
-// Fine grid: SCALE × SCALE fine cells per output pixel.
+const out = new Uint8Array(outWidth * outHeight);
+// Fine grid: SCALE × SCALE fine cells per output pixel (scanned, never stored).
 const cell = outCell / SCALE;
 const width = outWidth * SCALE;
 const height = outHeight * SCALE;
-const grid = new Uint8Array(width * height);
-console.log(`grid ${outWidth} × ${outHeight} (${CELL} m pixels, drawn at ${FINE} m)`);
+console.log(`grid ${outWidth} × ${outHeight} (${CELL} m pixels, scanned at ${FINE} m)`);
 
-/** Even-odd scanline fill of a polygon (rings in Mercator meters), keeping the max value. */
+/** Even-odd scanline fill of a polygon (rings in Mercator meters) on the fine grid, each output pixel keeping its max. */
 function fill(rings, value) {
   const edges = [];
   let top = Infinity;
@@ -189,60 +211,113 @@ function fill(rings, value) {
       if ((r1 <= y && r2 > y) || (r2 <= y && r1 > y)) xs.push(x1 + ((y - r1) / (r2 - r1)) * (x2 - x1));
     }
     xs.sort((a, b) => a - b);
+    const outRow = Math.floor(row / SCALE) * outWidth;
     for (let k = 0; k + 1 < xs.length; k += 2) {
       const from = Math.max(0, Math.ceil(xs[k] - 0.5));
       const to = Math.min(width - 1, Math.floor(xs[k + 1] - 0.5));
-      for (let col = from; col <= to; col++) {
-        const i = row * width + col;
-        if (grid[i] < value) grid[i] = value;
+      if (to < from) continue;
+      for (let col = Math.floor(from / SCALE); col <= Math.floor(to / SCALE); col++) {
+        const o = outRow + col;
+        if (out[o] < value) out[o] = value;
       }
     }
   }
 }
 
-// Coverage first: 1 = mapped (the communes of the Métropole du Grand Paris).
+// Coverage first: 1 = mapped.
 for (const rings of coverageRings) fill(rings, 1);
 
-// Noise zones: type A, Lden, every source.
-const layers = findFiles(inputDir, (name) => /^N_BRUIT_ZBR_INFRA_.*_A_LD_S_\d+\.shp$/i.test(name));
+const fromLambert = (ring) => {
+  const points = [];
+  for (let k = 0; k < ring.length; k += 2) points.push(toMercator(lambert93ToLngLat(ring[k], ring[k + 1])));
+  return points;
+};
+/**
+ * Band of a zone, from its `legende` field: the lower bound in dB ("55"), or the COVADIS class code
+ * some producers use (SANEF motorways in 95): 01 50–55, 02 55–60, 03 60–65, 04 65–70, 05 70–75,
+ * 06 > 70 (Ln), 07 > 75 (Lden).
+ */
+const CLASS_CODES = { '01': 50, '02': 55, '03': 60, '04': 65, '05': 70, '06': 70, '07': 75 };
+const levelOf = (row) => {
+  const legende = (row?.legende ?? '').trim();
+  return CLASS_CODES[legende] ?? Number(legende);
+};
+
+// Noise zones: type A, the indicator's layers, every source.
+const layers = findFiles(args.input, (name) => LAYER.test(name));
 let zones = 0;
 for (const shp of layers) {
+  const prj = (() => {
+    try {
+      return readFileSync(shp.replace(/\.shp$/i, '.prj'), 'latin1');
+    } catch {
+      return '';
+    }
+  })();
+  if (prj && !/lambert|2154|RGF93_Lambert/i.test(prj)) {
+    console.warn(`skipped (not Lambert-93): ${shp}`);
+    continue;
+  }
   const rows = readDbf(shp.replace(/\.shp$/i, '.dbf'));
   let i = 0;
+  let kept = 0;
   for (const rings of readPolygons(shp)) {
-    const level = Number(rows[i++]?.legende);
+    const level = levelOf(rows[i++]);
     if (!LEVELS.has(level) || rings.length === 0) continue;
-    const mercator = rings.map((ring) => {
-      const points = [];
-      for (let k = 0; k < ring.length; k += 2) points.push(toMercator(lambert93ToLngLat(ring[k], ring[k + 1])));
-      return points;
-    });
-    fill(mercator, level);
-    zones++;
+    fill(rings.map(fromLambert), level);
+    kept++;
   }
-  console.log(`${shp.split('/').pop()}: ${i} records`);
+  zones += kept;
+  console.log(`${shp.split('/').pop()}: ${kept} / ${i} zones`);
 }
 
-// ---- Loudest fine cell per output pixel ------------------------------------------------------
-const out = new Uint8Array(outWidth * outHeight);
-for (let row = 0; row < height; row++) {
-  const outRow = Math.floor(row / SCALE) * outWidth;
-  for (let col = 0; col < width; col++) {
-    const v = grid[row * width + col];
-    const o = outRow + Math.floor(col / SCALE);
-    if (out[o] < v) out[o] = v;
+// Airports (Lden only): PEB zones A, B, C. A zone's band is its outer Lden limit (INDLDENEXT:
+// zone B of Orly 65 → 65, of Le Bourget 62 → 60, zone C of Lognes 54 → none); plans older than
+// 2002 give a psophic index instead (96, 89, 84…): their band comes from the zone letter
+// (A 70, B 60, C 55). Band + 1 marks air traffic.
+if (args.peb && !NIGHT) {
+  const LETTER_BANDS = { A: 70, B: 60, C: 55 };
+  // Lden limits since the 2002 decree; earlier plans give a psophic index (72 to 96).
+  const bandOf = (zone, outer, date) => {
+    const lden = Number(String(date ?? '').slice(0, 4)) >= 2002 && outer >= 50 && outer <= 75;
+    return lden ? [...LEVELS].filter((level) => level <= outer).at(-1) : LETTER_BANDS[zone];
+  };
+  for (const zone of Object.keys(LETTER_BANDS)) {
+    const features = JSON.parse(readFileSync(join(args.peb, `peb-z${zone.toLowerCase()}.geojson`), 'utf8')).features;
+    let kept = 0;
+    for (const feature of features) {
+      const g = feature.geometry;
+      const band = bandOf(zone, Number(feature.properties?.INDLDENEXT), feature.properties?.DATE_ARRET);
+      if (!g || !band) continue;
+      const polygons = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+      for (const rings of polygons) {
+        const mercator = rings.map((ring) => ring.map(([x, y]) => toMercator(lambert93ToLngLat(x, y))));
+        // Only zones over the grid.
+        const xs = mercator[0].map(([x]) => x);
+        const ys = mercator[0].map(([, y]) => y);
+        if (Math.max(...xs) < minX || Math.min(...xs) > minX + outWidth * outCell || Math.min(...ys) > maxY || Math.max(...ys) < maxY - outHeight * outCell) continue;
+        fill(mercator, band + 1);
+        kept++;
+      }
+    }
+    console.log(`PEB zone ${zone}: ${kept} polygons`);
   }
+}
+
+// The finer map drawn over this one (--under idf-lden): its pixels are read first, cleared here.
+if (args.under) {
+  const fine = { ...JSON.parse(readFileSync(join(OUT_DIR, `${args.under}.json`), 'utf8')), ...readGrayPng(readFileSync(join(OUT_DIR, `${args.under}.png`))) };
+  console.log(`${clearCovered({ west: minX, north: maxY, cell: outCell, width: outWidth, height: outHeight, data: out }, fine)} pixels left to ${args.under}`);
 }
 
 const png = grayPng(outWidth, outHeight, out);
-
 mkdirSync(OUT_DIR, { recursive: true });
-writeFileSync(join(OUT_DIR, 'idf-lden.png'), png);
+writeFileSync(join(OUT_DIR, `${args.out}.png`), png);
 const meta = {
   v: 1,
-  indicator: 'Lden',
-  source: 'Cartes de bruit stratégiques 2022, DRIEAT Île-de-France (Licence Ouverte 2.0)',
-  coverage: 'Métropole du Grand Paris',
+  indicator: NIGHT ? 'Ln' : 'Lden',
+  source: `Cartes de bruit stratégiques 2022 (DRIEAT Île-de-France, Cerema, DDT 77 / 95)${args.peb && !NIGHT ? ' and DGAC noise exposure plans' : ''}, Licence Ouverte 2.0`,
+  coverage: args.label,
   // Web Mercator meters of the grid's west and north edges, and the cell size.
   west: minX,
   north: maxY,
@@ -250,7 +325,7 @@ const meta = {
   width: outWidth,
   height: outHeight,
 };
-writeFileSync(join(OUT_DIR, 'idf-lden.json'), JSON.stringify(meta));
+writeFileSync(join(OUT_DIR, `${args.out}.json`), JSON.stringify(meta));
 const histogram = {};
 for (const v of out) histogram[v] = (histogram[v] ?? 0) + 1;
-console.log(`${zones} zones → idf-lden.png ${Math.round(png.length / 1024)} KB, values ${JSON.stringify(histogram)}`);
+console.log(`${zones} zones → ${args.out}.png ${Math.round(png.length / 1024)} KB, values ${JSON.stringify(histogram)}`);

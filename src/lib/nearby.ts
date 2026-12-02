@@ -7,6 +7,7 @@
 import type { LngLat } from './geo';
 import type {
   DensityAtResponse,
+  EnergyAtResponse,
   NearestAmenitiesResponse,
   Message,
   NearestShopsResponse,
@@ -18,13 +19,14 @@ import type {
 import type { Profile } from './profile';
 import type { Nearby } from './scoring';
 
-export async function fetchNearby(point: LngLat, profile: Profile, send: (message: Message) => Promise<unknown>): Promise<Nearby> {
+/** `exact`: the building is known (an address, or placed by hand): its energy ratings are asked too. */
+export async function fetchNearby(point: LngLat, profile: Profile, send: (message: Message) => Promise<unknown>, exact = false): Promise<Nearby> {
   const ask = <T>(message: Message): Promise<T | undefined> =>
     send(message)
       .then((answer) => (answer ?? undefined) as T | undefined)
       .catch(() => undefined);
   const { criteria, advanced } = profile;
-  const [store, shops, amenities, noise, vibe, density, shopsSummary] = await Promise.all([
+  const [store, shops, amenities, noise, vibe, density, shopsSummary, energy] = await Promise.all([
     criteria.supermarket ? ask<NearestStoreResponse>({ type: 'nearest-store', lngLat: point, rule: criteria.supermarket.value }) : undefined,
     criteria.shops ? ask<NearestShopsResponse>({ type: 'nearest-shops', lngLat: point, rule: criteria.shops.value }) : undefined,
     criteria.amenities ? ask<NearestAmenitiesResponse>({ type: 'nearest-amenities', lngLat: point, rule: criteria.amenities.value }) : undefined,
@@ -32,6 +34,7 @@ export async function fetchNearby(point: LngLat, profile: Profile, send: (messag
     criteria.vibe ? ask<VibeAtResponse>({ type: 'vibe-at', lngLat: point }) : undefined,
     ask<DensityAtResponse>({ type: 'density-at', lngLat: point }),
     advanced.lines.nearbyShops !== 'never' || advanced.lines.markets !== 'never' || advanced.lines.nearbyAmenities !== 'never' ? ask<ShopsSummaryResponse>({ type: 'shops-summary', lngLat: point }) : undefined,
+    exact && advanced.lines.energy !== 'never' ? ask<EnergyAtResponse>({ type: 'energy-at', lngLat: point }) : undefined,
   ]);
   return {
     ...(store ? { store } : {}),
@@ -41,5 +44,6 @@ export async function fetchNearby(point: LngLat, profile: Profile, send: (messag
     ...(vibe ? { vibe } : {}),
     ...(density ? { density } : {}),
     ...(shopsSummary ? { shopsSummary } : {}),
+    ...(energy ? { energy } : {}),
   };
 }

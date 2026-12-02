@@ -9,7 +9,7 @@
  * Cards are `.adOverview[data-realestateadid]`; the listing page is `.detailedSheetContainer`.
  */
 import type { Listing } from '../listing';
-import { parsePrice, parseRoomsAndSurface, text } from './text';
+import { MAX_DESCRIPTION, parsePrice, parseRoomsAndSurface, text } from './text';
 import { affectsListings as affectsAnyListing } from './observe';
 
 export const BIENICI_MATCHES = ['*://*.bienici.com/*'];
@@ -107,6 +107,9 @@ export function parseBieniciDetail(doc: Document): Listing | null {
   // Energy class (DPE): the highlighted line of the scale.
   const energy = text(sheet.querySelector('.dpe .dpe-line.active .dpe-line__classification')).charAt(0);
   if (/^[A-G]$/.test(energy)) listing.energyClass = energy;
+  // Description, for the street it may name (GEO-02).
+  const description = text(sheet.querySelector('.description.vue-description') ?? sheet.querySelector('.see-more-description__content'));
+  if (description) listing.description = description.slice(0, MAX_DESCRIPTION);
   return listing;
 }
 

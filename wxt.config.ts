@@ -1,4 +1,6 @@
 import { defineConfig } from 'wxt';
+// @ts-expect-error plain JavaScript build helper, no types
+import { badgeMessages } from './scripts/lib/badge-messages.mjs';
 
 /**
  * Firefox add-on ID. Must never change: Firefox ties the installed add-on and its stored
@@ -13,6 +15,8 @@ export default defineConfig({
   manifestVersion: 3,
   // MapLibre weighs ~1 MB: fine for an extension, it is loaded locally.
   vite: () => ({
+    // Badge texts only in the content scripts (src/lib/badge-i18n.ts).
+    plugins: [badgeMessages(import.meta.dirname)],
     build: { chunkSizeWarningLimit: 1500 },
     // Dev server: only scan our sources (not the portal pages saved under tests/fixtures).
     optimizeDeps: { entries: ['src/**/*.html'] },

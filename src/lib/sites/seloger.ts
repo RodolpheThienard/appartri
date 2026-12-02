@@ -15,6 +15,7 @@
 import type { LngLat } from '../geo';
 import type { Listing } from '../listing';
 import { affectsListings as affectsAnyListing } from './observe';
+import { MAX_DESCRIPTION, text } from './text';
 
 export const SELOGER_MATCHES = ['*://*.seloger.com/*'];
 export const SELOGER_ORIGINS = ['*://*.seloger.com/*'];
@@ -152,6 +153,10 @@ export function parseSelogerDetail(doc: Document): Listing | null {
   if (district) listing.district = district;
   if (energyClass && /^[A-G]$/.test(energyClass)) listing.energyClass = energyClass;
   if (geo) listing.location = geo;
+  // Description, for the street it may name (GEO-02); the page's text as a fallback.
+  const description =
+    asString(get(classified, 'sections', 'mainDescription', 'description')) ?? text(doc.querySelector('[data-testid="cdp-main-description-expandable-text"]'));
+  if (description) listing.description = description.slice(0, MAX_DESCRIPTION);
   return listing;
 }
 

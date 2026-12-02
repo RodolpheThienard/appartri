@@ -55,9 +55,9 @@ export function initBackup(getLocale: () => Locale): void {
 
   const stats = document.getElementById('cache-stats');
   const refreshStats = async () => {
-    const { listings, districts } = await cacheStats();
+    const { listings, districts, answers } = await cacheStats();
     if (stats) {
-      stats.textContent = t(getLocale(), 'options.backup.cache', { listings, districts });
+      stats.textContent = t(getLocale(), 'options.backup.cache', { listings, districts, answers });
       stats.dataset.listings = String(listings);
       stats.dataset.districts = String(districts);
     }

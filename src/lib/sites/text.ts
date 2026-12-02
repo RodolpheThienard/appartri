@@ -1,6 +1,9 @@
 /** Text helpers shared by the portal adapters. */
 import type { Listing } from '../listing';
 
+/** Description text kept per listing (street names come early). */
+export const MAX_DESCRIPTION = 4000;
+
 /** Collapsed, trimmed text content ("" for a missing element). */
 export const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 

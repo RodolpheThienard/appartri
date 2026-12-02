@@ -8,7 +8,7 @@ import type { ImageSource, Map as MapLibre } from 'maplibre-gl';
 import { defaultAdvanced, type AdvancedSettings } from '@/lib/advanced';
 import { browser, type PublicPath } from 'wxt/browser';
 import { formatNumber, t, type Locale, type MessageKey } from '@/lib/i18n';
-import { NOISE_LEVELS, NOISE_META_PATH, NOISE_PATH } from '@/lib/noise';
+import { decodeNoise, NOISE_LEVELS, NOISE_META_PATH, NOISE_OUTER_META_PATH, NOISE_OUTER_PATH, NOISE_PATH } from '@/lib/noise';
 import { gridCorners, loadGrid, type Grid } from '@/lib/raster';
 import { DENSITY_LEVELS, DENSITY_META_PATH, DENSITY_PATH, decodeDensity, densityLevel, type DensityLevel } from '@/lib/density';
 import { loadShowDensity, loadShowNoise, loadShowVibe, saveShowDensity, saveShowNoise, saveShowVibe } from '@/lib/storage';
@@ -29,6 +29,8 @@ interface GradientConfig {
   /** One or two maps on the same grid (described by `metaPath`). */
   paths: [PublicPath] | [PublicPath, PublicPath];
   metaPath: PublicPath;
+  /** A wider, coarser map drawn under this one, same colors (noise: Île-de-France under the Grand Paris). */
+  under?: { path: PublicPath; metaPath: PublicPath };
   /** Color of a pixel (its value in each map), null for transparent. */
   color: (value: number, extra: number) => Rgba | null;
   legend: (locale: Locale) => LegendItem[];
@@ -60,7 +62,9 @@ const NOISE: GradientConfig = {
   name: 'noise',
   paths: [NOISE_PATH],
   metaPath: NOISE_META_PATH,
-  color: (value) => NOISE_COLORS[value as keyof typeof NOISE_COLORS] ?? null,
+  under: { path: NOISE_OUTER_PATH, metaPath: NOISE_OUTER_META_PATH },
+  // Air traffic pixels (band + 1) in their band's color.
+  color: (value) => NOISE_COLORS[(decodeNoise(value)?.level ?? 0) as keyof typeof NOISE_COLORS] ?? null,
   legend: () => [
     ...NOISE_LEVELS.map((level) => ({ color: NOISE_COLORS[level], label: level === 75 ? '≥ 75 dB' : `${level}–${level + 5} dB` })),
     { color: null, label: { key: 'options.neighborhood.quiet' } },
@@ -161,7 +165,9 @@ export class GradientLayer {
     const key = JSON.stringify([advanced.vibe, advanced.density]);
     if (!grids || key === this.colored) return;
     this.colored = key;
-    (this.map.getSource(this.config.name) as ImageSource | undefined)?.updateImage({ url: colorize(grids, this.config.color) });
+    const url = await colorize(grids, this.config.color);
+    (this.map.getSource(this.config.name) as ImageSource | undefined)?.updateImage({ url });
+    this.release(url);
   }
 
   private get layerId(): string {
@@ -194,28 +200,62 @@ export class GradientLayer {
     return this.grids;
   }
 
+  private under: Promise<Grid | null> | null = null;
+  private objectUrl: string | null = null;
+
+  /** Frees the image the layer showed before `url` (object URLs live until revoked). */
+  private release(url: string): void {
+    if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
+    this.objectUrl = url;
+  }
+
+  /** The coarser map drawn under this one, if any (null when missing: the main map still shows). */
+  private loadUnder(): Promise<Grid | null> {
+    const under = this.config.under;
+    if (!under) return Promise.resolve(null);
+    this.under ??= Promise.all([
+      fetch(browser.runtime.getURL(under.metaPath)).then((response) => response.json()),
+      fetch(browser.runtime.getURL(under.path)).then((response) => response.arrayBuffer()),
+    ])
+      .then(([meta, png]) => loadGrid(new Uint8Array(png), meta))
+      .catch(() => null);
+    return this.under;
+  }
+
   private async refresh(): Promise<void> {
     $(`${this.config.name}-legend`).classList.toggle('off', !this.show);
     this.setShown(this.show ? 'loading' : '0');
     if (!this.map) return;
     if (!this.show) {
       if (this.added) this.map.setLayoutProperty(this.layerId, 'visibility', 'none');
+      if (this.added && this.map.getLayer(`${this.layerId}-under`)) this.map.setLayoutProperty(`${this.layerId}-under`, 'visibility', 'none');
       return;
     }
-    const grids = await this.load();
+    const [grids, under] = await Promise.all([this.load(), this.loadUnder()]);
     if (!grids || !this.show) return;
     const grid = grids[0]!;
     const map = this.map;
+    // Colored once, when first shown.
+    const [url, underUrl] = this.added ? [null, null] : await Promise.all([colorize(grids, this.config.color), under ? colorize([under], this.config.color) : null]);
+    if (!this.show) return;
+    const underId = `${this.layerId}-under`;
     const add = () => {
       if (!this.added) {
         this.colored = JSON.stringify([advanced.vibe, advanced.density]);
-        map.addSource(this.config.name, { type: 'image', url: colorize(grids, this.config.color), coordinates: gridCorners(grid) });
         // Under the stores and the places, over the base map.
         const before = map.getLayer('zones-fill') ? 'zones-fill' : undefined;
-        map.addLayer({ id: this.layerId, type: 'raster', source: this.config.name, paint: { 'raster-resampling': 'linear', 'raster-opacity': 0.85 } }, before);
+        const paint = { 'raster-resampling': 'linear' as const, 'raster-opacity': 0.85 };
+        if (under && underUrl) {
+          map.addSource(`${this.config.name}-under`, { type: 'image', url: underUrl, coordinates: gridCorners(under) });
+          map.addLayer({ id: underId, type: 'raster', source: `${this.config.name}-under`, paint }, before);
+        }
+        map.addSource(this.config.name, { type: 'image', url: url!, coordinates: gridCorners(grid) });
+        this.release(url!);
+        map.addLayer({ id: this.layerId, type: 'raster', source: this.config.name, paint }, before);
         this.added = true;
       }
       map.setLayoutProperty(this.layerId, 'visibility', this.show ? 'visible' : 'none');
+      if (map.getLayer(underId)) map.setLayoutProperty(underId, 'visibility', this.show ? 'visible' : 'none');
       this.setShown('1');
     };
     // The style can be busy long after the map loaded (another image source loading): wait for
@@ -246,23 +286,33 @@ export const noiseLayer = (map: MapLibre | null, locale: Locale) => new Gradient
 export const vibeLayer = (map: MapLibre | null, locale: Locale) => new GradientLayer(VIBE, map, locale);
 export const densityLayer = (map: MapLibre | null, locale: Locale) => new GradientLayer(DENSITY, map, locale);
 
-/** Grids (same size) as a colored PNG data URL. Colors are computed once per distinct pixel. */
-function colorize(grids: Grid[], colorOf: (value: number, extra: number) => Rgba | null): string {
+/**
+ * Grids (same size) as a colored PNG, as an object URL. Colors are computed once per distinct
+ * pixel (a lookup table), written as whole pixels; the PNG is encoded asynchronously (toBlob: no
+ * base64 string, the page stays responsive with the 8-million-pixel Île-de-France noise map).
+ */
+async function colorize(grids: Grid[], colorOf: (value: number, extra: number) => Rgba | null): Promise<string> {
   const [grid, extra] = grids as [Grid, Grid | undefined];
-  const palette = new Map<number, Rgba | null>();
+  // Pixel code (value × 256 + extra) → RGBA as one 32-bit word (0: transparent), -1: not computed yet.
+  const palette = new Int32Array(65536).fill(-1);
+  const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
   const canvas = document.createElement('canvas');
   canvas.width = grid.width;
   canvas.height = grid.height;
   const context = canvas.getContext('2d')!;
   const image = context.createImageData(grid.width, grid.height);
+  const pixels = new Uint32Array(image.data.buffer);
   for (let i = 0; i < grid.data.length; i++) {
-    const value = grid.data[i]!;
-    const second = extra ? extra.data[i]! : 0;
-    const code = value * 256 + second;
-    let color = palette.get(code);
-    if (color === undefined) palette.set(code, (color = colorOf(value, second)));
-    if (color) image.data.set(color, i * 4);
+    const code = grid.data[i]! * 256 + (extra ? extra.data[i]! : 0);
+    let word = palette[code]!;
+    if (word === -1) {
+      const color = colorOf(code >> 8, code & 255);
+      word = !color ? 0 : littleEndian ? ((color[3] << 24) | (color[2] << 16) | (color[1] << 8) | color[0]) >>> 0 : ((color[0] << 24) | (color[1] << 16) | (color[2] << 8) | color[3]) >>> 0;
+      palette[code] = word | 0;
+    }
+    if (word) pixels[i] = word;
   }
   context.putImageData(image, 0, 0);
-  return canvas.toDataURL('image/png');
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  return blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');
 }
