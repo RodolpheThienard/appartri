@@ -20,11 +20,11 @@ const withAdvanced = (patch: Partial<AdvancedSettings>) => sanitizeAdvanced({ ..
 describe('advanced settings', () => {
   it('default to the values used before they existed', () => {
     expect(defaultAdvanced()).toEqual({
-      version: 4,
+      version: 5,
       weights: [1, 2, 3],
       vibe: { barPoints: 2, foodPoints: 1, latePoints: 2, calmMax: 10, livelyMin: 50 },
       density: { residential: 500, urban: 8000, dense: 15000, veryDense: 30000 },
-      lines: { location: 'more', zones: 'main', places: 'main', criteria: 'main', shops: 'main', noise: 'more', vibe: 'more', amenities: 'main', nearbyShops: 'more', markets: 'more', nearbyAmenities: 'more', energy: 'more', market: 'more', risks: 'more', density: 'never' },
+      lines: { location: 'more', zones: 'main', places: 'main', criteria: 'main', shops: 'main', noise: 'more', vibe: 'more', amenities: 'main', nearbyShops: 'more', markets: 'more', nearbyAmenities: 'more', energy: 'more', market: 'more', risks: 'never', density: 'never' },
     });
     // An older profile gets them, and scores as before.
     expect(sanitizeProfile({ criteria }).advanced).toEqual(defaultAdvanced());
@@ -42,10 +42,16 @@ describe('advanced settings', () => {
     expect(advanced.weights).toEqual([0, 2, 100]);
     expect(advanced.vibe).toMatchObject({ barPoints: 10, calmMax: 60, livelyMin: 61 });
     expect(advanced.density).toEqual({ residential: 9000, urban: 9001, dense: 15000, veryDense: 15001 });
-    expect(advanced.lines).toEqual({ location: 'more', zones: 'main', places: 'main', criteria: 'main', shops: 'main', noise: 'never', vibe: 'more', amenities: 'main', nearbyShops: 'more', markets: 'more', nearbyAmenities: 'more', energy: 'more', market: 'more', risks: 'more', density: 'main' });
+    expect(advanced.lines).toEqual({ location: 'more', zones: 'main', places: 'main', criteria: 'main', shops: 'main', noise: 'never', vibe: 'more', amenities: 'main', nearbyShops: 'more', markets: 'more', nearbyAmenities: 'more', energy: 'more', market: 'more', risks: 'never', density: 'main' });
     // Settings saved before a group existed: its default.
     expect(sanitizeAdvanced({ version: 4, lines: { noise: 'main' } }).lines.nearbyShops).toBe('more');
     expect(sanitizeAdvanced({ version: 4, lines: { density: 'main', vibe: 'main' } }).lines).toMatchObject({ density: 'main', vibe: 'main', noise: 'more' });
+  });
+
+  it('hide the risks of settings saved with their former default (version 4), keep other choices', () => {
+    expect(sanitizeAdvanced({ version: 4, lines: { risks: 'more', noise: 'main' } }).lines).toMatchObject({ risks: 'never', noise: 'main' });
+    expect(sanitizeAdvanced({ version: 4, lines: { risks: 'main' } }).lines.risks).toBe('main');
+    expect(sanitizeAdvanced({ version: 5, lines: { risks: 'more' } }).lines.risks).toBe('more');
   });
 
   it('take the default lines for settings saved by earlier builds (stored defaults, not choices)', () => {
@@ -53,7 +59,7 @@ describe('advanced settings', () => {
     const defaults = defaultAdvanced().lines;
     for (const hiddenLines of [[], ['location', 'vibe', 'density']]) {
       const stored = { criteria: {}, advanced: { version: 1, weights: [1, 2, 5], vibe: {}, density: {}, hiddenLines } };
-      expect(sanitizeProfile(stored).advanced).toMatchObject({ version: 4, weights: [1, 2, 5], lines: defaults });
+      expect(sanitizeProfile(stored).advanced).toMatchObject({ version: 5, weights: [1, 2, 5], lines: defaults });
     }
     // Version 3: its own stored defaults.
     expect(sanitizeAdvanced({ version: 3, lines: { location: 'more', density: 'more', noise: 'main' } }).lines).toEqual(defaults);

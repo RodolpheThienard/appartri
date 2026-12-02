@@ -14,7 +14,7 @@ On SeLoger, Leboncoin and Bien'ici, Appartri reads the page you are viewing to s
 - ADEME (energy ratings open data): a listing's position; to find its address, its surface, energy rating and postcode with the portal's approximate position.
 - IGN API Carto (cadastre): a listing's position, for a listing for sale.
 - Etalab DVF (property sales records): the cadastral section of that position.
-- Géorisques (Ministry of Ecological Transition): a listing's position.
+- Géorisques (Ministry of Ecological Transition): a listing's position, only if you turned on the risks line.
 - Île-de-France Mobilités open data: the text typed in the transit stop search.
 - Île-de-France Mobilités PRIM: only if you entered a PRIM key, the key and the position of a place measured by public transport.
 
@@ -36,7 +36,7 @@ Sur SeLoger, Leboncoin et Bien'ici, Appartri lit la page affichée pour noter se
 - ADEME (open data des DPE) : la position d'une annonce ; pour retrouver son adresse, sa surface, son DPE et son code postal avec la position approximative du portail.
 - API Carto de l'IGN (cadastre) : la position d'une annonce à vendre.
 - DVF d'Etalab (ventes immobilières) : la section cadastrale de cette position.
-- Géorisques (ministère de la Transition écologique) : la position d'une annonce.
+- Géorisques (ministère de la Transition écologique) : la position d'une annonce, seulement si vous avez activé la ligne des risques.
 - Open data d'Île-de-France Mobilités : le texte tapé dans la recherche d'arrêt.
 - PRIM d'Île-de-France Mobilités : seulement si vous avez saisi une clé PRIM, la clé et la position d'un lieu mesuré en transports.
 

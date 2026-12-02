@@ -6,7 +6,8 @@
  * Only for listings whose exact position is known (an address, or placed by hand): around a
  * district center the records would be those of another building. The building is the address of
  * the nearest record within BUILDING_RADIUS; its records give the usual class, the construction
- * period, and the record of the listing's own flat when one has the same surface (± 1 m²).
+ * period, the energy bill the records estimate (€ per m² a year, and for the listing's surface),
+ * and the record of the listing's own flat when one has the same surface (± 1 m²).
  * Information only: no effect on the score.
  */
 import type { LngLat } from './geo';
@@ -21,8 +22,14 @@ export type EnergyLetter = (typeof ENERGY_LETTERS)[number];
 /** Same flat: surfaces within this many m². */
 export const SURFACE_TOLERANCE = 1;
 
-/** One DPE of the building: class, surface (m²), year it was made. */
-export type DpeRecord = [cls: EnergyLetter, surface: number, year: number];
+/**
+ * One DPE of the building: class, surface (m²), year it was made, and the yearly energy bill it
+ * estimates (€, standard use: heating, hot water, cooling, lighting, auxiliaries; 0 when not given).
+ */
+export type DpeRecord = [cls: EnergyLetter, surface: number, year: number, cost?: number];
+
+/** Since the "loi Climat et résilience" (2021), flats of these classes can no longer be let, from 1 January of the year. */
+export const RENTAL_BAN: Partial<Record<EnergyLetter, number>> = { G: 2025, F: 2028, E: 2034 };
 
 /** The building's records (null: no DPE recorded around the position). */
 export interface BuildingDpe {
@@ -34,7 +41,7 @@ export interface BuildingDpe {
   records: DpeRecord[];
 }
 
-const FIELDS = ['etiquette_dpe', 'surface_habitable_logement', 'date_etablissement_dpe', 'adresse_ban', 'periode_construction', '_geopoint'];
+const FIELDS = ['etiquette_dpe', 'surface_habitable_logement', 'date_etablissement_dpe', 'cout_total_5_usages', 'adresse_ban', 'periode_construction', '_geopoint'];
 
 export function dpeUrl(point: LngLat): string {
   const url = new URL(DPE_URL);
@@ -73,7 +80,18 @@ export function parseDpe(json: unknown, point: LngLat): BuildingDpe | null {
     if (!(ENERGY_LETTERS as readonly string[]).includes(cls) || !address || geo.length !== 2 || !geo.every(Number.isFinite)) return [];
     const at: LngLat = [geo[1]!, geo[0]!];
     const period = typeof r?.periode_construction === 'string' ? r.periode_construction : undefined;
-    return [{ cls: cls as EnergyLetter, surface: Number.isFinite(surface) ? Math.round(surface * 10) / 10 : 0, year: year || 0, address, period, meters: meters(point, at) }];
+    const cost = Number(r?.cout_total_5_usages);
+    return [
+      {
+        cls: cls as EnergyLetter,
+        surface: Number.isFinite(surface) ? Math.round(surface * 10) / 10 : 0,
+        year: year || 0,
+        cost: Number.isFinite(cost) && cost > 0 ? Math.round(cost) : 0,
+        address,
+        period,
+        meters: meters(point, at),
+      },
+    ];
   });
   if (rows.length === 0) return null;
   const nearest = rows.reduce((a, b) => (b.meters < a.meters ? b : a));
@@ -83,7 +101,7 @@ export function parseDpe(json: unknown, point: LngLat): BuildingDpe | null {
     address: nearest.address,
     meters: Math.round(nearest.meters),
     ...(periods.length ? { period: periods[0] } : {}),
-    records: building.slice(0, MAX_RECORDS).map((row): DpeRecord => [row.cls, row.surface, row.year]),
+    records: building.slice(0, MAX_RECORDS).map((row): DpeRecord => [row.cls, row.surface, row.year, row.cost]),
   };
 }
 
@@ -96,11 +114,27 @@ export interface EnergySummary {
   best: EnergyLetter;
   worst: EnergyLetter;
   period?: string;
-  /** Record of a flat with the listing's surface (the most recent). */
-  match?: { cls: EnergyLetter; surface: number; year: number };
+  /** Energy bill estimated by the records: median € per m² a year, and for the listing's surface (€ a year). */
+  costPerM2?: number;
+  cost?: { surface: number; perYear: number };
+  /** Record of a flat with the listing's surface (the most recent), with its estimated bill (€ a year). */
+  match?: { cls: EnergyLetter; surface: number; year: number; cost?: number };
   /** The listing's own class, when it differs from the matching record. */
   listed?: EnergyLetter;
+  /** Class of the flat (the listing's, else its record's) when it can no longer be let from a year. */
+  rentalBan?: { cls: EnergyLetter; year: number };
 }
+
+/** Median of numbers (none: undefined). */
+function median(values: number[]): number | undefined {
+  if (values.length === 0) return undefined;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
+/** A yearly bill shown rounded: to 10 € below 1,000 €, to 50 € above. */
+const roundBill = (euros: number) => (euros < 1000 ? Math.round(euros / 10) * 10 : Math.round(euros / 50) * 50);
 
 export function summarizeDpe(building: BuildingDpe, listing: { surface?: number; energyClass?: string }): EnergySummary | null {
   const { records } = building;
@@ -112,6 +146,9 @@ export function summarizeDpe(building: BuildingDpe, listing: { surface?: number;
   const surface = listing.surface;
   const match = surface ? records.find(([, s]) => Math.abs(s - surface) <= SURFACE_TOLERANCE) : undefined;
   const listed = listing.energyClass?.toUpperCase();
+  const perM2 = median(records.flatMap(([, s, , cost]) => (cost && s > 0 ? [cost / s] : [])));
+  const flatClass = (ENERGY_LETTERS as readonly string[]).includes(listed ?? '') ? (listed as EnergyLetter) : match?.[0];
+  const banYear = flatClass ? RENTAL_BAN[flatClass] : undefined;
   return {
     address: building.address,
     count: records.length,
@@ -119,8 +156,11 @@ export function summarizeDpe(building: BuildingDpe, listing: { surface?: number;
     best: ENERGY_LETTERS[Math.min(...indexes)]!,
     worst: ENERGY_LETTERS[Math.max(...indexes)]!,
     ...(building.period ? { period: building.period } : {}),
-    ...(match ? { match: { cls: match[0], surface: match[1], year: match[2] } } : {}),
+    ...(perM2 !== undefined ? { costPerM2: Math.round(perM2) } : {}),
+    ...(perM2 !== undefined && surface ? { cost: { surface, perYear: roundBill(perM2 * surface) } } : {}),
+    ...(match ? { match: { cls: match[0], surface: match[1], year: match[2], ...(match[3] ? { cost: roundBill(match[3]) } : {}) } } : {}),
     ...(match && listed && listed !== match[0] && (ENERGY_LETTERS as readonly string[]).includes(listed) ? { listed: listed as EnergyLetter } : {}),
+    ...(flatClass && banYear ? { rentalBan: { cls: flatClass, year: banYear } } : {}),
   };
 }
 
@@ -130,7 +170,11 @@ export function sanitizeBuilding(input: unknown): BuildingDpe | null {
   if (!b || typeof b.address !== 'string' || typeof b.meters !== 'number' || !Array.isArray(b.records)) return null;
   const records = b.records.filter(
     (r): r is DpeRecord =>
-      Array.isArray(r) && (ENERGY_LETTERS as readonly string[]).includes(r[0]) && typeof r[1] === 'number' && typeof r[2] === 'number',
+      Array.isArray(r) &&
+      (ENERGY_LETTERS as readonly string[]).includes(r[0]) &&
+      typeof r[1] === 'number' &&
+      typeof r[2] === 'number' &&
+      (r[3] === undefined || typeof r[3] === 'number'),
   );
   return { address: b.address, meters: b.meters, ...(typeof b.period === 'string' ? { period: b.period } : {}), records };
 }

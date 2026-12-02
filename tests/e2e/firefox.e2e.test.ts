@@ -540,23 +540,28 @@ describe('Extension on Firefox', () => {
     it('shows the energy ratings recorded in the building of a listing with its address (DATA-02)', async () => {
       await driver.switchTo().window(optionsHandle);
       await seedApiCache(driver, {
-        'ademe-dpe|2.35140,48.84020': { address: '20 Rue Monge 75005 Paris', meters: 4, period: 'avant 1948', records: [['E', 35.5, 2024], ['D', 60, 2023], ['E', 41, 2022]] },
+        'ademe-dpe2|2.35140,48.84020': { address: '20 Rue Monge 75005 Paris', meters: 4, period: 'avant 1948', records: [['E', 35.5, 2024, 900], ['D', 60, 2023, 1300], ['E', 41, 2022, 1000]] },
       });
       await driver.switchTo().window(listingHandle);
       await driver.navigate().refresh();
       await waitForBadge('green');
       const text = () => driver.executeScript<string>('return document.querySelector("appartri-badge").shadowRoot.textContent');
-      await driver.wait(async () => (await text()).includes('Energy ratings (DPE) at 20 Rue Monge 75005 Paris: 3 recorded, mostly E (D to E). Built before 1948.'), 10_000);
+      await driver.wait(async () => (await text()).includes('Energy ratings (DPE) at 20 Rue Monge 75005 Paris: 3 flats recorded, mostly E (inefficient), from D to E. Built before 1948. Yearly energy bill estimated by these DPEs: about 24 €/m²'), 10_000);
     });
 
-    it('shows the risks known at the address (DATA-04)', async () => {
+    it('shows the risks known at the address when asked for on the advanced page (DATA-04)', async () => {
       await driver.switchTo().window(optionsHandle);
       await seedApiCache(driver, { 'georisques|2.35140,48.84020': [['inondation', 'high'], ['radon', 'low']] });
+      // Never shown by default.
+      await patchStoredProfile(driver, { advanced: { version: 5, lines: { risks: 'more' } } });
       await driver.switchTo().window(listingHandle);
       await driver.navigate().refresh();
       await waitForBadge('green');
       const text = () => driver.executeScript<string>('return document.querySelector("appartri-badge").shadowRoot.textContent');
       await driver.wait(async () => (await text()).includes('Risks at the address (Géorisques): flooding (high), radon (low).'), 10_000);
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, { advanced: {} });
+      await driver.switchTo().window(listingHandle);
     });
 
     it('shows a yellow badge when the location is only approximate', async () => {
@@ -826,7 +831,7 @@ describe('Extension on Firefox', () => {
       const tab = await driver.getWindowHandle();
       await driver.switchTo().window(optionsHandle);
       // 37.6 m², 172 kWh/m²/year, 75005, within 1 km of the Jardin des Plantes district center.
-      await seedApiCache(driver, { 'ademe-dpe|match|2.3555|48.8417|1000|37.6|172||75005': [{ address: '5 Rue Gracieuse 75005 Paris', lngLat: [2.3545, 48.843] }] });
+      await seedApiCache(driver, { 'ademe-dpe2|match|2.3555|48.8417|1000|37.6|172||75005': [{ address: '5 Rue Gracieuse 75005 Paris', lngLat: [2.3545, 48.843] }] });
       await driver.switchTo().window(tab);
       await driver.get(`${bieniciBase}/detail-district.html`);
       const text = () => driver.executeScript<string>('return document.querySelector("appartri-badge")?.shadowRoot.textContent ?? ""');

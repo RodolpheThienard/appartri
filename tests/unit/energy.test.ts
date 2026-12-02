@@ -24,8 +24,10 @@ describe('recorded energy ratings (DATA-02)', () => {
     expect(building.address).toBe('66 Rue de Rivoli 75004 Paris');
     expect(building.meters).toBeLessThan(5);
     expect(building.period).toBe('avant 1948');
-    expect(building.records).toHaveLength(6);
-    expect(building.records.every(([cls]) => cls === 'D')).toBe(true);
+    expect(building.records).toHaveLength(7);
+    expect(building.records.filter(([cls]) => cls === 'D')).toHaveLength(6);
+    // Each record's estimated yearly bill (€).
+    expect(building.records.every(([, , , cost]) => cost! > 500 && cost! < 3000)).toBe(true);
     expect(building.records[0]![2]).toBeGreaterThanOrEqual(building.records.at(-1)![2]);
   });
 
@@ -39,9 +41,9 @@ describe('recorded energy ratings (DATA-02)', () => {
     meters: 3,
     period: '1948-1974',
     records: [
-      ['E', 42.3, 2024],
-      ['D', 60, 2023],
-      ['D', 31, 2022],
+      ['E', 42.3, 2024, 1100],
+      ['D', 60, 2023, 1200],
+      ['D', 31, 2022, 700],
       ['C', 75, 2022],
     ],
   };
@@ -54,15 +56,28 @@ describe('recorded energy ratings (DATA-02)', () => {
       best: 'C',
       worst: 'E',
       period: '1948-1974',
-      match: { cls: 'E', surface: 42.3, year: 2024 },
+      // €/m² a year: 26.0, 20, 22.6 → median 22.6.
+      costPerM2: 23,
+      cost: { surface: 42, perYear: 950 },
+      match: { cls: 'E', surface: 42.3, year: 2024, cost: 1100 },
       listed: 'D',
     });
+    // Class E (the record, the listing giving none): cannot be let from 2034.
+    expect(summarizeDpe(building, { surface: 42 })?.rentalBan).toEqual({ cls: 'E', year: 2034 });
+    expect(summarizeDpe(building, { surface: 50, energyClass: 'g' })?.rentalBan).toEqual({ cls: 'G', year: 2025 });
     expect(summarizeDpe(building, { surface: 42, energyClass: 'E' })?.listed).toBeUndefined();
     expect(summarizeDpe(building, { surface: 50 })?.match).toBeUndefined();
   });
 
   it('checks what the cache holds', () => {
-    expect(sanitizeBuilding({ address: 'a', meters: 1, records: [['D', 40, 2022], ['Z', 1, 1], 'x'] })).toEqual({ address: 'a', meters: 1, records: [['D', 40, 2022]] });
+    expect(sanitizeBuilding({ address: 'a', meters: 1, records: [['D', 40, 2022], ['D', 40, 2022, 800], ['D', 40, 2022, 'x'], ['Z', 1, 1], 'x'] })).toEqual({
+      address: 'a',
+      meters: 1,
+      records: [
+        ['D', 40, 2022],
+        ['D', 40, 2022, 800],
+      ],
+    });
     expect(sanitizeBuilding(null)).toBeNull();
   });
 
@@ -72,9 +87,12 @@ describe('recorded energy ratings (DATA-02)', () => {
     const result = scoreListing(listing, profile, { energy: { status: 'found', building } });
     const line = result.reasons.find((reason) => reason.type === 'energy-records')!;
     expect(describeReason(line, 'en')).toBe(
-      'Energy ratings (DPE) at 1 rue X 75005 Paris: 4 recorded, mostly D (C to E). Built in 1948–1974. 42.3 m² flat: E (2024), the listing says D.',
+      'Energy ratings (DPE) at 1 rue X 75005 Paris: 4 flats recorded, mostly D (average), from C to E. Built in 1948–1974. Yearly energy bill estimated by these DPEs: about 23 €/m², so ~950 € a year for 42 m². 42.3 m² flat: E (2024), the listing says D. Its estimated bill: ~1,100 € a year.',
     );
     expect(describeReason(line, 'fr')).toContain('l’annonce indique D');
+    expect(describeReason(line, 'fr')).toContain('surtout D (moyen), de C à E');
+    const e = scoreListing({ ...listing, energyClass: 'E' }, profile, { energy: { status: 'found', building } }).reasons.find((reason) => reason.type === 'energy-records')!;
+    expect(describeReason(e, 'en')).toMatch(/Class E: can no longer be let from 2034\.$/);
     const approximate = scoreListing({ ...listing, location: { ...listing.location, approximate: true, source: 'area' as const } }, profile, { energy: { status: 'found', building } });
     expect(approximate.reasons.some((reason) => reason.type === 'energy-records')).toBe(false);
   });

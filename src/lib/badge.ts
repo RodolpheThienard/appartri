@@ -97,7 +97,8 @@ const withDays = (kind: string, days: number | undefined, locale: Locale) => (da
 /** "Energy ratings at 66 Rue de Rivoli: 12 recorded, mostly D (C to F), built before 1948. 42 m²: E (2023), the listing says D." */
 function energyText(reason: Extract<Reason, { type: 'energy-records' }>, locale: Locale): string {
   const range = reason.best === reason.worst ? '' : t(locale, 'badge.energyRange', { best: reason.best, worst: reason.worst });
-  const parts = [t(locale, 'badge.energyBuilding', { address: reason.address, count: reason.count, usual: reason.usual, range })];
+  const meaning = t(locale, `badge.energyMeaning.${reason.usual}` as BadgeKey);
+  const parts = [t(locale, 'badge.energyBuilding', { address: reason.address, count: reason.count, usual: reason.usual, meaning, range })];
   // ADEME periods: "avant 1948", "1948-1974", "après 2021".
   const before = /^avant\s+(\d{4})$/i.exec(reason.period ?? '');
   const after = /^apr[eè]s\s+(\d{4})$/i.exec(reason.period ?? '');
@@ -105,6 +106,13 @@ function energyText(reason: Extract<Reason, { type: 'energy-records' }>, locale:
   if (before) parts.push(t(locale, 'badge.energyBuiltBefore', { year: before[1]! }));
   else if (after) parts.push(t(locale, 'badge.energyBuiltAfter', { year: after[1]! }));
   else if (between) parts.push(t(locale, 'badge.energyBuiltBetween', { from: between[1]!, to: between[2]! }));
+  const euros = (n: number) => formatNumber(locale, n, 0);
+  if (reason.cost && reason.costPerM2 !== undefined) {
+    const surface = formatNumber(locale, reason.cost.surface, reason.cost.surface % 1 ? 1 : 0);
+    parts.push(t(locale, 'badge.energyCost', { perM2: euros(reason.costPerM2), total: euros(reason.cost.perYear), surface }));
+  } else if (reason.costPerM2 !== undefined) {
+    parts.push(t(locale, 'badge.energyCostPerM2', { perM2: euros(reason.costPerM2) }));
+  }
   if (reason.match) {
     const surface = formatNumber(locale, reason.match.surface, reason.match.surface % 1 ? 1 : 0);
     parts.push(
@@ -112,6 +120,11 @@ function energyText(reason: Extract<Reason, { type: 'energy-records' }>, locale:
         ? t(locale, 'badge.energyMismatch', { surface, cls: reason.match.cls, year: reason.match.year, listed: reason.listed })
         : t(locale, 'badge.energyMatch', { surface, cls: reason.match.cls, year: reason.match.year }),
     );
+    if (reason.match.cost) parts.push(t(locale, 'badge.energyMatchCost', { cost: euros(reason.match.cost) }));
+  }
+  if (reason.rentalBan) {
+    const banned = new Date().getFullYear() >= reason.rentalBan.year;
+    parts.push(t(locale, banned ? 'badge.energyRentalBanned' : 'badge.energyRentalBanFrom', { cls: reason.rentalBan.cls, year: reason.rentalBan.year }));
   }
   return parts.join(' ');
 }

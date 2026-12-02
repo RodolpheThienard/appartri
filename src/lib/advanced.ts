@@ -21,7 +21,7 @@ export const LINE_DISPLAYS = ['main', 'more', 'never'] as const;
 export type LineDisplay = (typeof LINE_DISPLAYS)[number];
 
 /** Format of the stored settings; see `sanitizeAdvanced`. */
-export const ADVANCED_VERSION = 4;
+export const ADVANCED_VERSION = 5;
 
 export interface AdvancedSettings {
   version: typeof ADVANCED_VERSION;
@@ -41,7 +41,7 @@ export function defaultAdvanced(): AdvancedSettings {
     weights: [1, 2, 3],
     vibe: { ...DEFAULT_VIBE_SCALE },
     density: { ...DEFAULT_DENSITY_LEVELS },
-    // Short badges by default: context lines behind "Show all", density (information only) never.
+    // Short badges by default: context lines behind "Show all", density and risks (information only) never.
     // Groups added later get their default here, also for settings saved before them.
     lines: {
       ...Object.fromEntries(BADGE_LINE_GROUPS.map((group) => [group, 'main'])),
@@ -53,7 +53,7 @@ export function defaultAdvanced(): AdvancedSettings {
       nearbyAmenities: 'more',
       energy: 'more',
       market: 'more',
-      risks: 'more',
+      risks: 'never',
       density: 'never',
     } as AdvancedSettings['lines'],
   };
@@ -99,8 +99,10 @@ export function sanitizeAdvanced(input: unknown): AdvancedSettings {
   // as did version 1; version 2 (unreleased) had a list of non-main groups and one choice for all.
   const lines = { ...defaults.lines };
   const stored = asRecord(a.lines);
-  if (a.version === ADVANCED_VERSION && stored) {
+  if ((a.version === ADVANCED_VERSION || a.version === 4) && stored) {
     for (const group of BADGE_LINE_GROUPS) if (LINE_DISPLAYS.includes(stored[group] as LineDisplay)) lines[group] = stored[group] as LineDisplay;
+    // Version 4 showed the risks behind "Show all" by default (v0.27–0.28): that default became "never".
+    if (a.version === 4 && stored.risks === 'more') lines.risks = 'never';
   } else if (a.version === 2 && Array.isArray(a.hiddenLines)) {
     for (const group of BADGE_LINE_GROUPS) lines[group] = a.hiddenLines.includes(group) ? (a.unselectedLines === 'hide' ? 'never' : 'more') : 'main';
   }

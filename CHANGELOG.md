@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Energy ratings say what they mean**: the building's line now explains the usual class (“mostly E, inefficient”), gives the yearly energy bill these DPEs estimate (€ per m², and for the listing's surface), the bill of the flat's own record, and when its class can no longer be let (G since 2025, F from 2028, E from 2034). Bills are ADEME's conventional estimates (standard use, prices when the DPE was made).
+- **Risks (Géorisques) hidden by default**: the line can be turned back on in the advanced settings (“Badge lines”); Géorisques is then asked only when it is shown. Settings that kept the former default are switched to the new one.
+
 ## [0.28.0] - 2026-12-02
 
 ### Changed

@@ -1,5 +1,5 @@
 {
- "total": 33,
+ "total": 34,
  "results": [
   {
    "adresse_ban": "66 Rue de Rivoli 75004 Paris",
@@ -7,7 +7,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2022-07-11",
    "surface_habitable_logement": 87.6,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 1579.8
   },
   {
    "adresse_ban": "66 Rue de Rivoli 75004 Paris",
@@ -15,7 +16,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2025-08-27",
    "surface_habitable_logement": 53.2,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 1471.1
   },
   {
    "adresse_ban": "66 Rue de Rivoli 75004 Paris",
@@ -23,7 +25,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2024-06-29",
    "surface_habitable_logement": 54.9,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 850.5
   },
   {
    "adresse_ban": "66 Rue de Rivoli 75004 Paris",
@@ -31,7 +34,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2025-02-03",
    "surface_habitable_logement": 78.7,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 2075.3
   },
   {
    "adresse_ban": "66 Rue de Rivoli 75004 Paris",
@@ -39,7 +43,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2026-09-07",
    "surface_habitable_logement": 51.7,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 1284
   },
   {
    "adresse_ban": "66 Rue de Rivoli 75004 Paris",
@@ -47,7 +52,17 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2026-09-22",
    "surface_habitable_logement": 82.4,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 1872.8
+  },
+  {
+   "adresse_ban": "66 Rue de Rivoli 75004 Paris",
+   "_geopoint": "48.85744301242782,2.3522250548409063",
+   "periode_construction": "avant 1948",
+   "date_etablissement_dpe": "2026-11-26",
+   "surface_habitable_logement": 79.2,
+   "etiquette_dpe": "E",
+   "cout_total_5_usages": 2739.6
   },
   {
    "adresse_ban": "1 Rue du Temple 75004 Paris",
@@ -55,7 +70,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2023-03-27",
    "surface_habitable_logement": 20.3,
-   "etiquette_dpe": "E"
+   "etiquette_dpe": "E",
+   "cout_total_5_usages": 678.3
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -63,7 +79,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2026-01-18",
    "surface_habitable_logement": 72.9,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 1732.8
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -71,7 +88,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2022-04-26",
    "surface_habitable_logement": 178.1,
-   "etiquette_dpe": "E"
+   "etiquette_dpe": "E",
+   "cout_total_5_usages": 3308
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -79,7 +97,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2023-07-28",
    "surface_habitable_logement": 52.2,
-   "etiquette_dpe": "F"
+   "etiquette_dpe": "F",
+   "cout_total_5_usages": 1523.3
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -87,7 +106,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2024-01-29",
    "surface_habitable_logement": 52.8,
-   "etiquette_dpe": "G"
+   "etiquette_dpe": "G",
+   "cout_total_5_usages": 1941.5
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -95,7 +115,8 @@
    "periode_construction": "1948-1974",
    "date_etablissement_dpe": "2024-02-04",
    "surface_habitable_logement": 103.5,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 2198.1
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -103,7 +124,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2024-03-19",
    "surface_habitable_logement": 30,
-   "etiquette_dpe": "E"
+   "etiquette_dpe": "E",
+   "cout_total_5_usages": 888.9
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -111,7 +133,8 @@
    "periode_construction": "1948-1974",
    "date_etablissement_dpe": "2024-02-04",
    "surface_habitable_logement": 103.5,
-   "etiquette_dpe": "E"
+   "etiquette_dpe": "E",
+   "cout_total_5_usages": 2426
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -119,7 +142,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2024-01-29",
    "surface_habitable_logement": 29,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 630.8
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -127,7 +151,8 @@
    "periode_construction": "1948-1974",
    "date_etablissement_dpe": "2024-08-20",
    "surface_habitable_logement": 78,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 1613.9
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -135,7 +160,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2025-12-10",
    "surface_habitable_logement": 20.2,
-   "etiquette_dpe": "E"
+   "etiquette_dpe": "E",
+   "cout_total_5_usages": 864.3
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -143,7 +169,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2026-07-20",
    "surface_habitable_logement": 42.1,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 1144.4
   },
   {
    "adresse_ban": "68 Rue de Rivoli 75004 Paris",
@@ -151,7 +178,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2026-09-30",
    "surface_habitable_logement": 103.1,
-   "etiquette_dpe": "F"
+   "etiquette_dpe": "F",
+   "cout_total_5_usages": 3975.7
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -159,7 +187,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2021-11-08",
    "surface_habitable_logement": 20.5,
-   "etiquette_dpe": "E"
+   "etiquette_dpe": "E",
+   "cout_total_5_usages": 683.9
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -167,7 +196,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2023-06-28",
    "surface_habitable_logement": 40.5,
-   "etiquette_dpe": "F"
+   "etiquette_dpe": "F",
+   "cout_total_5_usages": 1350.1
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -175,7 +205,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2023-01-19",
    "surface_habitable_logement": 36.8,
-   "etiquette_dpe": "G"
+   "etiquette_dpe": "G",
+   "cout_total_5_usages": 2076.2
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -183,7 +214,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2023-09-14",
    "surface_habitable_logement": 16.6,
-   "etiquette_dpe": "E"
+   "etiquette_dpe": "E",
+   "cout_total_5_usages": 618.9
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -191,7 +223,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2023-07-25",
    "surface_habitable_logement": 35.3,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 691.4
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -199,7 +232,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2023-07-25",
    "surface_habitable_logement": 35.3,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 691.1
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -207,7 +241,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2023-07-25",
    "surface_habitable_logement": 35.3,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 693.1
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -215,7 +250,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2025-11-08",
    "surface_habitable_logement": 137.2,
-   "etiquette_dpe": "C"
+   "etiquette_dpe": "C",
+   "cout_total_5_usages": 1752.9
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -223,7 +259,8 @@
    "periode_construction": "1948-1974",
    "date_etablissement_dpe": "2025-07-25",
    "surface_habitable_logement": 55,
-   "etiquette_dpe": "C"
+   "etiquette_dpe": "C",
+   "cout_total_5_usages": 954.6
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -231,7 +268,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2025-11-09",
    "surface_habitable_logement": 44,
-   "etiquette_dpe": "C"
+   "etiquette_dpe": "C",
+   "cout_total_5_usages": 749.3
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -239,7 +277,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2025-11-08",
    "surface_habitable_logement": 93.2,
-   "etiquette_dpe": "C"
+   "etiquette_dpe": "C",
+   "cout_total_5_usages": 1340
   },
   {
    "adresse_ban": "3 Rue du Temple 75004 Paris",
@@ -247,7 +286,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2026-08-25",
    "surface_habitable_logement": 42.9,
-   "etiquette_dpe": "E"
+   "etiquette_dpe": "E",
+   "cout_total_5_usages": 1452.4
   },
   {
    "adresse_ban": "2 Rue du Temple 75004 Paris",
@@ -255,7 +295,8 @@
    "periode_construction": "1948-1974",
    "date_etablissement_dpe": "2026-08-25",
    "surface_habitable_logement": 46.7,
-   "etiquette_dpe": "D"
+   "etiquette_dpe": "D",
+   "cout_total_5_usages": 1009.4
   },
   {
    "adresse_ban": "70 Rue de Rivoli 75004 Paris",
@@ -263,7 +304,8 @@
    "periode_construction": "avant 1948",
    "date_etablissement_dpe": "2023-04-12",
    "surface_habitable_logement": 71,
-   "etiquette_dpe": "C"
+   "etiquette_dpe": "C",
+   "cout_total_5_usages": 860.8
   }
  ]
 }

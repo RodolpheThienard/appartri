@@ -24,7 +24,8 @@ export interface ApiSource {
 }
 
 /** ADEME energy ratings (DATA-02): records change slowly. */
-export const DPE_SOURCE: ApiSource = { name: 'ademe-dpe', ttlDays: 30, minIntervalMs: 300 };
+// Name changed when the records got their estimated bill (v0.29): older answers are dropped.
+export const DPE_SOURCE: ApiSource = { name: 'ademe-dpe2', ttlDays: 30, minIntervalMs: 300 };
 /** Géoplateforme street geocoding (GEO-02): streets do not move. */
 export const STREET_SOURCE: ApiSource = { name: 'geopf-street', ttlDays: 90, minIntervalMs: 150 };
 /** IGN API Carto cadastre (DATA-03): parcels do not move. */

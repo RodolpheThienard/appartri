@@ -347,11 +347,11 @@ describe('listings placed by hand', () => {
     };
     const profile = sanitizeProfile({ criteria: { noise: { value: 65, weight: 2 } }, advanced: { version: 4, lines: { nearbyShops: 'never', markets: 'never', nearbyAmenities: 'never' } } });
     const nearby = await fetchNearby(SORBONNE, profile, send as never);
-    // Risks are shown by default; sales nearby only for a listing for sale, energy ratings at an exact position.
-    expect(asked.sort()).toEqual(['density-at', 'noise-at', 'risks-at']);
+    // Risks are never shown by default; sales nearby only for a listing for sale, energy ratings at an exact position.
+    expect(asked.sort()).toEqual(['density-at', 'noise-at']);
     asked.length = 0;
     await fetchNearby(SORBONNE, profile, send as never, true, true);
-    expect(asked.sort()).toEqual(['density-at', 'energy-at', 'market-at', 'noise-at', 'risks-at']);
+    expect(asked.sort()).toEqual(['density-at', 'energy-at', 'market-at', 'noise-at']);
     const none = sanitizeProfile({ criteria: { noise: { value: 65, weight: 2 } }, advanced: { version: 4, lines: { nearbyShops: 'never', markets: 'never', nearbyAmenities: 'never', risks: 'never' } } });
     asked.length = 0;
     await fetchNearby(SORBONNE, none, send as never);
