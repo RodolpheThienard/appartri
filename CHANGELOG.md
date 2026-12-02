@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-02
+
 ### Added
 - **Parks, health and activities** (Île-de-France): a criterion “each of these within N minutes on foot” in the Neighborhood section, for parks, pharmacies, doctors, sports facilities, public swimming pools, cinemas, libraries and theatres, with one badge line per kind. Parks are measured to their edge, not their center.
 - “Around on foot” information line in every badge (nearest park, pharmacy, doctor… of each kind within 20 minutes), in “Show all” by default, with its own choice on the advanced settings page.
@@ -325,7 +327,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/RodolpheThienard/appartri/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/RodolpheThienard/appartri/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/RodolpheThienard/appartri/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/RodolpheThienard/appartri/compare/v0.22.0...v0.22.1
