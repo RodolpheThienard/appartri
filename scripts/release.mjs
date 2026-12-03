@@ -99,6 +99,9 @@ run('git', ['add', 'VERSION', 'package.json', 'package-lock.json', 'README.md', 
 run('git', ['commit', '-m', `Release v${next}`]);
 run('git', ['tag', '-a', `v${next}`, '-m', `v${next}`]);
 console.log(`release: committed and tagged v${next}.`);
+// The local build (.output/firefox-mv3, loaded in Firefox) and the AMO archives get the new version.
+run('npm', ['run', 'zip'], { inherit: true });
+console.log(`release: built .output/firefox-mv3 and .output/appartri-${next}-firefox.zip.`);
 
 if (push) {
   run('git', ['push', 'origin', 'main', '--follow-tags'], { inherit: true });
