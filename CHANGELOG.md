@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-03
+
 ### Added
 - **Wanted area from my places**: in “My areas”, **Wanted area: all my places reachable** adds the area where every one of your places is within its travel time or distance (the most restrictive of them), drawn on the map and following your places. A listing in it is no longer “outside all your wanted areas” for lack of a drawn area.
 
@@ -381,7 +383,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.30.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/RodolpheThienard/appartri/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/RodolpheThienard/appartri/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/RodolpheThienard/appartri/compare/v0.29.1...v0.30.0
 [0.29.1]: https://github.com/RodolpheThienard/appartri/compare/v0.29.0...v0.29.1
