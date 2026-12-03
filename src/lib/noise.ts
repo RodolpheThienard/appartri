@@ -97,6 +97,9 @@ export interface NoiseMaps {
 const read = (fine: NoiseGrid | null | undefined, outer: NoiseGrid | null | undefined, point: LngLat) =>
   (fine ? loudestAt(fine, point, FACADE_RADIUS) : undefined) ?? (outer ? loudestAt(outer, point, 0) : undefined);
 
+/** The point lies outside what the fine map covers: the Île-de-France maps are needed. */
+export const needsOuterNoise = (fine: NoiseGrid | null, point: LngLat) => !fine || loudestAt(fine, point, FACADE_RADIUS) === undefined;
+
 /** Day and night levels at a listing, from the Grand Paris maps or else the Île-de-France ones. */
 export function noiseLookup(maps: NoiseMaps, point: LngLat): NoiseLookup {
   const day = decodeNoise(read(maps.day, maps.dayOuter, point) ?? 0);

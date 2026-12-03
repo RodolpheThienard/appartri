@@ -31,6 +31,7 @@ import {
   NOISE_OUTER_NIGHT_PATH,
   NOISE_OUTER_PATH,
   NOISE_PATH,
+  needsOuterNoise,
   noiseLookup,
 } from '@/lib/noise';
 import { loadGrid, type Grid } from '@/lib/raster';
@@ -147,7 +148,7 @@ function gridLoader(path: PublicPath, metaPath: PublicPath): () => Promise<Grid 
       }));
 }
 // Noise, day and night: Grand Paris maps (~2.3 MB decoded each) and Île-de-France maps (50 m,
-// ~8 MB decoded each). Vibe: two maps of ~2 MB decoded each.
+// ~8 MB decoded each, loaded only for a listing outside the Grand Paris ones). Vibe: two maps of ~2 MB decoded each.
 const loadNoise = gridLoader(NOISE_PATH, NOISE_META_PATH);
 const loadNoiseOuter = gridLoader(NOISE_OUTER_PATH, NOISE_OUTER_META_PATH);
 const loadNoiseNight = gridLoader(NOISE_NIGHT_PATH, NOISE_NIGHT_META_PATH);
@@ -187,9 +188,13 @@ export default defineBackground(() => {
     if (message.type === 'noise-at') {
       if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);
       const point = message.lngLat;
-      return Promise.all([loadNoise(), loadNoiseOuter(), loadNoiseNight(), loadNoiseNightOuter()]).then(([day, dayOuter, night, nightOuter]) =>
-        day || dayOuter ? noiseLookup({ day, dayOuter, night, nightOuter }, [point[0], point[1]]) : null,
-      );
+      const at: LngLat = [point[0], point[1]];
+      // The Île-de-France maps (~16 MB decoded) only for a listing outside the Grand Paris ones.
+      return Promise.all([loadNoise(), loadNoiseNight()]).then(async ([day, night]) => {
+        if (!needsOuterNoise(day, at)) return noiseLookup({ day, dayOuter: null, night, nightOuter: null }, at);
+        const [dayOuter, nightOuter] = await Promise.all([loadNoiseOuter(), loadNoiseNightOuter()]);
+        return day || dayOuter ? noiseLookup({ day, dayOuter, night, nightOuter }, at) : null;
+      });
     }
     if (message.type === 'vibe-at') {
       if (!isValidLngLat(message.lngLat)) return Promise.resolve(null);

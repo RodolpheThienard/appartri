@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Lighter background**: the gradient maps decode several times faster (Île-de-France noise map: ~250 → ~60 ms), and the Île-de-France noise maps (~16 MB once decoded) are loaded only for a listing outside the Grand Paris ones. Each time Firefox wakes the extension up after a pause, scoring a Paris page takes a fraction of the time and memory it did.
+
 ## [0.29.0] - 2026-12-02
 
 ### Changed

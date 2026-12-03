@@ -1065,7 +1065,8 @@ describe('Extension on Firefox', () => {
       await driver.switchTo().window(listTab);
       // Jardin des Plantes (Paris 5e): Grand Paris maps, day and night; Versailles: the Île-de-France maps.
       await driver.wait(async () => /Noise (below 55|\d\d–\d\d) dB.*, at night (below 50|\d\d–\d\d) dB/.test(await badgeText('lbc:1000000001')), 10_000);
-      expect(await badgeText('lbc:1000000002')).toMatch(/Noise (below 55|\d\d–\d\d) dB/);
+      // Versailles: the Île-de-France maps are loaded only now (outside the Grand Paris ones).
+      await driver.wait(async () => /Noise (below 55|\d\d–\d\d) dB/.test(await badgeText('lbc:1000000002')), 10_000);
       expect(await badgeText('lbc:1000000002')).not.toContain('no map here');
 
       // The gradient map, shown on demand.

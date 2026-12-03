@@ -69,41 +69,39 @@ export async function decodeGrayPng(bytes: Uint8Array): Promise<{ width: number;
   const compressed = new Blob(idat as BlobPart[]).stream().pipeThrough(new DecompressionStream('deflate'));
   const raw = new Uint8Array(await new Response(compressed).arrayBuffer());
   if (raw.length < (width + 1) * height) throw new Error('truncated PNG');
+  // Unfilter row by row (the filter is per row; the maps use "none" and "up"): a per-pixel switch
+  // made decoding the 50 m noise map ~50× slower.
   const data = new Uint8Array(width * height);
   for (let row = 0; row < height; row++) {
-    const filter = raw[row * (width + 1)]!;
-    const line = row * (width + 1) + 1;
-    for (let col = 0; col < width; col++) {
-      const x = raw[line + col]!;
-      const left = col > 0 ? data[row * width + col - 1]! : 0;
-      const up = row > 0 ? data[(row - 1) * width + col]! : 0;
-      const upLeft = row > 0 && col > 0 ? data[(row - 1) * width + col - 1]! : 0;
-      let value: number;
-      switch (filter) {
-        case 0:
-          value = x;
-          break;
-        case 1:
-          value = x + left;
-          break;
-        case 2:
-          value = x + up;
-          break;
-        case 3:
-          value = x + ((left + up) >> 1);
-          break;
-        case 4: {
-          const p = left + up - upLeft;
-          const pa = Math.abs(p - left);
-          const pb = Math.abs(p - up);
-          const pc = Math.abs(p - upLeft);
-          value = x + (pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft);
-          break;
+    const src = row * (width + 1) + 1;
+    const dst = row * width;
+    const prev = dst - width;
+    const filter = raw[src - 1]!;
+    const line = raw.subarray(src, src + width);
+    if (filter === 0 || (filter === 2 && row === 0)) {
+      data.set(line, dst);
+    } else if (filter === 1) {
+      let left = 0;
+      for (let col = 0; col < width; col++) data[dst + col] = left = (line[col]! + left) & 0xff;
+    } else if (filter === 2) {
+      for (let col = 0; col < width; col++) data[dst + col] = line[col]! + data[prev + col]!;
+    } else if (filter === 3 || filter === 4) {
+      for (let col = 0; col < width; col++) {
+        const left = col > 0 ? data[dst + col - 1]! : 0;
+        const up = row > 0 ? data[prev + col]! : 0;
+        if (filter === 3) {
+          data[dst + col] = line[col]! + ((left + up) >> 1);
+          continue;
         }
-        default:
-          throw new Error(`PNG filter ${filter}`);
+        const upLeft = row > 0 && col > 0 ? data[prev + col - 1]! : 0;
+        const p = left + up - upLeft;
+        const pa = Math.abs(p - left);
+        const pb = Math.abs(p - up);
+        const pc = Math.abs(p - upLeft);
+        data[dst + col] = line[col]! + (pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft);
       }
-      data[row * width + col] = value & 0xff;
+    } else {
+      throw new Error(`PNG filter ${filter}`);
     }
   }
   return { width, height, data };
