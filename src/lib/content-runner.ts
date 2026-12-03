@@ -17,7 +17,7 @@
  * listing-related nodes, our badges or a new URL count), and the work runs when the browser is idle.
  */
 import { browser } from 'wxt/browser';
-import { BADGE_TAG, CARD_BADGE_TAG, removeBadge, renderCardBadges, renderFloatingBadge, arrangeLines, type BadgeActions } from './badge';
+import { BADGE_TAG, CARD_BADGE_TAG, removeBadge, renderCardBadges, renderFloatingBadge, arrangeLines, condenseForCard, type BadgeActions } from './badge';
 import type { LngLat } from './geo';
 import type { Isochrone } from './isochrone';
 import { resolveLocale, type Locale } from './i18n-core';
@@ -311,7 +311,7 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
   const updateCards = (locale: Locale) => {
     const badges = site.parseSearch(document).map(({ listing, card }) => {
       const { result, key, point } = score(listing);
-      return { card, listingId: listing.id, key: `${key}|${placements[listing.id] !== undefined}`, result: arrangeLines(result, profile.advanced.lines), actions: () => actions(listing, point) };
+      return { card, listingId: listing.id, key: `${key}|${placements[listing.id] !== undefined}`, result: condenseForCard(arrangeLines(result, profile.advanced.lines), profile.advanced.cardLines), actions: () => actions(listing, point) };
     });
     renderCardBadges(badges, locale);
   };

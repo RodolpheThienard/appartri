@@ -6,7 +6,7 @@
 import '@fontsource-variable/space-grotesk';
 import '../options/style.css';
 import { browser } from 'wxt/browser';
-import { BADGE_LINE_GROUPS, LINE_DISPLAYS, defaultAdvanced, MAX_WEIGHT_POINTS, sanitizeAdvanced, weightShares, type AdvancedSettings } from '@/lib/advanced';
+import { BADGE_LINE_GROUPS, LINE_DISPLAYS, defaultAdvanced, MAX_CARD_LINES, MAX_WEIGHT_POINTS, sanitizeAdvanced, weightShares, type AdvancedSettings } from '@/lib/advanced';
 import { DENSITY_LEVELS } from '@/lib/density';
 import { resolveLocale, t, translatePage, type Locale, type MessageKey } from '@/lib/i18n';
 import type { Profile } from '@/lib/profile';
@@ -108,6 +108,14 @@ function renderLines(): void {
   );
 }
 
+function renderCardLines(): void {
+  $('card-lines-field').replaceChildren(
+    numberField(tr('advanced.cardLines'), profile.advanced.cardLines, { min: 1, max: MAX_CARD_LINES, step: 1, id: 'card-lines' }, (value) => {
+      pending.cardLines = value;
+    }),
+  );
+}
+
 function renderVibe(): void {
   const fields: [keyof VibeScale, number, number][] = [
     ['barPoints', 10, 0.5],
@@ -152,6 +160,7 @@ function render(): void {
   renderWeights();
   renderShares();
   renderLines();
+  renderCardLines();
   renderVibe();
   renderDensity();
 }

@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Shorter result cards**: on a search page, a badge's details show only its 3 most important lines (areas missed, deal-breakers and criteria not met first); the others are behind “Show all”, and the listing page still shows everything. The number is on the advanced settings page. The details no longer run off the bottom of the card (they scroll), and the badge text no longer falls back to an odd font on some Linux systems.
+
 ## [0.30.1] - 2026-12-03
 
 ### Added

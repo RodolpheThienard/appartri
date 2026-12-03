@@ -25,6 +25,7 @@ describe('advanced settings', () => {
       vibe: { barPoints: 2, foodPoints: 1, latePoints: 2, calmMax: 10, livelyMin: 50 },
       density: { residential: 500, urban: 8000, dense: 15000, veryDense: 30000 },
       lines: { location: 'more', zones: 'main', places: 'main', criteria: 'main', shops: 'main', noise: 'more', vibe: 'more', amenities: 'main', nearbyShops: 'more', markets: 'more', nearbyAmenities: 'more', energy: 'more', market: 'more', risks: 'never', density: 'never' },
+      cardLines: 3,
     });
     // An older profile gets them, and scores as before.
     expect(sanitizeProfile({ criteria }).advanced).toEqual(defaultAdvanced());
@@ -46,6 +47,13 @@ describe('advanced settings', () => {
     // Settings saved before a group existed: its default.
     expect(sanitizeAdvanced({ version: 4, lines: { noise: 'main' } }).lines.nearbyShops).toBe('more');
     expect(sanitizeAdvanced({ version: 4, lines: { density: 'main', vibe: 'main' } }).lines).toMatchObject({ density: 'main', vibe: 'main', noise: 'more' });
+  });
+
+  it('keep the number of lines of a result card within 1–30', () => {
+    expect(sanitizeAdvanced({ version: 5 }).cardLines).toBe(3);
+    expect(sanitizeAdvanced({ version: 5, cardLines: 0 }).cardLines).toBe(1);
+    expect(sanitizeAdvanced({ version: 5, cardLines: 7.6 }).cardLines).toBe(8);
+    expect(sanitizeAdvanced({ version: 5, cardLines: 'x' }).cardLines).toBe(3);
   });
 
   it('hide the risks of settings saved with their former default (version 4), keep other choices', () => {

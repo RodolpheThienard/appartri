@@ -313,6 +313,7 @@
   "advanced.weights.none": "Aucun lieu ni critère pour l’instant.",
   "advanced.lines.title": "Lignes des pastilles sur les portails",
   "advanced.lines.hint": "Pour chaque type de ligne : toujours affichée, affichée après un clic sur « Tout afficher » dans la pastille, ou jamais affichée. La note et la couleur ne changent pas. Par défaut, le détail de la position, le bruit et l’ambiance sont dans « Tout afficher », et la densité de population n’est jamais affichée.",
+  "advanced.cardLines": "Lignes affichées sur une annonce de la liste de résultats avant « Tout afficher » (les plus importantes d’abord : critères éliminatoires et critères non remplis). La page de l’annonce les montre toutes.",
   "advanced.lines.location": "Comment la position a été trouvée (approximative, quartier, placée à la main)",
   "advanced.lines.zones": "Zones",
   "advanced.lines.places": "Lieux et temps de trajet",

@@ -83,6 +83,45 @@ export function arrangeLines(result: ScoreResult, lines: Partial<Record<BadgeLin
   return { ...result, reasons: result.reasons.filter((reason) => display(reason) === 'main'), ...(folded.length ? { folded } : {}) };
 }
 
+/**
+ * Rank of a line on a result card: what makes the listing fail first (status lines, areas missed,
+ * deal-breakers not met), then criteria not met, then data missing, then the rest.
+ */
+function cardRank(reason: Reason): number {
+  switch (reason.type) {
+    case 'no-criteria':
+    case 'location-unknown':
+    case 'location-pending':
+    case 'location-unavailable':
+    case 'zone-outside-all':
+    case 'zone-excluded':
+      return 0;
+  }
+  if ('ok' in reason && reason.ok === false) return reason.dealBreaker ? 0 : 1;
+  if (reason.type.endsWith('-unknown')) return 2;
+  return 3;
+}
+
+/**
+ * A result card keeps its `max` most important lines (in their usual order); the others go behind
+ * "Show all", before the lines folded there already. The listing page keeps every line.
+ */
+export function condenseForCard(result: ScoreResult, max: number): ScoreResult {
+  if (result.reasons.length <= max) return result;
+  const kept = new Set(
+    result.reasons
+      .map((reason, i) => ({ rank: cardRank(reason), i }))
+      .sort((a, b) => a.rank - b.rank || a.i - b.i)
+      .slice(0, max)
+      .map(({ i }) => i),
+  );
+  return {
+    ...result,
+    reasons: result.reasons.filter((_, i) => kept.has(i)),
+    folded: [...result.reasons.filter((_, i) => !kept.has(i)), ...(result.folded ?? [])],
+  };
+}
+
 /** Days a market is held: "Wed, Sat", "every day" (mask: bit 0 Monday … bit 6 Sunday). */
 export function marketDaysText(mask: number, locale: Locale): string {
   if ((mask & 127) === 127) return t(locale, 'badge.everyDay');
@@ -287,7 +326,7 @@ export function describeReason(reason: Reason, locale: Locale): string {
 const STYLE = `
 :host { all: initial; }
 .badge {
-  font: 500 13px/1.4 'Space Grotesk', system-ui, sans-serif; color: #141414;
+  font: 500 13px/1.4 'Space Grotesk', ui-sans-serif, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'DejaVu Sans', sans-serif; color: #141414;
   background: #fbf3e9; border: 2.5px solid #141414; border-radius: 12px;
   box-shadow: 4px 4px 0 #141414; max-width: 340px;
   transition: transform 80ms ease, box-shadow 80ms ease;
@@ -317,6 +356,7 @@ const STYLE = `
   background: #ffffff; border: 2px solid #141414; border-radius: 8px;
 }
 .badge:hover .details, .badge:focus-within .details { display: block; }
+.card .details { max-height: 230px; overflow-y: auto; overscroll-behavior: contain; }
 .details li { margin: 3px 0; }
 .details li.more { display: none; color: #4a4640; }
 .expanded .details li.more { display: list-item; }

@@ -31,7 +31,12 @@ export interface AdvancedSettings {
   density: DensityLevels;
   /** Where each group of badge lines shows on the portals. */
   lines: Record<BadgeLineGroup, LineDisplay>;
+  /** Lines a result card shows before "Show all", the most important first (the listing page shows all). */
+  cardLines: number;
 }
+
+export const DEFAULT_CARD_LINES = 3;
+export const MAX_CARD_LINES = 30;
 
 export const MAX_WEIGHT_POINTS = 100;
 
@@ -56,6 +61,7 @@ export function defaultAdvanced(): AdvancedSettings {
       risks: 'never',
       density: 'never',
     } as AdvancedSettings['lines'],
+    cardLines: DEFAULT_CARD_LINES,
   };
 }
 
@@ -106,7 +112,8 @@ export function sanitizeAdvanced(input: unknown): AdvancedSettings {
   } else if (a.version === 2 && Array.isArray(a.hiddenLines)) {
     for (const group of BADGE_LINE_GROUPS) lines[group] = a.hiddenLines.includes(group) ? (a.unselectedLines === 'hide' ? 'never' : 'more') : 'main';
   }
-  return { version: ADVANCED_VERSION, weights, vibe, density, lines };
+  const cardLines = Math.round(num(a.cardLines, 1, MAX_CARD_LINES, DEFAULT_CARD_LINES));
+  return { version: ADVANCED_VERSION, weights, vibe, density, lines, cardLines };
 }
 
 /** Points of an importance level (1 low, 2 medium, 3 high). */
