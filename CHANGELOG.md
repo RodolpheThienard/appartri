@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-03
+
 ### Added
 - **Weekly check on the real portals** (CORE-14): every Monday the CI opens a search page and a listing on each portal with the extension and fails, with screenshots, when the badges stop appearing (a portal changed its pages). A portal that shows its anti-bot page to the CI is reported as blocked and skipped: today SeLoger and Leboncoin do, so only Bien'ici is checked automatically.
 
@@ -373,7 +375,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.30.1...HEAD
+[0.30.1]: https://github.com/RodolpheThienard/appartri/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/RodolpheThienard/appartri/compare/v0.29.1...v0.30.0
 [0.29.1]: https://github.com/RodolpheThienard/appartri/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/RodolpheThienard/appartri/compare/v0.28.0...v0.29.0
