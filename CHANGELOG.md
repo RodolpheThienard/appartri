@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-03
+
 ### Changed
 - The “all my places reachable” area is now a box under “My places” (it was a button in “My areas”).
 
@@ -386,7 +388,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.31.1...HEAD
+[0.31.1]: https://github.com/RodolpheThienard/appartri/compare/v0.31.0...v0.31.1
 [0.31.0]: https://github.com/RodolpheThienard/appartri/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/RodolpheThienard/appartri/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/RodolpheThienard/appartri/compare/v0.29.1...v0.30.0
