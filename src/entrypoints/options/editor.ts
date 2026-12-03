@@ -11,7 +11,7 @@
 import { Marker, type GeoJSONSource, type Map, type MapMouseEvent } from 'maplibre-gl';
 import { distanceKm, type LngLat } from '@/lib/geo';
 import { formatDecimal, parseDecimal, t, type Locale, type MessageKey } from '@/lib/i18n';
-import { PRIM_SIGNUP_URL } from '@/lib/isochrone';
+import { PRIM_SIGNUP_URL, type Isochrone } from '@/lib/isochrone';
 import type { PlacementTarget } from '@/lib/placements';
 import {
   DEFAULT_MAX_DISTANCE_KM,
@@ -30,9 +30,10 @@ import {
   type Zone,
 } from '@/lib/profile';
 import { searchAddresses, searchAddressesAndStops, type SearchResult } from '@/lib/search';
-import { placeListing, savePlaces, saveThresholds, saveZones } from '@/lib/storage';
+import { loadIsochrones, placeListing, savePlaces, saveThresholds, saveZones, watchIsochrones } from '@/lib/storage';
 import { $, clamp, el } from './dom';
 import { IsochroneManager } from './isochrones';
+import { PlacesAreaLayer } from './places-area-layer';
 import { SearchBox } from './search-box';
 
 type Mode =
@@ -49,6 +50,9 @@ export class Editor {
   private markers = new globalThis.Map<string, Marker>();
   private searchBoxes: SearchBox[] = [];
   private isochrones: IsochroneManager;
+  /** The places' area (zone of shape `places`), drawn from the stored reachable areas. */
+  private placesArea: PlacesAreaLayer;
+  private storedIsochrones: Record<string, Isochrone> = {};
 
   constructor(
     private profile: Profile,
@@ -86,6 +90,18 @@ export class Editor {
     this.mountSearchBoxes();
     if (map) this.bindMap(map);
     this.isochrones = new IsochroneManager(map, () => this.renderPlaceStatuses());
+    this.placesArea = new PlacesAreaLayer(map);
+    $('add-places-zone').addEventListener('click', () => {
+      if (this.profile.places.length === 0 || this.profile.zones.some((z) => z.shape.type === 'places')) return;
+      const zone: Zone = { id: crypto.randomUUID(), name: t(this.locale, 'options.zones.placesName'), kind: 'include', shape: { type: 'places' } };
+      this.setZones([...this.profile.zones, zone]);
+    });
+    const setIsochrones = (isochrones: Record<string, Isochrone>) => {
+      this.storedIsochrones = isochrones;
+      this.updatePlacesArea();
+    };
+    void loadIsochrones().then(setIsochrones);
+    watchIsochrones(setIsochrones);
     this.render();
     void this.isochrones.sync(profile.places);
   }
@@ -275,12 +291,14 @@ export class Editor {
   private zonesGeoJson(): GeoJSON.FeatureCollection {
     return {
       type: 'FeatureCollection',
-      features: this.profile.zones.map((zone) => {
+      features: this.profile.zones.flatMap((zone) => {
         const ring = zoneOutline(zone);
+        // The places' area is drawn apart (PlacesAreaLayer).
+        if (ring.length === 0) return [];
         return {
           type: 'Feature',
           properties: { kind: zone.kind, name: zone.name },
-          geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]!]] },
+          geometry: { type: 'Polygon' as const, coordinates: [[...ring, ring[0]!]] },
         };
       }),
     };
@@ -301,6 +319,17 @@ export class Editor {
 
   private updateDraft(): void {
     (this.map?.getSource(DRAFT_SOURCE) as GeoJSONSource | undefined)?.setData(this.draftGeoJson());
+  }
+
+  private updatePlacesArea(): void {
+    this.placesArea.update(
+      this.profile.zones.find((z) => z.shape.type === 'places'),
+      this.profile.places,
+      this.storedIsochrones,
+    );
+    const button = $<HTMLButtonElement>('add-places-zone');
+    button.disabled = this.profile.places.length === 0;
+    button.hidden = this.profile.zones.some((z) => z.shape.type === 'places');
   }
 
   private updateZonesLayer(): void {
@@ -347,6 +376,9 @@ export class Editor {
     void savePlaces(places);
     this.updateMarkers();
     void this.isochrones.sync(places);
+    this.updatePlacesArea();
+    // Its card counts the places.
+    if (this.profile.zones.some((z) => z.shape.type === 'places')) this.renderZones();
     if (rerender) this.renderPlaces();
   }
 
@@ -354,6 +386,7 @@ export class Editor {
     this.profile.zones = zones;
     void saveZones(zones);
     this.updateZonesLayer();
+    this.updatePlacesArea();
     if (rerender) this.renderZones();
   }
 
@@ -511,6 +544,9 @@ export class Editor {
         name.addEventListener('change', () => this.updateZone(zone.id, (z) => ({ ...z, name: name.value.trim() || zone.name })));
 
         const fields: HTMLElement[] = [];
+        if (zone.shape.type === 'places') {
+          fields.push(el('p', { className: 'hint-text full' }, t(this.locale, 'options.zones.placesInfo', { n: this.profile.places.length })));
+        }
         if (zone.shape.type === 'circle') {
           const current = zone.shape.radiusKm;
           const radius = el('input', { type: 'text', inputMode: 'decimal', value: formatDecimal(this.locale, current) });

@@ -362,6 +362,32 @@ describe('Extension on Firefox', () => {
     await driver.findElement(By.css('#guide-hide')).click();
   });
 
+  it("adds the area where all the places are reachable, and draws it", async () => {
+    await patchStoredProfile(driver, {
+      places: [
+        { id: 'pa-work', name: 'Work', lngLat: [2.3522, 48.8566], maxDistanceKm: 3, dealBreaker: false, weight: 2 },
+        { id: 'pa-school', name: 'School', lngLat: [2.3, 48.86], maxDistanceKm: 3, dealBreaker: false, weight: 2 },
+      ],
+      zones: [],
+      mapView: { center: [2.326, 48.858], zoom: 12 },
+    });
+    await reloadOptions(driver);
+    await waitForMap(driver);
+    const button = await driver.findElement(By.css('#add-places-zone'));
+    await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', button);
+    await button.click();
+    await driver.wait(async () => (await readStoredProfile(driver))?.zones?.[0]?.shape?.type === 'places', 10_000);
+    await driver.wait(async () => (await bodyData(driver, 'places-area')) === 'drawn', 10_000);
+    expect(await driver.findElement(By.css('#add-places-zone')).getAttribute('hidden')).not.toBeNull();
+    expect(await driver.findElement(By.css('#zones-list [data-shape="places"]')).getText()).toContain('(2)');
+    if (process.env.SHOT_PLACES_AREA) {
+      await driver.sleep(1500);
+      writeFileSync(process.env.SHOT_PLACES_AREA, await driver.takeScreenshot(), 'base64');
+    }
+    await patchStoredProfile(driver, { places: [], zones: [] });
+    await reloadOptions(driver);
+  });
+
   it('adds a place by clicking on the map', async () => {
     await waitForMap(driver);
     expect(await driver.findElement(By.css('#mode-hint')).isDisplayed()).toBe(false);
@@ -484,8 +510,11 @@ describe('Extension on Firefox', () => {
       await driver.wait(async () => exported().length === 1, 10_000);
       const result = parseSettingsFile(readFileSync(resolve(DOWNLOAD_DIR, exported()[0]!), 'utf8'));
       if (!result.ok) throw new Error(`invalid export: ${result.error}`);
-      expect(result.profile.places).toEqual(stored.places);
-      expect(result.profile.zones).toEqual(stored.zones);
+      // WebDriver may drop the last digit of a coordinate read from the browser: compare to 1e-9.
+      const rounded = (value: unknown): unknown =>
+        typeof value === 'number' ? Math.round(value * 1e9) / 1e9 : Array.isArray(value) ? value.map(rounded) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, rounded(v)])) : value;
+      expect(rounded(result.profile.places)).toEqual(rounded(stored.places));
+      expect(rounded(result.profile.zones)).toEqual(rounded(stored.zones));
       // The other preferences too (what the map shows, closed sections); not the caches nor the PRIM key.
       expect(Object.keys(result.extras).sort()).toEqual(['collapsedSections', 'showAmenities', 'showDensity', 'showMarkets', 'showNoise', 'showStores', 'showVibe']);
       expect(readFileSync(resolve(DOWNLOAD_DIR, exported()[0]!), 'utf8')).not.toMatch(/prim|isochrones|geocodeCache|listingLocations/i);

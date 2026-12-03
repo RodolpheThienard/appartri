@@ -176,10 +176,21 @@ export function activeCriteria(criteria: ListingCriteria | undefined): Criterion
   return criteria ? CRITERION_KEYS.filter((key) => criteria[key] !== undefined) : [];
 }
 
-export function isInZone(point: LngLat, zone: Zone): boolean {
-  return zone.shape.type === 'polygon'
-    ? isPointInPolygon(point, zone.shape.ring)
-    : distanceKm(point, zone.shape.center) <= zone.shape.radiusKm;
+/** The listing is within the place's travel time (its isochrone; an estimate meanwhile) or distance. */
+export function reachesPlace(place: Place, point: LngLat, isochrones: Record<string, Isochrone> | undefined): boolean {
+  return placeResult(place, point, isochrones).ok;
+}
+
+/** In the area; the places' area needs the places (all reached) and their isochrones. */
+export function isInZone(point: LngLat, zone: Zone, around: { places: readonly Place[]; isochrones?: Record<string, Isochrone> } = { places: [] }): boolean {
+  switch (zone.shape.type) {
+    case 'polygon':
+      return isPointInPolygon(point, zone.shape.ring);
+    case 'circle':
+      return distanceKm(point, zone.shape.center) <= zone.shape.radiusKm;
+    case 'places':
+      return around.places.length > 0 && around.places.every((place) => reachesPlace(place, point, around.isochrones));
+  }
 }
 
 export function placeSubScore(distance: number, max: number): number {
@@ -347,17 +358,19 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
   const point = listing.location.lngLat;
 
   // Areas: hard filters.
-  const includeZones = zones.filter((z) => z.kind === 'include');
+  // The places' area means nothing without places: left out then.
+  const activeZones = zones.filter((z) => z.shape.type !== 'places' || places.length > 0);
+  const includeZones = activeZones.filter((z) => z.kind === 'include');
   if (includeZones.length > 0) {
-    const inside = includeZones.find((z) => isInZone(point, z));
+    const inside = includeZones.find((z) => isInZone(point, z, { places, isochrones: context.isochrones }));
     if (inside) reasons.push({ type: 'zone-inside', name: inside.name });
     else {
       reasons.push({ type: 'zone-outside-all' });
       dealBreakerFailed = true;
     }
   }
-  for (const zone of zones.filter((z) => z.kind === 'exclude')) {
-    if (isInZone(point, zone)) {
+  for (const zone of activeZones.filter((z) => z.kind === 'exclude')) {
+    if (isInZone(point, zone, { places, isochrones: context.isochrones })) {
       reasons.push({ type: 'zone-excluded', name: zone.name });
       dealBreakerFailed = true;
     }

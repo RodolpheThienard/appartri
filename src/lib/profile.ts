@@ -106,7 +106,9 @@ export const CRITERION_LIMITS: Record<Exclude<CriterionKey, 'energyClass'>, [num
 export type ZoneShape =
   /** Polygon ring, at least 3 points, first point not repeated. */
   | { type: 'polygon'; ring: LngLat[] }
-  | { type: 'circle'; center: LngLat; radiusKm: number };
+  | { type: 'circle'; center: LngLat; radiusKm: number }
+  /** Where every place is within its time or distance: the intersection of their reachable areas. */
+  | { type: 'places' };
 
 /** An area: listings must be inside an "include" area and outside every "exclude" one. */
 export interface Zone {
@@ -267,6 +269,7 @@ function sanitizeShape(input: unknown): ZoneShape | null {
   if (s.type === 'polygon' && Array.isArray(s.ring) && s.ring.length >= 3 && s.ring.every(isValidLngLat)) {
     return { type: 'polygon', ring: s.ring.map(([lng, lat]: LngLat): LngLat => [lng, lat]) };
   }
+  if (s.type === 'places') return { type: 'places' };
   if (s.type === 'circle' && isValidLngLat(s.center) && isFiniteNumber(s.radiusKm)) {
     return {
       type: 'circle',
@@ -286,8 +289,9 @@ export function sanitizeZone(input: unknown, index = 0): Zone | null {
   return { id: z.id, name: sanitizeName(z.name, `#${index + 1}`), kind: z.kind, shape };
 }
 
-/** Points of the zone outline (circles approximated), for map display. */
+/** Points of the zone outline (circles approximated), for map display; none for the places' area (drawn apart). */
 export function zoneOutline(zone: Zone): LngLat[] {
+  if (zone.shape.type === 'places') return [];
   return zone.shape.type === 'polygon' ? zone.shape.ring : circleRing(zone.shape.center, zone.shape.radiusKm);
 }
 
