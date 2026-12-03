@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-03
+
 ### Added
 - **Getting-started guide**: on install, the settings page opens on a short guide: let Appartri read the listing sites, add a place or an area, pick criteria, open a portal. Each step ticks itself when done; “Hide” closes it for good, and **Show the getting-started guide** (Feedback section) brings it back. Users who already set Appartri up do not see it.
 
@@ -368,7 +370,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.29.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/RodolpheThienard/appartri/compare/v0.29.1...v0.30.0
 [0.29.1]: https://github.com/RodolpheThienard/appartri/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/RodolpheThienard/appartri/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/RodolpheThienard/appartri/compare/v0.27.0...v0.28.0
