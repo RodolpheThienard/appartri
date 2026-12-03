@@ -352,6 +352,17 @@ export function saveCollapsedSections(collapsed: string[]): Promise<void> {
   return uiItem.setValue({ collapsed: [...new Set(collapsed)].sort() });
 }
 
+/** The getting-started guide of the settings page was closed by the user (kept across versions). */
+const guideHiddenItem = storage.defineItem<boolean>('local:guideHidden', { fallback: false });
+
+export async function loadGuideHidden(): Promise<boolean> {
+  return (await guideHiddenItem.getValue()) === true;
+}
+
+export function saveGuideHidden(hidden: boolean): Promise<void> {
+  return guideHiddenItem.setValue(hidden);
+}
+
 // ---- Backup: everything else stored (settings import / export) --------------------------
 
 /**

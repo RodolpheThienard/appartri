@@ -14,7 +14,7 @@ BUILD (the package is bundled and minified by Vite through WXT; nothing is obfus
 The maps and data in src/public/ (noise, density, neighborhood vibe, shops, rail network) are prebuilt from open data; the scripts that build them are in scripts/ with their sources listed in README.md and NOTICE.md. They are not rebuilt by npm run build.
 
 TESTING
-1. After install, the settings page opens. Click "Allow access" at the top (host permissions for the three sites, optional in MV3).
+1. After install, the settings page opens on a "Getting started" guide. Click "Allow access" in it (host permissions for the three sites, optional in MV3).
 2. Add a place: type an address in Paris (e.g. "10 rue de Rivoli, Paris") in the address search of the map and add it to "My places", or use "Pick on the map"; keep the default maximum distance.
 3. Open https://www.leboncoin.fr/recherche?category=9&locations=Paris (or seloger.com / bienici.com search results for Paris): every listing gets a colored dot and a score; hover it for the breakdown. Open a listing for the detail lines (risks, sales nearby, energy ratings).
 No account or key is needed. The optional PRIM key (public transport times) is a free key from prim.iledefrance-mobilites.fr; without it, times are estimated offline.

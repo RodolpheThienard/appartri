@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Getting-started guide**: on install, the settings page opens on a short guide: let Appartri read the listing sites, add a place or an area, pick criteria, open a portal. Each step ticks itself when done; “Hide” closes it for good, and **Show the getting-started guide** (Feedback section) brings it back. Users who already set Appartri up do not see it.
+
 ## [0.29.1] - 2026-12-03
 
 ### Changed

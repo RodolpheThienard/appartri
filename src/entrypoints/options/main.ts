@@ -18,8 +18,8 @@ import {
 import { baseStyle } from '@/lib/map-style';
 import { parseAroundHash, parsePlacementHash } from '@/lib/placements';
 import type { MapView } from '@/lib/profile';
-import { SITE_ORIGINS } from '@/lib/sites';
 import { loadProfile, saveLanguage, saveMapView, watchProfile } from '@/lib/storage';
+import { initGuide } from './guide';
 import { initFeedback } from './feedback';
 import { CriteriaEditor } from './criteria';
 import { Editor } from './editor';
@@ -83,25 +83,6 @@ function initLanguageSelect(): void {
   });
 }
 
-/** Shows a banner until the user lets the extension read the portals (optional on Firefox MV3). */
-async function initPermissionBanner(): Promise<void> {
-  const banner = document.getElementById('permission-banner');
-  const button = document.getElementById('grant-permission');
-  if (!banner || !button) return;
-  const refresh = async () => {
-    const granted = await browser.permissions.contains({ origins: SITE_ORIGINS });
-    banner.hidden = granted;
-    document.body.dataset.sitePermission = granted ? 'granted' : 'missing';
-  };
-  // permissions.request must run directly in the click handler (user gesture).
-  button.addEventListener('click', () => {
-    void browser.permissions.request({ origins: SITE_ORIGINS }).then(refresh);
-  });
-  browser.permissions.onAdded.addListener(() => void refresh());
-  browser.permissions.onRemoved.addListener(() => void refresh());
-  await refresh();
-}
-
 function initMap(container: HTMLElement, view: MapView, locale: Locale): Map | null {
   let map: Map;
   try {
@@ -142,7 +123,7 @@ async function init(): Promise<void> {
   const profile = await loadProfile();
   initLanguageSelect();
   const locale = applyLanguage(profile.language);
-  void initPermissionBanner();
+  void initGuide(profile);
   void initSections(() => currentLocale);
   initFeedback(() => currentLocale);
 

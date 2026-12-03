@@ -329,12 +329,37 @@ describe('Extension on Firefox', () => {
     if (process.env.SHOT_FEEDBACK) writeFileSync(process.env.SHOT_FEEDBACK, await driver.takeScreenshot(), 'base64');
   });
 
-  it('reports the SeLoger site access state', async () => {
+  it('guides the first run: site access, a place, criteria, the portals; hidden on demand and remembered', async () => {
     await waitForMap(driver);
     const state = await bodyData(driver, 'site-permission');
     expect(['granted', 'missing']).toContain(state);
-    const bannerHidden = await driver.findElement(By.css('#permission-banner')).getAttribute('hidden');
-    expect(bannerHidden !== null).toBe(state === 'granted');
+    const hidden = async (css: string) => (await driver.findElement(By.css(css)).getAttribute('hidden')) !== null;
+    // Nothing set up yet: the guide is open, the access step ticked only once granted.
+    expect(await bodyData(driver, 'guide')).toBe('open');
+    expect(await hidden('#guide')).toBe(false);
+    expect(((await driver.findElement(By.css('#guide [data-step="access"]')).getAttribute('class')) ?? '').includes('done')).toBe(state === 'granted');
+    expect(await driver.findElement(By.css('#guide [data-step="place"]')).getAttribute('class')).not.toContain('done');
+    expect(await driver.findElements(By.css('#guide-links a[href^="https://www."]'))).toHaveLength(3);
+    if (process.env.SHOT_GUIDE) writeFileSync(process.env.SHOT_GUIDE, await driver.takeScreenshot(), 'base64');
+    // The guide asks for the access itself: no banner meanwhile.
+    expect(await hidden('#permission-banner')).toBe(true);
+    // "Add a place" goes to the address search.
+    await driver.findElement(By.css('#guide-place')).click();
+    await driver.wait(async () => driver.executeScript<boolean>('return document.activeElement?.classList.contains("search-input") === true'), 5000);
+
+    await driver.findElement(By.css('#guide-hide')).click();
+    expect(await bodyData(driver, 'guide')).toBe('hidden');
+    await driver.wait(async () => (await driver.executeAsyncScript<boolean>(`const done = arguments[0]; browser.storage.local.get('guideHidden').then((r) => done(r.guideHidden === true));`)) === true, 5000);
+    // Closed: the banner asks for the access while it is missing.
+    expect(await hidden('#permission-banner')).toBe(state === 'granted');
+    await reloadOptions(driver);
+    expect(await bodyData(driver, 'guide')).toBe('hidden');
+    // Reopened from the Feedback section, then closed again for the next tests.
+    const show = await driver.findElement(By.css('#guide-show'));
+    await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', show);
+    await show.click();
+    expect(await bodyData(driver, 'guide')).toBe('open');
+    await driver.findElement(By.css('#guide-hide')).click();
   });
 
   it('adds a place by clicking on the map', async () => {

@@ -307,6 +307,42 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--teal); }
 }
 .banner p { margin: 0 0 10px; font-weight: 600; }
 
+/* ---- Getting-started guide (first run) ----------------------------------------- */
+.guide {
+  background: color-mix(in srgb, var(--yellow) 35%, var(--surface));
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 14px;
+}
+.guide-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.guide-head h2 { margin: 0; font-size: 17px; }
+button.small { padding: 3px 9px; font-size: 12px; }
+.guide-intro { margin: 6px 0 10px; color: var(--muted); font-weight: 600; font-size: 13px; }
+.guide-steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.guide-steps li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 36px;
+  min-height: 26px;
+}
+.guide-steps li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: var(--border); background: var(--surface);
+  font-weight: 800; font-size: 13px;
+}
+.guide-steps li.done::before { content: '✓'; background: var(--teal); color: var(--on-color); }
+.guide-steps li p { margin: 2px 0 6px; font-weight: 600; font-size: 13px; }
+.guide-steps li.done p { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.guide-steps li.done button { display: none; }
+.guide-links { flex-wrap: wrap; gap: 6px; }
+.guide-links a.button { font-size: 13px; padding: 4px 10px; }
+.guide-done { margin: 12px 0 0; font-weight: 700; }
+#guide-show { margin-top: 10px; }
+
 /* ---- Search ------------------------------------------------------------------- */
 .search { position: relative; }
 .search-input { width: 100%; padding: 8px 10px; }
