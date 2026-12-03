@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- The “all my places reachable” area is now a box under “My places” (it was a button in “My areas”).
+
 ## [0.31.0] - 2026-12-03
 
 ### Added

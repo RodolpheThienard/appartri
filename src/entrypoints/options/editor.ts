@@ -91,10 +91,12 @@ export class Editor {
     if (map) this.bindMap(map);
     this.isochrones = new IsochroneManager(map, () => this.renderPlaceStatuses());
     this.placesArea = new PlacesAreaLayer(map);
-    $('add-places-zone').addEventListener('click', () => {
-      if (this.profile.places.length === 0 || this.profile.zones.some((z) => z.shape.type === 'places')) return;
+    // "Only where all my places are reachable": a wanted area of shape `places` (listed in My areas too).
+    const toggle = $<HTMLInputElement>('places-zone-toggle');
+    toggle.addEventListener('change', () => {
+      const others = this.profile.zones.filter((z) => z.shape.type !== 'places');
       const zone: Zone = { id: crypto.randomUUID(), name: t(this.locale, 'options.zones.placesName'), kind: 'include', shape: { type: 'places' } };
-      this.setZones([...this.profile.zones, zone]);
+      this.setZones(toggle.checked ? [...others, zone] : others);
     });
     const setIsochrones = (isochrones: Record<string, Isochrone>) => {
       this.storedIsochrones = isochrones;
@@ -327,9 +329,9 @@ export class Editor {
       this.profile.places,
       this.storedIsochrones,
     );
-    const button = $<HTMLButtonElement>('add-places-zone');
-    button.disabled = this.profile.places.length === 0;
-    button.hidden = this.profile.zones.some((z) => z.shape.type === 'places');
+    const toggle = $<HTMLInputElement>('places-zone-toggle');
+    toggle.checked = this.profile.zones.some((z) => z.shape.type === 'places');
+    toggle.disabled = this.profile.places.length === 0 && !toggle.checked;
   }
 
   private updateZonesLayer(): void {

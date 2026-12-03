@@ -373,17 +373,22 @@ describe('Extension on Firefox', () => {
     });
     await reloadOptions(driver);
     await waitForMap(driver);
-    const button = await driver.findElement(By.css('#add-places-zone'));
-    await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', button);
-    await button.click();
+    const toggle = await driver.findElement(By.css('#places-zone-toggle'));
+    await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', toggle);
+    expect(await toggle.isSelected()).toBe(false);
+    await toggle.click();
     await driver.wait(async () => (await readStoredProfile(driver))?.zones?.[0]?.shape?.type === 'places', 10_000);
     await driver.wait(async () => (await bodyData(driver, 'places-area')) === 'drawn', 10_000);
-    expect(await driver.findElement(By.css('#add-places-zone')).getAttribute('hidden')).not.toBeNull();
     expect(await driver.findElement(By.css('#zones-list [data-shape="places"]')).getText()).toContain('(2)');
     if (process.env.SHOT_PLACES_AREA) {
+      await driver.executeScript('document.querySelector("#places-zone-toggle").scrollIntoView({ block: "center" })');
       await driver.sleep(1500);
       writeFileSync(process.env.SHOT_PLACES_AREA, await driver.takeScreenshot(), 'base64');
     }
+    // Unticked: the area goes.
+    await driver.findElement(By.css('#places-zone-toggle')).click();
+    await driver.wait(async () => ((await readStoredProfile(driver))?.zones ?? []).length === 0, 10_000);
+    expect(await bodyData(driver, 'places-area')).toBe('none');
     await patchStoredProfile(driver, { places: [], zones: [] });
     await reloadOptions(driver);
   });
