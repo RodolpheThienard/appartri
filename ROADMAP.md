@@ -78,7 +78,7 @@ Done when: a listing badge explains price, energy, risks and noise with their so
 ### 3. Version 1.0 “Paris update” on addons.mozilla.org
 Goal: anyone can install it from the store.
 1. ~~Data collection declaration and privacy notice (CORE-15)~~ (done), published on the project website appartri.unimplemented.fr (CORE-20), which also receives the feedback.
-2. Weekly smoke test on the real portals (CORE-14); unit test coverage of the adapters (CORE-08).
+2. ~~Weekly smoke test on the real portals (CORE-14)~~ (done; portals showing an anti-bot page are skipped); unit test coverage of the adapters (CORE-08).
 3. Listed, signed release on AMO (listing ready in `store/amo/`); ~~first-run onboarding (site access, first place)~~ (done).
 
 Done when: 1.0 “Paris update” (every criterion working in Paris and Île-de-France) is installable from AMO and the CI warns when a portal changes its markup.

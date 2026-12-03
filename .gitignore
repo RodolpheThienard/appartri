@@ -24,3 +24,4 @@ tests/fixtures/bienici/*
 
 # Local design references (not part of the project)
 design-idea/
+smoke-output/

@@ -1,0 +1,43 @@
+name: Smoke test on the real portals
+
+# CORE-14: once a week, the built extension opens one search page and one listing per portal
+# (tests/smoke/). Fails when a portal no longer gets badges (markup changed); a portal showing its
+# anti-bot page to the runner is reported as blocked and skipped, never worked around.
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Real portals (Firefox latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: browser-actions/setup-firefox@v1
+        id: setup-firefox
+        with:
+          firefox-version: latest
+      - run: npm ci
+      - run: npm run build
+      - run: npm run smoke
+        env:
+          FIREFOX_BIN: ${{ steps.setup-firefox.outputs.firefox-path }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke-screenshots
+          path: |
+            smoke-output/*-search.png
+            smoke-output/*-listing.png
+          retention-days: 14
+          if-no-files-found: ignore

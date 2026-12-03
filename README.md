@@ -67,6 +67,7 @@ npm run dev          # starts Firefox with the extension, hot reload
 | `npm test` | Unit tests (Vitest) |
 | `npm run lint:ext` | Mozilla linter `web-ext lint` (after `build`) |
 | `npm run test:e2e` | E2E tests in headless Firefox (`HEADLESS=0` to watch the browser, `FIREFOX_BIN=…` to pick the binary) |
+| `npm run smoke` | Smoke test on the **real** portals (after `npm run build`): one search page and one listing each, badges expected; a portal showing its anti-bot page is skipped, never worked around (`SMOKE_PORTALS=leboncoin,bienici`, `HEADLESS=0`). Runs weekly in CI; summary and failure screenshots in `smoke-output/` |
 | `npm run release` | Version, tag and push (see [Versioning](#versioning)) |
 
 ## Testing the extension in Firefox

@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Weekly check on the real portals** (CORE-14): every Monday the CI opens a search page and a listing on each portal with the extension and fails, with screenshots, when the badges stop appearing (a portal changed its pages). A portal that shows its anti-bot page to the CI is reported as blocked and skipped: today SeLoger and Leboncoin do, so only Bien'ici is checked automatically.
+
 ## [0.30.0] - 2026-12-03
 
 ### Added
