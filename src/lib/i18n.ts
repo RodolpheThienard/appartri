@@ -5,18 +5,30 @@
  * To add a language: create `src/locales/<code>.json` with every key of `en.json`,
  * then register it in `LOCALE_CODES` / `LANGUAGE_NAMES` (i18n-core.ts) and `LOCALES` below.
  */
-import en from '@/locales/en.json';
-import fr from '@/locales/fr.json';
 import { fill, type Locale, type MessageKey, type Messages } from './i18n-core';
 
 export * from './i18n-core';
 
-// `satisfies` makes the build fail if a locale misses a key, or a language has no table.
-export const LOCALES = { en, fr } satisfies Record<Locale, Messages>;
+/**
+ * One file per language, loaded on demand: a page only loads the language it shows.
+ * `satisfies` makes the build fail if a locale misses a key, or a language has no table.
+ */
+const LOADERS = {
+  en: () => import('@/locales/en.json'),
+  fr: () => import('@/locales/fr.json'),
+} satisfies Record<Locale, () => Promise<{ default: Messages }>>;
 
-/** Translates `key`; `{name}` placeholders are replaced from `params`. */
+const loaded: Partial<Record<Locale, Messages>> = {};
+
+/** Loads a language's texts (once); call it before `t` or `translatePage` with that language. */
+export async function loadLocale(locale: Locale): Promise<Locale> {
+  loaded[locale] ??= (await LOADERS[locale]()).default;
+  return locale;
+}
+
+/** Translates `key` (the language must be loaded: `loadLocale`); `{name}` placeholders are replaced from `params`. */
 export function t(locale: Locale, key: MessageKey, params: Record<string, string | number> = {}): string {
-  return fill((LOCALES[locale] as Messages)[key] ?? en[key], params);
+  return fill(loaded[locale]?.[key] ?? key, params);
 }
 
 /**

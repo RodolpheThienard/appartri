@@ -3,8 +3,9 @@ import './style.css';
 import { browser } from 'wxt/browser';
 import {
   LANGUAGE_NAMES,
-  LOCALES,
+  LOCALE_CODES,
   isLanguagePreference,
+  loadLocale,
   resolveLocale,
   t,
   translatePage,
@@ -31,8 +32,13 @@ function browserLanguages(): string[] {
   return [browser.i18n.getUILanguage(), ...navigator.languages];
 }
 
-function applyLanguage(preference: LanguagePreference): Locale {
-  const locale = resolveLocale(preference, browserLanguages());
+/** Latest language asked for: a slower load of an earlier choice does not win. */
+let languageAsked = 0;
+
+async function applyLanguage(preference: LanguagePreference): Promise<Locale> {
+  const asked = ++languageAsked;
+  const locale = await loadLocale(resolveLocale(preference, browserLanguages()));
+  if (asked !== languageAsked) return currentLocale;
   currentLocale = locale;
   translatePage(document, locale);
   renderLanguageSelect(preference, locale);
@@ -46,7 +52,7 @@ function renderLanguageSelect(preference: LanguagePreference, locale: Locale): v
   if (!select) return;
   const choices: [LanguagePreference, string][] = [
     ['auto', t(locale, 'options.languageAuto')],
-    ...(Object.keys(LOCALES) as Locale[]).map((code): [Locale, string] => [code, LANGUAGE_NAMES[code]]),
+    ...LOCALE_CODES.map((code): [Locale, string] => [code, LANGUAGE_NAMES[code]]),
   ];
   select.replaceChildren(
     ...choices.map(([value, label]) => {
@@ -64,7 +70,7 @@ function initLanguageSelect(): void {
   const select = document.getElementById('language-select') as HTMLSelectElement | null;
   select?.addEventListener('change', () => {
     if (!isLanguagePreference(select.value)) return;
-    applyLanguage(select.value);
+    void applyLanguage(select.value);
     void saveLanguage(select.value);
   });
 }
@@ -72,7 +78,7 @@ function initLanguageSelect(): void {
 async function init(): Promise<void> {
   const profile = await loadProfile();
   initLanguageSelect();
-  const locale = applyLanguage(profile.language);
+  const locale = await applyLanguage(profile.language);
   void initGuide(profile);
   void initSections(() => currentLocale);
   initFeedback(() => currentLocale);

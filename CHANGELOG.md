@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- The settings, advanced settings and saved listings pages load only the texts of the language they show (about 28 KB less each): the settings page loads 79 KB before showing its panel.
+
 ## [1.1.1] - 2026-12-08
 
 ### Changed

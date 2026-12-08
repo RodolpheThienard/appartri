@@ -8,7 +8,7 @@ import '../options/style.css';
 import { browser } from 'wxt/browser';
 import { BADGE_LINE_GROUPS, LINE_DISPLAYS, defaultAdvanced, MAX_CARD_LINES, MAX_WEIGHT_POINTS, sanitizeAdvanced, weightShares, type AdvancedSettings } from '@/lib/advanced';
 import { DENSITY_LEVELS } from '@/lib/density';
-import { resolveLocale, t, translatePage, type Locale, type MessageKey } from '@/lib/i18n';
+import { loadLocale, resolveLocale, t, translatePage, type Locale, type MessageKey } from '@/lib/i18n';
 import type { Profile } from '@/lib/profile';
 import { loadProfile, saveAdvanced, watchProfile } from '@/lib/storage';
 import type { VibeScale } from '@/lib/vibe';
@@ -169,7 +169,7 @@ function render(): void {
 
 async function init(): Promise<void> {
   profile = await loadProfile();
-  locale = resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);
+  locale = await loadLocale(resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]));
   translatePage(document, locale);
   const version = browser.runtime.getManifest().version;
   for (const element of document.querySelectorAll<HTMLElement>('[data-role="version"]')) element.textContent = `v${version}`;

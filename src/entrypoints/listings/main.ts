@@ -8,7 +8,7 @@ import '@/lib/font.css';
 import '../options/style.css';
 import { browser } from 'wxt/browser';
 import { describeReason } from '@/lib/badge';
-import { formatNumber, resolveLocale, t, translatePage, type Locale, type MessageKey } from '@/lib/i18n';
+import { formatNumber, loadLocale, resolveLocale, t, translatePage, type Locale, type MessageKey } from '@/lib/i18n';
 import type { Isochrone } from '@/lib/isochrone';
 import type { Listing } from '@/lib/listing';
 import type { Message } from '@/lib/messages';
@@ -145,18 +145,20 @@ function render(): void {
 
 async function init(): Promise<void> {
   [profile, placements, isochrones] = await Promise.all([loadProfile(), loadPlacements(), loadIsochrones()]);
-  locale = resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);
+  locale = await loadLocale(resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]));
   translatePage(document, locale);
   for (const element of document.querySelectorAll<HTMLElement>('[data-role="version"]')) element.textContent = `v${browser.runtime.getManifest().version}`;
   render();
 
   // The settings map saves its position on every move: that changes no score.
   const scoringPart = (p: Profile) => JSON.stringify({ ...p, mapView: null });
-  watchProfile((next) => {
+  watchProfile(async (next) => {
     const changed = scoringPart(next) !== scoringPart(profile);
     profile = next;
     if (!changed) return;
-    locale = resolveLocale(profile.language, [browser.i18n.getUILanguage(), ...navigator.languages]);
+    const nextLocale = await loadLocale(resolveLocale(next.language, [browser.i18n.getUILanguage(), ...navigator.languages]));
+    if (next !== profile) return; // Changed again meanwhile: that newer change redraws.
+    locale = nextLocale;
     translatePage(document, locale);
     render();
   });

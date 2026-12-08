@@ -1,17 +1,26 @@
 // @vitest-environment happy-dom
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import en from '@/locales/en.json';
+import fr from '@/locales/fr.json';
 import {
   DEFAULT_LOCALE,
   LANGUAGE_NAMES,
-  LOCALES,
+  LOCALE_CODES,
   formatDecimal,
+  loadLocale,
   parseDecimal,
   resolveLocale,
   t,
   translatePage,
 } from '@/lib/i18n';
+
+const LOCALES = { en, fr };
+
+beforeAll(async () => {
+  for (const code of LOCALE_CODES) await loadLocale(code);
+});
 
 // Paths (not URLs): the happy-dom environment replaces the global URL class.
 const localesDir = resolve(import.meta.dirname, '../../src/locales');
@@ -30,6 +39,7 @@ describe('locale files', () => {
     const files = readdirSync(localesDir).filter((f) => f.endsWith('.json')).map((f) => f.replace('.json', ''));
     expect(files.sort()).toEqual(Object.keys(LOCALES).sort());
     expect(Object.keys(LANGUAGE_NAMES).sort()).toEqual(Object.keys(LOCALES).sort());
+    expect([...LOCALE_CODES].sort()).toEqual(Object.keys(LOCALES).sort());
   });
 
   it('every app language has a manifest translation (_locales)', () => {
@@ -87,6 +97,13 @@ describe('decimals typed by the user', () => {
     expect(formatDecimal('fr', 0.8)).toBe('0,8');
     expect(formatDecimal('en', 0.8)).toBe('0.8');
     expect(formatDecimal('fr', 1500)).toBe('1500');
+  });
+});
+
+describe('loading on demand', () => {
+  it('translates with the loaded table of each language', () => {
+    expect(t('fr', 'options.subtitle')).toBe(fr['options.subtitle']);
+    expect(t('en', 'options.subtitle')).toBe(en['options.subtitle']);
   });
 });
 
