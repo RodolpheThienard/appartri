@@ -97,3 +97,19 @@ Taken with the built extension on portal pages saved for the tests (listing phot
 ## Release notes (this version)
 
 Paste the version's section of [CHANGELOG.md](../../CHANGELOG.md), shortened.
+
+## Submitting (first listed version)
+
+1. On https://addons.mozilla.org/developers/ (signed in with the project's Mozilla account): accept the developer agreement if asked, then **Tools → Manage API Keys** and generate a key (JWT issuer) and a secret.
+2. In a terminal at the repository root, with the current release built (`npm run release` builds `.output/`):
+
+   ```bash
+   read -rs WEB_EXT_API_KEY && read -rs WEB_EXT_API_SECRET && export WEB_EXT_API_KEY WEB_EXT_API_SECRET
+   npx web-ext sign --channel=listed --source-dir .output/firefox-mv3 --amo-metadata store/amo/metadata.json --upload-source-code .output/appartri-$(node -p "require('./package.json').version")-sources.zip --approval-timeout 0
+   ```
+
+   [metadata.json](metadata.json) holds the slug, category, summary and description (en, fr), homepage, support page, license, notes to reviewers and release notes; rebuild it from this file and reviewer-notes.md when they change.
+3. In the developer hub, on the new add-on: upload the screenshots with their captions (table above), paste the privacy policy ([privacy.md](privacy.md)), check the listing, and wait for the review.
+
+The keys stay in that terminal: never in a file of the repository.
+
