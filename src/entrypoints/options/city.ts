@@ -7,7 +7,7 @@ import { CITIES, cityById, type CityId } from '@/lib/cities';
 import { t, type Locale } from '@/lib/i18n';
 import type { Profile } from '@/lib/profile';
 import { saveCity } from '@/lib/storage';
-import { el } from './dom';
+import { confirmInline, el } from './dom';
 
 async function pick(city: CityId): Promise<void> {
   await saveCity(city);
@@ -28,11 +28,17 @@ export function initCity(profile: Profile, locale: Locale): CityChoice {
   select?.addEventListener('change', () => {
     const next = CITIES.find((c) => c.id === select.value && c.available);
     if (!next || next.id === profile.city) return;
-    if (profile.city && !confirm(t(current, 'options.cityConfirm', { name: next.name, current: cityById(profile.city).name }))) {
-      select.value = profile.city;
+    const from = profile.city;
+    if (!from) {
+      void pick(next.id);
       return;
     }
-    void pick(next.id);
+    void confirmInline(select, t(current, 'options.cityConfirm', { name: next.name, current: cityById(from).name }), t(current, 'common.confirm'), t(current, 'common.cancel'), true).then(
+      (yes) => {
+        if (yes) void pick(next.id);
+        else select.value = from;
+      },
+    );
   });
 
   const render = () => {

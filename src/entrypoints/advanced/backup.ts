@@ -9,6 +9,7 @@ import { browser } from 'wxt/browser';
 import { t, type Locale, type MessageKey } from '@/lib/i18n';
 import { parseSettingsFile, serializeSettings, settingsFileName, type ParseError } from '@/lib/settings-file';
 import { cacheStats, clearCaches, loadBackupExtras, loadPlacements, loadProfile, replacePlacements, restoreBackupExtras, saveProfile } from '@/lib/storage';
+import { confirmInline } from '../options/dom';
 
 const IMPORTED_FLAG = 'appartri-settings-imported';
 
@@ -85,7 +86,8 @@ export function initBackup(getLocale: () => Locale): void {
       show(t(getLocale(), ERRORS[result.error]), true);
       return;
     }
-    if (!window.confirm(t(getLocale(), 'options.backup.confirm'))) return;
+    const anchor = document.getElementById('import-settings') ?? fileInput;
+    if (!(await confirmInline(anchor, t(getLocale(), 'options.backup.confirm'), t(getLocale(), 'common.confirm'), t(getLocale(), 'common.cancel')))) return;
     await saveProfile(result.profile);
     if (result.placements) await replacePlacements(result.placements);
     await restoreBackupExtras(result.extras);

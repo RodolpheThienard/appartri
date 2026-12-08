@@ -52,6 +52,7 @@
   "options.thresholds.title": "Badge colors",
   "options.thresholds.green": "Green from",
   "options.thresholds.red": "Red below",
+  "common.confirm": "Confirm",
   "common.cancel": "Cancel",
   "common.delete": "Delete",
   "badge.label": "Appartri score",

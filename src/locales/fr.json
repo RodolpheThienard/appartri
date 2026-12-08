@@ -52,6 +52,7 @@
   "options.thresholds.title": "Couleurs des pastilles",
   "options.thresholds.green": "Vert à partir de",
   "options.thresholds.red": "Rouge en dessous de",
+  "common.confirm": "Confirmer",
   "common.cancel": "Annuler",
   "common.delete": "Supprimer",
   "badge.label": "Score Appartri",

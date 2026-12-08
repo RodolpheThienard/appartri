@@ -567,9 +567,10 @@ describe('Extension on Firefox', () => {
         }),
       );
       await driver.findElement(By.css('#import-file')).sendKeys(path);
-      const alert = await driver.wait(until.alertIsPresent(), 10_000);
-      expect(await alert.getText()).toBe(fr['options.backup.confirm']);
-      await alert.accept();
+      // Asked in the page (not a browser dialog, which Firefox lets users block).
+      const question = await driver.wait(until.elementLocated(By.css('.inline-confirm')), 10_000);
+      expect(await question.findElement(By.css('p')).getText()).toBe(fr['options.backup.confirm']);
+      await question.findElement(By.css('[data-answer="yes"]')).click();
       await driver.wait(async () => (await readStoredProfile(driver).catch(() => null))?.places?.[0]?.name === 'Imported place', 10_000);
       await driver.wait(async () => (await bodyData(driver, 'advanced-ready').catch(() => null)) === '1', 10_000);
       const profile = await readStoredProfile(driver);
@@ -1416,9 +1417,13 @@ describe('Extension on Firefox', () => {
       await driver.wait(async () => (await lines('lbc:1000000001')).shown.includes('Population density'), 10_000);
 
       await driver.switchTo().window(optionsHandle);
+      // Asked in the page: "Cancel" keeps the settings, "Confirm" resets them.
       await driver.findElement(By.css('#reset-advanced')).click();
-      await driver.wait(until.alertIsPresent(), 5_000);
-      await driver.switchTo().alert().accept();
+      await (await driver.wait(until.elementLocated(By.css('.inline-confirm [data-answer="no"]')), 5_000)).click();
+      expect(await driver.findElements(By.css('.inline-confirm'))).toHaveLength(0);
+      expect((await readStoredProfile(driver)).advanced.weights[2]).toBe(10);
+      await driver.findElement(By.css('#reset-advanced')).click();
+      await (await driver.wait(until.elementLocated(By.css('.inline-confirm [data-answer="yes"]')), 5_000)).click();
       await driver.wait(async () => (await readStoredProfile(driver))?.advanced?.lines?.density === 'never', 10_000);
       expect((await readStoredProfile(driver)).advanced.weights).toEqual([1, 2, 3]);
       expect(await display('density')).toBe('never');

@@ -12,7 +12,7 @@ import { loadLocale, resolveLocale, t, translatePage, type Locale, type MessageK
 import type { Profile } from '@/lib/profile';
 import { loadProfile, saveAdvanced, watchProfile } from '@/lib/storage';
 import type { VibeScale } from '@/lib/vibe';
-import { $, el } from '../options/dom';
+import { $, confirmInline, el } from '../options/dom';
 import { initBackup } from './backup';
 
 let profile: Profile;
@@ -176,8 +176,8 @@ async function init(): Promise<void> {
   render();
   initBackup(() => locale);
 
-  $('reset-advanced').addEventListener('click', () => {
-    if (!confirm(tr('advanced.resetConfirm'))) return;
+  $('reset-advanced').addEventListener('click', async () => {
+    if (!(await confirmInline($('reset-advanced'), tr('advanced.resetConfirm'), tr('common.confirm'), tr('common.cancel')))) return;
     profile = { ...profile, advanced: defaultAdvanced() };
     void saveAdvanced(profile.advanced);
     render();
