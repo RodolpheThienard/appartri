@@ -1678,4 +1678,37 @@ describe('Extension on Firefox', () => {
       }, 10_000);
     });
   });
+
+  describe('starting over', () => {
+    it('erases everything from the advanced page and opens as on first run', async () => {
+      const stored = () =>
+        driver.executeAsyncScript(`
+          const done = arguments[arguments.length - 1];
+          browser.storage.local.get(null).then((all) => done(Object.keys(all)), (e) => done([String(e)]));
+        `) as Promise<string[]>;
+      await openAdvanced(driver);
+      expect(await stored()).toContain('profile');
+      // At the bottom of the page.
+      const sections = await driver.findElements(By.css('main.advanced > section'));
+      expect(await sections.at(-1)!.getAttribute('id')).toBe('section-reset');
+      const eraseButton = await driver.findElement(By.css('#reset-all'));
+      await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', eraseButton);
+
+      // "Cancel" keeps everything.
+      await eraseButton.click();
+      await (await driver.wait(until.elementLocated(By.css('.inline-confirm [data-answer="no"]')), 5_000)).click();
+      expect(await stored()).toContain('profile');
+
+      await eraseButton.click();
+      await (await driver.wait(until.elementLocated(By.css('.inline-confirm [data-answer="yes"]')), 5_000)).click();
+      await driver.wait(async () => (await driver.getCurrentUrl()) === OPTIONS_URL, 10_000);
+      await waitForMap(driver);
+      expect(await driver.findElement(By.id('city-welcome')).isDisplayed()).toBe(true);
+      expect((await stored()).filter((key) => key === 'placements' || key === 'primApiKey')).toEqual([]);
+      // No profile, or the one the new page saved (map position): no city, no place.
+      const profile = await readStoredProfile(driver);
+      expect(profile?.city ?? null).toBeNull();
+      expect(profile?.places ?? []).toEqual([]);
+    });
+  });
 });

@@ -10,7 +10,7 @@ import { BADGE_LINE_GROUPS, LINE_DISPLAYS, defaultAdvanced, MAX_CARD_LINES, MAX_
 import { DENSITY_LEVELS } from '@/lib/density';
 import { loadLocale, resolveLocale, t, translatePage, type Locale, type MessageKey } from '@/lib/i18n';
 import type { Profile } from '@/lib/profile';
-import { loadProfile, saveAdvanced, watchProfile } from '@/lib/storage';
+import { eraseEverything, loadProfile, saveAdvanced, watchProfile } from '@/lib/storage';
 import type { VibeScale } from '@/lib/vibe';
 import { $, confirmInline, el } from '../options/dom';
 import { initBackup } from './backup';
@@ -182,6 +182,13 @@ async function init(): Promise<void> {
     void saveAdvanced(profile.advanced);
     render();
     $('reset-status').textContent = tr('advanced.resetDone');
+  });
+
+  $('reset-all').addEventListener('click', async () => {
+    if (!(await confirmInline($('reset-all'), tr('advanced.resetAllConfirm'), tr('advanced.resetAllYes'), tr('common.cancel')))) return;
+    await eraseEverything();
+    // The settings page, as on first run (it asks for the city).
+    location.href = browser.runtime.getURL('/options.html');
   });
 
   // Places and criteria edited on the settings page meanwhile: the shares follow.

@@ -8,6 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Added
 - **City choice** (COVER-10): on first run, a welcome screen asks where you are looking; a **City** selector in the top bar of the settings switches later. Each city keeps its own places, areas, criteria and map position, and gets them back when you return to it (badge thresholds, language and advanced settings are shared). Paris / Île-de-France is available; Lyon, Marseille, Toulouse, Nice, Nantes, Montpellier, Strasbourg, Bordeaux, Lille and Rennes are listed as coming soon (V2). Existing settings become Paris' settings, unchanged, and settings backups carry every city.
+- **Start over** (advanced settings, at the bottom): **Erase everything and start over** deletes everything Appartri keeps in the browser (every city's settings, placed listings, map layers, PRIM key, saved answers), after a confirmation, and opens the settings as on the first run. **Reset to defaults** moved to the same section.
 
 ### Fixed
 - **“Restore defaults” could do nothing** (advanced settings): its confirmation was a browser dialog, which Firefox silently answers “no” once the user has blocked the page's dialogs. The question is now asked in the page, with Confirm and Cancel; same for importing a settings file and switching city.

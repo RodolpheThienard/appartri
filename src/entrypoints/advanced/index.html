@@ -21,8 +21,6 @@
       <section class="banner warning" role="note">
         <p><b data-i18n="advanced.warningTitle"></b></p>
         <p data-i18n="advanced.warning"></p>
-        <button id="reset-advanced" type="button" class="primary" data-i18n="advanced.reset"></button>
-        <p id="reset-status" class="hint-text" role="status"></p>
       </section>
 
       <section class="panel" id="advanced-weights">
@@ -70,6 +68,19 @@
         <div class="row cache-row">
           <p id="cache-stats" class="hint-text"></p>
           <button id="clear-cache" type="button" data-i18n="options.backup.clearCache"></button>
+        </div>
+      </section>
+
+      <section class="panel reset" id="section-reset">
+        <h2 data-i18n="advanced.resetTitle"></h2>
+        <p class="hint-text" data-i18n="advanced.resetHint"></p>
+        <div class="row">
+          <button id="reset-advanced" type="button" class="primary" data-i18n="advanced.reset"></button>
+        </div>
+        <p id="reset-status" class="hint-text" role="status"></p>
+        <p class="hint-text" data-i18n="advanced.resetAllHint"></p>
+        <div class="row">
+          <button id="reset-all" type="button" class="danger" data-i18n="advanced.resetAll"></button>
         </div>
       </section>
     </main>

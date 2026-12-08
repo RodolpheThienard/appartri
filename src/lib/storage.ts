@@ -1,4 +1,5 @@
 import { API_SOURCES, pruneCache, type CacheEntry } from './api';
+import { browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
 import type { AdvancedSettings } from './advanced';
 import type { LanguagePreference } from './i18n-core';
@@ -429,4 +430,12 @@ export async function restoreBackupExtras(extras: Partial<BackupExtras>): Promis
     extras.showTransit !== undefined && saveShowTransit(extras.showTransit),
     extras.collapsedSections && saveCollapsedSections(extras.collapsedSections),
   ]);
+}
+
+/**
+ * Erases everything the extension keeps in this browser (every city's settings, placed listings,
+ * map layers, PRIM key, cached answers): the next settings page opens as on first run.
+ */
+export function eraseEverything(): Promise<void> {
+  return browser.storage.local.clear();
 }
