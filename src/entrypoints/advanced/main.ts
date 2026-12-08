@@ -3,7 +3,7 @@
  * a warning, a reset to the defaults, and how the 100 points of the score are shared.
  * Saved to the profile on every change; content scripts and the settings map follow live.
  */
-import '@fontsource-variable/space-grotesk';
+import '@/lib/font.css';
 import '../options/style.css';
 import { browser } from 'wxt/browser';
 import { BADGE_LINE_GROUPS, LINE_DISPLAYS, defaultAdvanced, MAX_CARD_LINES, MAX_WEIGHT_POINTS, sanitizeAdvanced, weightShares, type AdvancedSettings } from '@/lib/advanced';

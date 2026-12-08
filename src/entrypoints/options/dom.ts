@@ -1,4 +1,5 @@
 /** Small DOM helpers shared by the settings page modules. */
+import { t, type Locale } from '@/lib/i18n';
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -22,4 +23,13 @@ export function weightSelect(value: 1 | 2 | 3, labels: [string, string, string])
   const select = el('select');
   labels.forEach((label, i) => select.append(el('option', { value: String(i + 1), textContent: label, selected: value === i + 1 })));
   return select;
+}
+
+/** Shows the "map unavailable" message in place of the map (MapLibre failed to load or start). */
+export function showMapError(container: HTMLElement, locale: Locale, error: unknown): void {
+  const message = el('p', { className: 'map-error', textContent: t(locale, 'options.mapError'), dataset: { i18n: 'options.mapError' } });
+  container.replaceChildren(message);
+  document.body.dataset.mapState = 'error';
+  document.body.dataset.mapError = String(error);
+  console.error(error);
 }

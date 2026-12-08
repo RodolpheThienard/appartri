@@ -1,9 +1,5 @@
-import '@fontsource-variable/space-grotesk';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import '@/lib/font.css';
 import './style.css';
-import { Map, NavigationControl, ScaleControl, setWorkerUrl } from 'maplibre-gl';
-// The worker is served from the extension: the MV3 CSP forbids blob: workers.
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { browser } from 'wxt/browser';
 import {
   LANGUAGE_NAMES,
@@ -15,28 +11,20 @@ import {
   type LanguagePreference,
   type Locale,
 } from '@/lib/i18n';
-import { baseStyle } from '@/lib/map-style';
-import { parseAroundHash, parsePlacementHash } from '@/lib/placements';
-import type { MapView } from '@/lib/profile';
-import { loadProfile, saveLanguage, saveMapView, watchProfile } from '@/lib/storage';
+import { loadProfile, saveLanguage } from '@/lib/storage';
 import { initGuide } from './guide';
-import { TransitLayer } from './transit-layer';
 import { initFeedback } from './feedback';
 import { CriteriaEditor } from './criteria';
-import { Editor } from './editor';
-import { PlacementsView } from './placements';
+import { showMapError } from './dom';
+import type { MapViews } from './map-app';
 import { initSections } from './sections';
-import { densityLayer, noiseLayer, setAdvanced, vibeLayer, type GradientLayer } from './gradient-layers';
-import { MapFocus } from './map-focus';
-import { StoresView } from './stores';
 
-setWorkerUrl(workerUrl);
+// The map and its views (MapLibre, ~1 MB) start loading now: the browser parses them off the main
+// thread while the side panel below is set up, so the settings are usable before the map is.
+const mapApp = import('./map-app');
 
-let editor: Editor | null = null;
 let criteria: CriteriaEditor | null = null;
-let placements: PlacementsView | null = null;
-let stores: StoresView | null = null;
-let gradients: GradientLayer[] = [];
+let mapViews: MapViews | null = null;
 let currentLocale: Locale = 'en';
 
 function browserLanguages(): string[] {
@@ -48,11 +36,8 @@ function applyLanguage(preference: LanguagePreference): Locale {
   currentLocale = locale;
   translatePage(document, locale);
   renderLanguageSelect(preference, locale);
-  editor?.setLocale(locale);
   criteria?.setLocale(locale);
-  placements?.setLocale(locale);
-  stores?.setLocale(locale);
-  for (const layer of gradients) layer.setLocale(locale);
+  mapViews?.setLocale(locale);
   return locale;
 }
 
@@ -84,42 +69,6 @@ function initLanguageSelect(): void {
   });
 }
 
-function initMap(container: HTMLElement, view: MapView, locale: Locale): Map | null {
-  let map: Map;
-  try {
-    map = new Map({ container, style: baseStyle, center: view.center, zoom: view.zoom });
-  } catch (error) {
-    const message = document.createElement('p');
-    message.className = 'map-error';
-    message.dataset.i18n = 'options.mapError';
-    message.textContent = t(locale, 'options.mapError');
-    container.replaceChildren(message);
-    document.body.dataset.mapState = 'error';
-    document.body.dataset.mapError = String(error);
-    console.error(error);
-    return null;
-  }
-
-  map.addControl(new NavigationControl(), 'top-right');
-  map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left');
-
-  map.on('moveend', () => {
-    const { lng, lat } = map.getCenter();
-    void saveMapView({ center: [lng, lat], zoom: map.getZoom() });
-  });
-  // Markers read by the E2E tests: whether the map is moving (a fly-to ends on moveend), its zoom.
-  map.on('movestart', () => (document.body.dataset.mapMoving = '1'));
-  map.on('moveend', () => {
-    document.body.dataset.mapMoving = '0';
-    document.body.dataset.mapZoom = map.getZoom().toFixed(3);
-  });
-  map.once('load', () => {
-    document.body.dataset.mapZoom = map.getZoom().toFixed(3);
-    document.body.dataset.mapState = 'ready';
-  });
-  return map;
-}
-
 async function init(): Promise<void> {
   const profile = await loadProfile();
   initLanguageSelect();
@@ -128,40 +77,15 @@ async function init(): Promise<void> {
   void initSections(() => currentLocale);
   initFeedback(() => currentLocale);
 
-  const container = document.getElementById('map');
-  const map = container ? initMap(container, profile.mapView, locale) : null;
-  // First: it watches the layers the other views add.
-  new MapFocus(map);
-  const transit = new TransitLayer(map);
-  transit.setPicked(profile.criteria.stations?.value.lines);
-  watchProfile((next) => transit.setPicked(next.criteria.stations?.value.lines));
-  translatePage(document, locale);
   criteria = new CriteriaEditor(profile.criteria, locale);
-  placements = new PlacementsView(map, locale);
-  editor = new Editor(profile, locale, map, (id) => placements?.highlight(id));
-  stores = new StoresView(map, locale, profile.criteria.supermarket?.value, profile.criteria.shops?.value, profile.criteria.amenities?.value);
-  gradients = [noiseLayer(map, locale), vibeLayer(map, locale), densityLayer(map, locale)];
-  // Vibe and density scales come from the advanced settings (edited on their own page).
-  setAdvanced(profile.advanced, gradients);
-  let advanced = JSON.stringify(profile.advanced);
-  watchProfile((next) => {
-    if (JSON.stringify(next.advanced) === advanced) return;
-    advanced = JSON.stringify(next.advanced);
-    setAdvanced(next.advanced, gradients);
-  });
-
-  // Opened from a badge's "Place on map" or "Shops around": the listing is in the URL hash.
-  const placeFromHash = () => {
-    const target = parsePlacementHash(location.hash);
-    const around = parseAroundHash(location.hash);
-    if (!target && !around) return;
-    history.replaceState(null, '', location.pathname + location.search);
-    if (target) editor?.startListingPlacement(target);
-    if (around) stores?.showAround(around);
-  };
-  window.addEventListener('hashchange', placeFromHash);
-  if (map && !map.loaded()) map.once('load', placeFromHash);
-  else placeFromHash();
+  try {
+    const { startMap } = await mapApp;
+    // Read again: the language or the criteria may have changed while the map was loading.
+    mapViews = startMap(await loadProfile(), currentLocale);
+  } catch (error) {
+    const container = document.getElementById('map');
+    if (container) showMapError(container, currentLocale, error);
+  }
 }
 
 void init();

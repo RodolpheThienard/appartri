@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Settings page opens faster**: the side panel (language, criteria, sections) is ready and translated in ~170 ms instead of ~700 ms. The map library (MapLibre, ~1 MB) now loads separately, read by the browser in the background while the panel is set up; the map shows up a little sooner too. The page loads 135 KB before showing the panel, against 1.3 MB before.
+- Smaller extension: the font ships only its Latin subset (French and English), 26 KB less; no more module preload polyfill.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

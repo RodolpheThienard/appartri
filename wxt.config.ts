@@ -13,11 +13,13 @@ export default defineConfig({
   publicDir: 'src/public',
   // MV3 everywhere (WXT builds Firefox as MV2 by default).
   manifestVersion: 3,
-  // MapLibre weighs ~1 MB: fine for an extension, it is loaded locally.
+  // MapLibre weighs ~1 MB: fine for an extension, it is loaded locally (and after the settings
+  // panel: options/map-app.ts).
   vite: () => ({
     // Badge texts only in the content scripts (src/lib/badge-i18n.ts).
     plugins: [badgeMessages(import.meta.dirname)],
-    build: { chunkSizeWarningLimit: 1500 },
+    // No modulepreload polyfill: every supported Firefox has modulepreload.
+    build: { chunkSizeWarningLimit: 1500, modulePreload: { polyfill: false } },
     // Dev server: only scan our sources (not the portal pages saved under tests/fixtures).
     optimizeDeps: { entries: ['src/**/*.html'] },
   }),

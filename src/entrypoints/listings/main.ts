@@ -4,7 +4,7 @@
  * 100 with every line of the badge (travel times to the places, areas, criteria, shops…), computed
  * with the current settings. Lookups around each listing are answered by the background script.
  */
-import '@fontsource-variable/space-grotesk';
+import '@/lib/font.css';
 import '../options/style.css';
 import { browser } from 'wxt/browser';
 import { describeReason } from '@/lib/badge';
