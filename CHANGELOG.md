@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-08
+
 ### Changed
 - The settings, advanced settings and saved listings pages load only the texts of the language they show (about 28 KB less each): the settings page loads 79 KB before showing its panel.
 
@@ -423,7 +425,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/RodolpheThienard/appartri/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/RodolpheThienard/appartri/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/RodolpheThienard/appartri/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/RodolpheThienard/appartri/compare/v0.31.4...v1.0.0
