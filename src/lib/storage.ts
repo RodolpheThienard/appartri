@@ -6,9 +6,11 @@ import { sanitizeIsochrones, type Isochrone } from './isochrone';
 import type { Listing } from './listing';
 import { isFresh, rememberLocation, type DistrictPoint, type RememberedLocation } from './locate';
 import { addPlacement, sanitizePlacements, type ListingPlacement } from './placements';
+import type { CityId } from './cities';
 import {
   defaultProfile,
   sanitizeProfile,
+  switchCity,
   type ListingCriteria,
   type MapView,
   type Place,
@@ -35,12 +37,21 @@ export function watchProfile(callback: (profile: Profile) => void): () => void {
 let pendingWrite: Promise<void> = Promise.resolve();
 
 function updateProfile(patch: Partial<Omit<Profile, 'schemaVersion'>>): Promise<void> {
+  return updateProfileWith((profile) => ({ ...profile, ...patch }));
+}
+
+/** Same chain as updateProfile, for a change computed from the stored profile. */
+function updateProfileWith(change: (profile: Profile) => Profile): Promise<void> {
   const write = pendingWrite.then(async () => {
-    const profile = await loadProfile();
-    await profileItem.setValue({ ...profile, ...patch });
+    await profileItem.setValue(change(await loadProfile()));
   });
   pendingWrite = write.catch(() => undefined);
   return write;
+}
+
+/** Searches in another city: the current city's settings are kept aside, the other's come back. */
+export function saveCity(city: CityId): Promise<void> {
+  return updateProfileWith((profile) => switchCity(profile, city));
 }
 
 /** Replaces the whole profile (settings import). */

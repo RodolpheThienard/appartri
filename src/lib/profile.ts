@@ -2,6 +2,7 @@
 import { circleRing, isValidLngLat, type LngLat } from './geo';
 import { isLanguagePreference, type LanguagePreference } from './i18n-core';
 import { sanitizeAdvanced, type AdvancedSettings } from './advanced';
+import { CITY_IDS, cityById, isCityId, type CityId } from './cities';
 import { sanitizeMaxNoise } from './noise';
 import { sanitizeVibe, type Vibe } from './vibe';
 import { sanitizeAmenitiesRule, type AmenitiesRule } from './amenities';
@@ -132,6 +133,12 @@ export interface Thresholds {
 export interface Profile {
   schemaVersion: 1;
   language: LanguagePreference;
+  /**
+   * City searched in (since v1.2). Its settings are the fields below (`mapView`, `places`,
+   * `zones`, `criteria`), read as before by every part of the extension. null: not chosen yet
+   * (first run), the settings page asks for it.
+   */
+  city: CityId | null;
   mapView: MapView;
   places: Place[];
   zones: Zone[];
@@ -139,6 +146,16 @@ export interface Profile {
   criteria: ListingCriteria;
   /** Tuning of the scoring and the badges (advanced settings page). */
   advanced: AdvancedSettings;
+  /** Settings of the other cities the user searched in, kept for when they switch back. */
+  cities: Partial<Record<CityId, CitySettings>>;
+}
+
+/** What each city keeps on its own; thresholds, language and advanced settings are shared. */
+export interface CitySettings {
+  mapView: MapView;
+  places: Place[];
+  zones: Zone[];
+  criteria: ListingCriteria;
 }
 
 /** Paris by default. */
@@ -156,12 +173,14 @@ export function defaultProfile(): Profile {
   return {
     schemaVersion: 1,
     language: 'auto',
+    city: null,
     mapView: { ...DEFAULT_MAP_VIEW, center: [...DEFAULT_MAP_VIEW.center] },
     places: [],
     zones: [],
     thresholds: { ...DEFAULT_THRESHOLDS },
     criteria: {},
     advanced: sanitizeAdvanced(undefined),
+    cities: {},
   };
 }
 
@@ -318,9 +337,12 @@ function sanitizeList<T>(input: unknown, sanitize: (item: unknown, index: number
 export function sanitizeProfile(input: unknown): Profile {
   const p = asRecord(input);
   if (!p) return defaultProfile();
+  // Profiles saved before cities (v1.1 and older) were all used in Paris / Île-de-France.
+  const city = !('city' in p) ? 'paris' : isCityId(p.city) ? p.city : null;
   return {
     schemaVersion: 1,
     language: isLanguagePreference(p.language) ? p.language : 'auto',
+    city,
     mapView: sanitizeMapView(p.mapView),
     places: sanitizeList(p.places, sanitizePlace),
     zones: sanitizeList(p.zones, sanitizeZone),
@@ -329,7 +351,49 @@ export function sanitizeProfile(input: unknown): Profile {
     criteria: sanitizeCriteria(p.criteria),
     // Added in v0.20.
     advanced: sanitizeAdvanced(p.advanced),
+    cities: sanitizeCities(p.cities, city),
   };
+}
+
+function sanitizeCitySettings(input: unknown): CitySettings | null {
+  const c = asRecord(input);
+  if (!c) return null;
+  return {
+    mapView: sanitizeMapView(c.mapView),
+    places: sanitizeList(c.places, sanitizePlace),
+    zones: sanitizeList(c.zones, sanitizeZone),
+    criteria: sanitizeCriteria(c.criteria),
+  };
+}
+
+/** Other cities' settings: known cities only, never the current one (its settings are the profile's). */
+function sanitizeCities(input: unknown, current: CityId | null): Partial<Record<CityId, CitySettings>> {
+  const c = asRecord(input);
+  const cities: Partial<Record<CityId, CitySettings>> = {};
+  if (!c) return cities;
+  for (const id of CITY_IDS) {
+    if (id === current) continue;
+    const settings = sanitizeCitySettings(c[id]);
+    if (settings) cities[id] = settings;
+  }
+  return cities;
+}
+
+/**
+ * The profile searching in `next`: the current city's settings are put aside in `cities`, those
+ * of `next` come back (or start empty, its map on the city). Nothing is dropped.
+ */
+export function switchCity(profile: Profile, next: CityId): Profile {
+  if (profile.city === next) return profile;
+  const cities = { ...profile.cities };
+  if (profile.city) {
+    const { mapView, places, zones, criteria } = profile;
+    cities[profile.city] = { mapView, places, zones, criteria };
+  }
+  const { view } = cityById(next);
+  const restored = cities[next] ?? { mapView: { center: [...view.center], zoom: view.zoom }, places: [], zones: [], criteria: {} };
+  delete cities[next];
+  return { ...profile, ...restored, city: next, cities };
 }
 
 export function newId(): string {

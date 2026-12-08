@@ -15,6 +15,7 @@ import {
 import { loadProfile, saveLanguage } from '@/lib/storage';
 import { initGuide } from './guide';
 import { initFeedback } from './feedback';
+import { initCity, type CityChoice } from './city';
 import { CriteriaEditor } from './criteria';
 import { showMapError } from './dom';
 import type { MapViews } from './map-app';
@@ -25,6 +26,7 @@ import { initSections } from './sections';
 const mapApp = import('./map-app');
 
 let criteria: CriteriaEditor | null = null;
+let cityChoice: CityChoice | null = null;
 let mapViews: MapViews | null = null;
 let currentLocale: Locale = 'en';
 
@@ -42,6 +44,7 @@ async function applyLanguage(preference: LanguagePreference): Promise<Locale> {
   currentLocale = locale;
   translatePage(document, locale);
   renderLanguageSelect(preference, locale);
+  cityChoice?.setLocale(locale);
   criteria?.setLocale(locale);
   mapViews?.setLocale(locale);
   return locale;
@@ -79,6 +82,7 @@ async function init(): Promise<void> {
   const profile = await loadProfile();
   initLanguageSelect();
   const locale = await applyLanguage(profile.language);
+  cityChoice = initCity(profile, locale);
   void initGuide(profile);
   void initSections(() => currentLocale);
   initFeedback(() => currentLocale);

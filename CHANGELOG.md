@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **City choice** (COVER-10): on first run, a welcome screen asks where you are looking; a **City** selector in the top bar of the settings switches later. Each city keeps its own places, areas, criteria and map position, and gets them back when you return to it (badge thresholds, language and advanced settings are shared). Paris / Île-de-France is available; Lyon, Marseille, Toulouse, Nice, Nantes, Montpellier, Strasbourg, Bordeaux, Lille and Rennes are listed as coming soon (V2). Existing settings become Paris' settings, unchanged, and settings backups carry every city.
+
 ## [1.1.4] - 2026-12-08
 
 ### Changed

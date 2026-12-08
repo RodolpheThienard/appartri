@@ -224,6 +224,22 @@ describe('Extension on Firefox', () => {
     expect(optionsTabOpened).toBe(true);
   });
 
+  it('asks for the city on first run, then keeps it', async () => {
+    await waitForMap(driver);
+    expect(await driver.findElement(By.id('city-welcome')).isDisplayed()).toBe(true);
+    // Paris / Île-de-France, and the ten V2 cities, coming soon.
+    expect(await driver.findElements(By.css('#welcome-cities .welcome-city'))).toHaveLength(11);
+    expect(await driver.findElement(By.css('.welcome-city[data-city="lyon"]')).isEnabled()).toBe(false);
+    await driver.executeScript('delete document.body.dataset.mapState;');
+    await driver.findElement(By.css('.welcome-city[data-city="paris"]')).click();
+    // The page reloads in the chosen city.
+    await waitForMap(driver);
+    expect(await bodyData(driver, 'city')).toBe('paris');
+    expect(await driver.findElement(By.id('city-welcome')).isDisplayed()).toBe(false);
+    expect(await driver.findElement(By.id('city-select')).getAttribute('value')).toBe('paris');
+    expect((await readStoredProfile(driver))?.city).toBe('paris');
+  });
+
   it('shows the IGN map on the settings page', async () => {
     // The tab may still be loading: wait for the map first.
     const state = await waitForMap(driver);

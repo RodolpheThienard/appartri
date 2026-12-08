@@ -229,6 +229,7 @@ Today the richest data is in Île-de-France. Coverage grows by stages: Île-de-F
 |---|---|---|---|
 | COVER-01 | **Île-de-France**: public transport estimate (rail network) and exact times (PRIM), grocery stores (shipped OSM list) | V1 | done |
 | COVER-02 | **Mainland France**: public transport in every region (regional GTFS from transport.data.gouv.fr, buses included where light enough), grocery stores, markets and shops everywhere; every criterion works outside Paris | V3 | todo |
+| COVER-10 | **City choice**: a welcome screen asks the city on first run, a selector in the top bar switches; each city keeps its own places, areas, criteria and map position (`src/lib/cities.ts`, `switchCity`). Paris / Île-de-France available, the ten V2 cities listed as coming soon | V1 | done |
 | COVER-09 | **Big cities**: Lyon, Marseille, Toulouse, Nice, Nantes, Montpellier, Strasbourg, Bordeaux, Lille, Rennes: public transport (each city's GTFS), shops and activities (OSM), noise (agglomeration noise maps), vibe and density maps, transit stop search | V2 | todo |
 | COVER-03 | **Overseas France** (Guadeloupe, Martinique, Guyane, Réunion, Mayotte): same criteria where the data exists | V3 | todo |
 | COVER-04 | **Regional data packs**: data split by region and downloaded on demand (only the regions of the user's places and areas) instead of shipped in the extension, to keep it light; refresh script per source | V2 | todo |

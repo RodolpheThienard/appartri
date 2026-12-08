@@ -31,7 +31,8 @@ describe('profile storage', () => {
 
   it('repairs a corrupted profile', async () => {
     await fakeBrowser.storage.local.set({ profile: { mapView: { center: 'oops' } } });
-    expect(await loadProfile()).toEqual(defaultProfile());
+    // A stored profile predates the city choice (or lost it): its settings are Paris'.
+    expect(await loadProfile()).toEqual({ ...defaultProfile(), city: 'paris' });
   });
 });
 

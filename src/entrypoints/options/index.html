@@ -16,12 +16,24 @@
         <span class="version" data-role="version" id="app-version"></span>
       </div>
       <p class="subtitle" data-i18n="options.subtitle"></p>
+      <label class="city-choice">
+        <span data-i18n="options.city"></span>
+        <select id="city-select"></select>
+      </label>
       <a class="button-link" id="open-advanced" href="advanced.html" data-i18n="advanced.open"></a>
       <label class="language">
         <span data-i18n="options.language"></span>
         <select id="language-select"></select>
       </label>
     </header>
+    <div id="city-welcome" class="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
+      <div class="welcome-card">
+        <h2 id="welcome-title" data-i18n="options.welcome.title"></h2>
+        <p data-i18n="options.welcome.intro"></p>
+        <div class="welcome-cities" id="welcome-cities"></div>
+        <p class="welcome-note" data-i18n="options.welcome.soonNote"></p>
+      </div>
+    </div>
     <div class="layout">
       <aside class="sidebar">
         <section id="guide" class="guide" aria-labelledby="guide-title" hidden>
