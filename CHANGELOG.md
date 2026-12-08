@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- Screenshots for the addons.mozilla.org listing (`store/amo/screenshots/`), with their captions.
+
 ## [0.31.3] - 2026-12-08
 
 ### Changed
