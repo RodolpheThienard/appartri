@@ -1000,14 +1000,27 @@ describe('Extension on Firefox', () => {
     });
 
     it('measures a place by public transport time: rail network estimate, PRIM key optional', async () => {
+      // Each step waits with room to spare (it failed now and then on CI, Firefox ESR) and, if it
+      // times out, says which step and what it saw last.
+      const waitFor = async <T>(step: string, read: () => Promise<T>, ok: (value: T) => boolean, timeout = 20_000) => {
+        let last: T | string = 'nothing read';
+        try {
+          await driver.wait(async () => {
+            last = await read();
+            return ok(last);
+          }, timeout);
+        } catch (error) {
+          throw new Error(`${step}: last seen ${JSON.stringify(last)} (${String(error)})`);
+        }
+      };
       await driver.switchTo().window(optionsHandle);
       const measure = await driver.findElement(By.css('#places-list .card select.measure'));
       await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', measure);
       await measure.findElement(By.css('option[value="transit"]')).click();
-      await driver.wait(async () => (await readStoredProfile(driver))?.places?.[0]?.travel?.mode === 'transit', 10_000);
+      await waitFor('travel mode saved', async () => (await readStoredProfile(driver))?.places?.[0]?.travel, (travel) => travel?.mode === 'transit');
       // No key: estimated in the extension from the rail network it ships.
       const state = async () => (await driver.findElement(By.css('[data-isochrone-status]')).getAttribute('data-state')) ?? '';
-      await driver.wait(async () => (await state()) === 'estimated', 10_000);
+      await waitFor('estimate shown', state, (value) => value === 'estimated');
       const storedIsochrone = () =>
         driver.executeAsyncScript(`
           const done = arguments[arguments.length - 1];
@@ -1019,7 +1032,7 @@ describe('Extension on Firefox', () => {
 
       await driver.switchTo().window(listTab);
       // Jardin des Plantes is reachable in 15 minutes, Versailles is not.
-      await driver.wait(async () => (await badgeText('lbc:1000000001')).includes('under 15 min by public transport'), 10_000);
+      await waitFor('badge scored by transit', () => badgeText('lbc:1000000001'), (text) => text.includes('under 15 min by public transport'));
       expect(await badgeText('lbc:1000000002')).toContain('over 15 min by public transport');
 
       // A PRIM key: saved locally, tried; PRIM is unreachable in the tests, so the estimate stays.
@@ -1027,14 +1040,16 @@ describe('Extension on Firefox', () => {
       const keyInput = await driver.findElement(By.css('#places-list input.prim-key'));
       await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', keyInput);
       await keyInput.sendKeys('test-key', Key.TAB);
-      await driver.wait(async () => {
-        const stored = await driver.executeAsyncScript(`
-          const done = arguments[arguments.length - 1];
-          browser.storage.local.get('primApiKey').then((r) => done(r.primApiKey ?? null), () => done(null));
-        `);
-        return stored === 'test-key';
-      }, 10_000);
-      await driver.wait(async () => (await state()) === 'estimated', 10_000);
+      await waitFor(
+        'PRIM key saved',
+        () =>
+          driver.executeAsyncScript(`
+            const done = arguments[arguments.length - 1];
+            browser.storage.local.get('primApiKey').then((r) => done(r.primApiKey ?? null), () => done(null));
+          `),
+        (stored) => stored === 'test-key',
+      );
+      await waitFor('estimate kept after the PRIM try', state, (value) => value === 'estimated');
       expect((await storedIsochrone())?.estimate).toBe(true);
       // The key is not part of the profile (nor of backups).
       expect(JSON.stringify(await readStoredProfile(driver))).not.toContain('test-key');
