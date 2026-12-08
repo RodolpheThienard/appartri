@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- Tests: the public transport end-to-end test waits longer on slow machines and, if it times out, names the step and what it saw last (it failed now and then on Firefox ESR in CI).
+
 ## [1.1.2] - 2026-12-08
 
 ### Changed
