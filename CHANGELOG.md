@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-08
+
 ### Changed
 - The saved listings and settings pages no longer ship the badge texts of every language a second time: they use the language table they already load (19 KB less; the saved listings page loads 89 KB before showing). The portals' pages keep their own badge texts.
 
@@ -433,7 +435,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.1.4...HEAD
+[1.1.4]: https://github.com/RodolpheThienard/appartri/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/RodolpheThienard/appartri/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/RodolpheThienard/appartri/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/RodolpheThienard/appartri/compare/v1.1.0...v1.1.1
