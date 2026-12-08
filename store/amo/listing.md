@@ -82,6 +82,18 @@ Sans compte, sans pistage, sans serveur Appartri. Les réglages restent dans vot
 En anglais et en français. Code ouvert (licence non commerciale) : https://github.com/RodolpheThienard/appartri
 ```
 
+## Screenshots (1280×800, in this order)
+
+Taken with the built extension on portal pages saved for the tests (listing photos and agency logos blurred); a fictional profile (two places, criteria, the area where both are reachable).
+
+| File | Caption (en) | Caption (fr) |
+|---|---|---|
+| `screenshots/1-settings-map.png` | Your places, their travel times and the area where all of them are reachable, on a map | Vos lieux, leurs temps de trajet et la zone où tous sont accessibles, sur une carte |
+| `screenshots/2-seloger-results.png` | A score on every SeLoger result; hover for the most important lines | Une note sur chaque résultat SeLoger ; au survol, les lignes les plus importantes |
+| `screenshots/3-bienici-results.png` | Same on Bien’ici (and Leboncoin): green, yellow or red at a glance | Pareil sur Bien’ici (et Leboncoin) : vert, jaune ou rouge d’un coup d’œil |
+| `screenshots/4-listing-details.png` | On a listing: travel times, shops, noise, vibe, energy ratings and bill, sales nearby | Sur une annonce : trajets, commerces, bruit, ambiance, DPE et facture, ventes voisines |
+| `screenshots/5-noise-map.png` | Road, rail and air noise of Île-de-France, day and night | Le bruit routier, ferroviaire et aérien en Île-de-France, de jour et de nuit |
+
 ## Release notes (this version)
 
 Paste the version's section of [CHANGELOG.md](../../CHANGELOG.md), shortened.

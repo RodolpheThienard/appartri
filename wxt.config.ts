@@ -31,7 +31,7 @@ export default defineConfig({
   // Sources archive (for Mozilla review): WXT ignores .gitignore here, so exclude local-only
   // material explicitly: raw portal pages saved for tests, design references.
   zip: {
-    excludeSources: ['tests/fixtures/*/raw/**', 'tests/GUI/**', 'smoke-output/**', 'design-idea/**', '.dev-profile/**', '.claude/**', 'CLAUDE.md', 'web-ext-artifacts/**'],
+    excludeSources: ['tests/fixtures/*/raw/**', 'tests/GUI/**', 'smoke-output/**', 'store/amo/screenshots/**', 'design-idea/**', '.dev-profile/**', '.claude/**', 'CLAUDE.md', 'web-ext-artifacts/**'],
   },
   manifest: ({ browser }) => ({
     name: 'Appartri',
