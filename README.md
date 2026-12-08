@@ -23,32 +23,22 @@ The app is in **English** by default; the language can be changed in the setting
 
 ## Project status
 
-🚧 **SeLoger, Leboncoin and Bien'ici scored** — on Firefox, set your places and areas on the map; search results and listing pages on these portals then show red / yellow / green badges with a score. Listings without coordinates (SeLoger results until opened, all of Leboncoin and Bien'ici) are placed at their district, or where you placed them yourself. Places can use walking, driving or public transport times (Île-de-France); public data comes next.
+🚧 **SeLoger, Leboncoin and Bien'ici scored** — on Firefox, set your places and areas on the map; search results and listing pages on these portals then show red / yellow / green badges with a score. Listings without coordinates (SeLoger results until opened, all of Leboncoin and Bien'ici) are placed at their district, or where you placed them yourself. Places can use walking, driving or public transport times. Every criterion works in Paris and Île-de-France; version 1.0 “Paris update” (end of V1's first step) is about to be published on addons.mozilla.org, then V2 brings the big French cities and V3 all of France.
 
 ## Roadmap
 
 ```mermaid
-flowchart TB
-  subgraph toV1["Towards 1.0"]
-    direction LR
-    done["Done<br/>v0.1 – 0.15"] --> m1["1 · Everyday life<br/>v0.16 – 0.18"] --> m2["2 · MVP data<br/>v0.19 – 0.23"] --> m3["3 · Version 1.0<br/>“Paris update”<br/>on AMO"]
-  end
-  subgraph after["After 1.0"]
-    direction LR
-    m4["4 · All of France<br/>V1"] --> m5["5 · Richer V1"] --> m6["6 · Chrome, Safari,<br/>Europe · V2"] --> m7["7 · World<br/>V3"]
-  end
-  toV1 --> after
+flowchart LR
+  done["Done<br/>v0.1 – 0.31"] --> v1["<b>V1</b> · Paris and Île-de-France<br/>1.0 “Paris update” on AMO, then 1.x"] --> v2["<b>V2</b> · Big cities<br/>Lyon, Marseille, Toulouse…"] --> v3["<b>V3</b> · All of France"] --> later["Later<br/>Chrome, Safari, Europe"]
   classDef done fill:#43d17a,stroke:#141414,stroke-width:2px,color:#141414
   classDef next fill:#ffd84d,stroke:#141414,stroke-width:3px,color:#141414
   classDef later fill:#fbf3e9,stroke:#141414,stroke-width:2px,color:#141414
-  classDef group fill:none,stroke:#999,stroke-dasharray:4 3
   class done done
-  class m1 next
-  class m2,m3,m4,m5,m6,m7 later
-  class toV1,after group
+  class v1 next
+  class v2,v3,later later
 ```
 
-Details, milestone by milestone, in [ROADMAP.md](ROADMAP.md); how each feature will be built in [FEATURE.md](FEATURE.md).
+Details, version by version, in [ROADMAP.md](ROADMAP.md); how each feature will be built in [FEATURE.md](FEATURE.md).
 
 ## Development
 

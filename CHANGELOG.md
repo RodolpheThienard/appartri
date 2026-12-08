@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Roadmap by coverage**: V1 is Paris and Île-de-France (1.0 “Paris update” on addons.mozilla.org, then 1.x), V2 the ten biggest French cities, V3 all of France; other browsers and countries come later. ROADMAP.md, FEATURE.md (every feature tagged V1, V2, V3 or Later) and the website's roadmap follow it.
+
 ## [0.31.2] - 2026-12-08
 
 ### Fixed

@@ -11,7 +11,16 @@ Feature tracking for the extension. See [PLAN.md](PLAN.md) for context.
 | `done` | Finished |
 | `to update` | Done but needs rework (bug, changed requirement, site changed…) |
 
-Phases: **MVP**, **V1**, **V2**, **V3**. The MVP ends with version 1.0, named **“Paris update”** (every MVP criterion working in Paris and Île-de-France, published on addons.mozilla.org); the V1 phase then covers all of France.
+Phases, by where the extension works (see [ROADMAP.md](ROADMAP.md)):
+
+| Phase | Versions | Coverage |
+|---|---|---|
+| **V1** | 1.0 “Paris update”, then 1.x | Paris and Île-de-France: every criterion, published on addons.mozilla.org, then enriched there |
+| **V2** | 2.x | The big French cities (Lyon, Marseille, Toulouse, Nice, Nantes, Montpellier, Strasbourg, Bordeaux, Lille, Rennes) |
+| **V3** | 3.x | All of France, mainland and overseas |
+| **Later** | | Other browsers, settings sync, Europe, the world, other portals |
+
+A feature tagged V1 that uses local data (noise, transport, shops…) works in Île-de-France; it reaches the cities with V2 (COVER-09) and the rest of France with V3 (COVER-02).
 
 Each section ends with **How**: for every open item, the approach, the data, what it depends on, its size and when it is done. Sizes: **S** about a day, **M** a few days, **L** a week or more.
 
@@ -23,26 +32,26 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| CORE-01 | Cross-browser Manifest V3 extension skeleton with WXT (background, content scripts, options page) | MVP | done |
-| CORE-02 | Local storage (`browser.storage.local`): profile, listings placed by hand, isochrones; bounded caches (listing positions, districts) with their size and a "Clear cache" button in the settings | MVP | done |
-| CORE-03 | API access layer with caching and quota handling | MVP | done |
-| CORE-04 | **Firefox** build and support | MVP | done |
-| CORE-05 | Shared cache backend / heavy computations | V2 | todo |
-| CORE-06 | **Chrome** / Chromium build and support (Edge, Brave…) | V2 | todo |
-| CORE-07 | **Safari** build and support (macOS / iOS, Xcode container app) — if possible | V2 | todo |
-| CORE-08 | Unit tests (Vitest): scoring, parsing, geocoding, translations | MVP | doing |
-| CORE-09 | Site access: banner + button in the settings when SeLoger access is not granted | MVP | done |
-| CORE-10 | **Firefox** E2E tests (`web-ext lint` + Selenium/geckodriver, ESR and latest) | MVP | done |
-| CORE-11 | **Chrome** E2E tests (Playwright + Chromium) | V2 | todo |
-| CORE-12 | **Safari** E2E tests (`safaridriver` on a macOS runner) — if possible | V2 | todo |
-| CORE-13 | GitHub Actions CI: unit + E2E on every supported browser on each push (Firefox in the MVP, Chrome/Safari added in V2) | MVP | done |
-| CORE-18 | Generic content-script engine + one small adapter per portal (`SiteAdapter`) | MVP | done |
-| CORE-16 | Lightweight content scripts: embedded data parsed once, filtered DOM observer, idle scheduling, bounded caches (perf E2E test) | MVP | done |
-| CORE-17 | Settings kept across versions: in-place updates keep storage (E2E test), format migrations, persistent dev profile | MVP | done |
-| CORE-15 | `data_collection_permissions` declared in the manifest (`locationInfo`, `websiteContent`, `searchTerms`, required) and privacy notice on the website listing every service and what it receives | MVP | done |
-| CORE-19 | Extension version in the settings; Feedback section (suggest a feature, report a bug, share) linking to the project website | MVP | done |
-| CORE-20 | Project website **appartri.unimplemented.fr** (source `website/`, served from the `gh-pages` branch, `npm run site:publish`): presentation, install, feedback page opening a prefilled issue on this repo (`/feedback/?type=idea\|bug&version=…&browser=…`), privacy notice (CORE-15) | MVP | done |
-| CORE-14 | Portal HTML fixtures (SeLoger, Leboncoin and Bien'ici listing and search pages done) + periodic smoke test on the real sites (weekly, `tests/smoke/`, `.github/workflows/smoke.yml`) | MVP | done |
+| CORE-01 | Cross-browser Manifest V3 extension skeleton with WXT (background, content scripts, options page) | V1 | done |
+| CORE-02 | Local storage (`browser.storage.local`): profile, listings placed by hand, isochrones; bounded caches (listing positions, districts) with their size and a "Clear cache" button in the settings | V1 | done |
+| CORE-03 | API access layer with caching and quota handling | V1 | done |
+| CORE-04 | **Firefox** build and support | V1 | done |
+| CORE-05 | Shared cache backend / heavy computations | Later | todo |
+| CORE-06 | **Chrome** / Chromium build and support (Edge, Brave…) | Later | todo |
+| CORE-07 | **Safari** build and support (macOS / iOS, Xcode container app) — if possible | Later | todo |
+| CORE-08 | Unit tests (Vitest): scoring, parsing, geocoding, translations | V1 | doing |
+| CORE-09 | Site access: banner + button in the settings when SeLoger access is not granted | V1 | done |
+| CORE-10 | **Firefox** E2E tests (`web-ext lint` + Selenium/geckodriver, ESR and latest) | V1 | done |
+| CORE-11 | **Chrome** E2E tests (Playwright + Chromium) | Later | todo |
+| CORE-12 | **Safari** E2E tests (`safaridriver` on a macOS runner) — if possible | Later | todo |
+| CORE-13 | GitHub Actions CI: unit + E2E on every supported browser on each push (Firefox for V1–V3, Chrome/Safari added later) | V1 | done |
+| CORE-18 | Generic content-script engine + one small adapter per portal (`SiteAdapter`) | V1 | done |
+| CORE-16 | Lightweight content scripts: embedded data parsed once, filtered DOM observer, idle scheduling, bounded caches (perf E2E test) | V1 | done |
+| CORE-17 | Settings kept across versions: in-place updates keep storage (E2E test), format migrations, persistent dev profile | V1 | done |
+| CORE-15 | `data_collection_permissions` declared in the manifest (`locationInfo`, `websiteContent`, `searchTerms`, required) and privacy notice on the website listing every service and what it receives | V1 | done |
+| CORE-19 | Extension version in the settings; Feedback section (suggest a feature, report a bug, share) linking to the project website | V1 | done |
+| CORE-20 | Project website **appartri.unimplemented.fr** (source `website/`, served from the `gh-pages` branch, `npm run site:publish`): presentation, install, feedback page opening a prefilled issue on this repo (`/feedback/?type=idea\|bug&version=…&browser=…`), privacy notice (CORE-15) | V1 | done |
+| CORE-14 | Portal HTML fixtures (SeLoger, Leboncoin and Bien'ici listing and search pages done) + periodic smoke test on the real sites (weekly, `tests/smoke/`, `.github/workflows/smoke.yml`) | V1 | done |
 
 **How**
 - **CORE-03 API layer** (M, done: `src/lib/api.ts`). One `fetchCached(source, key, url)` helper in the background: cache in `storage.local` (or IndexedDB once it grows) with a per-source lifetime (DVF: 30 days, Géorisques: 90, DPE: 30), a per-source request pace (like the district geocoder), retries with backoff, and "unavailable" kept apart from "no data". Content scripts ask the background by message, as for districts and stores. Done when: two badges at the same position make one request; tests cover cache hits, expiry and errors.
@@ -56,21 +65,21 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| UI-01 | Neo-brutalist visual design (settings page, badge, map), light and dark | MVP | done |
-| UI-02 | Badge on result lists in the same style (with SCORE-02) | MVP | done |
-| UI-03 | Settings sidebar: section menu + collapsible sections (open / closed state remembered); new sections join the menu automatically | MVP | done |
+| UI-01 | Neo-brutalist visual design (settings page, badge, map), light and dark | V1 | done |
+| UI-02 | Badge on result lists in the same style (with SCORE-02) | V1 | done |
+| UI-03 | Settings sidebar: section menu + collapsible sections (open / closed state remembered); new sections join the menu automatically | V1 | done |
 
 ## 1. Languages (i18n)
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| I18N-01 | English as the default language (UI, code, docs) | MVP | done |
-| I18N-02 | One translation file per language (`src/locales/<code>.json`) + key-parity tests | MVP | done |
-| I18N-03 | Language selector in the settings (Automatic / English / Français), saved and applied live | MVP | done |
-| I18N-04 | Localized extension description (`_locales`, follows the browser language) | MVP | done |
+| I18N-01 | English as the default language (UI, code, docs) | V1 | done |
+| I18N-02 | One translation file per language (`src/locales/<code>.json`) + key-parity tests | V1 | done |
+| I18N-03 | Language selector in the settings (Automatic / English / Français), saved and applied live | V1 | done |
+| I18N-04 | Localized extension description (`_locales`, follows the browser language) | V1 | done |
 | I18N-05 | Translate MapLibre map controls (zoom button tooltips…) | V1 | todo |
 | I18N-06 | Locale-aware number, distance and price formatting | V1 | todo |
-| I18N-07 | Additional languages | V2 | todo |
+| I18N-07 | Additional languages | Later | todo |
 
 **How**
 - **I18N-05 map controls** (S). MapLibre takes a `locale` option with its UI strings: pass ours from `src/locales`.
@@ -81,21 +90,21 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| MAP-01 | Full-screen options page with a map (MapLibre + IGN tiles) | MVP | done |
-| MAP-02 | "My places" (work, daycare…) from an address search or dropped on the map, with a max distance (straight line for now; transport mode and travel time come with DATA-01) | MVP | done |
-| MAP-03 | Isochrones around my places: max walking, driving or public transport time per place (IGN Géoplateforme BD TOPO road network; public transport: DATA-01), drawn on the map and used for the score | MVP | done |
-| MAP-04 | Draw "I want" / "I don't want" areas on the map | MVP | done |
-| MAP-10 | Wanted / avoided area as a radius around an address or a transit stop (metro, bus, tram, RER/train) | MVP | done |
-| MAP-11 | Transit stop search outside Île-de-France (bus stops of other networks, e.g. via the national GTFS data) | V1 | todo |
+| MAP-01 | Full-screen options page with a map (MapLibre + IGN tiles) | V1 | done |
+| MAP-02 | "My places" (work, daycare…) from an address search or dropped on the map, with a max distance (straight line for now; transport mode and travel time come with DATA-01) | V1 | done |
+| MAP-03 | Isochrones around my places: max walking, driving or public transport time per place (IGN Géoplateforme BD TOPO road network; public transport: DATA-01), drawn on the map and used for the score | V1 | done |
+| MAP-04 | Draw "I want" / "I don't want" areas on the map | V1 | done |
+| MAP-10 | Wanted / avoided area as a radius around an address or a transit stop (metro, bus, tram, RER/train) | V1 | done |
+| MAP-11 | Transit stop search outside Île-de-France (bus stops of other networks, e.g. via the national GTFS data) | V2 | todo |
 | MAP-05 | Select neighborhoods / towns / districts | V1 | todo |
-| MAP-06 | "My criteria": max price, max price per m², min surface, min rooms, worst energy class; each optional, weighted, possibly a deal-breaker | MVP | done |
+| MAP-06 | "My criteria": max price, max price per m², min surface, min rooms, worst energy class; each optional, weighted, possibly a deal-breaker | V1 | done |
 | MAP-07 | Toggleable data layers (noise, risks, DVF prices, air, fiber, schools, green spaces): stores, noise, vibe and population density done | V1 | doing |
 | MAP-15 | Advanced settings page: points of each importance level and how the 100 points are shared, badge lines shown on the portals, vibe scale, density levels; warning and reset to defaults. New tunable values go there | V1 | done |
 | MAP-14 | "Show only this on the map": a checkbox per section (places, areas, shops, neighborhood, placed listings) hides what the others draw while it is edited | V1 | done |
-| MAP-08 | Compatibility heatmap (theoretical score per area) | V1 | todo |
+| MAP-08 | Compatibility heatmap (theoretical score per area) | V2 | todo |
 | MAP-09 | Multiple search profiles (e.g. rental alone / purchase as a couple) | V1 | todo |
-| MAP-12 | Settings backup on the advanced settings page: export to / import from a JSON file with every user setting (profile, placed listings, map display choices, closed sections; not computed data or caches, never the PRIM API key) | MVP | done |
-| MAP-13 | Sync settings across devices (Firefox account, `storage.sync`) | V2 | todo |
+| MAP-12 | Settings backup on the advanced settings page: export to / import from a JSON file with every user setting (profile, placed listings, map display choices, closed sections; not computed data or caches, never the PRIM API key) | V1 | done |
+| MAP-13 | Sync settings across devices (Firefox account, `storage.sync`) | Later | todo |
 
 **How**
 - **MAP-11 stop search outside Île-de-France** (M). Comes with the regional packs (roadmap step 4): stops from each region's GTFS `stops.txt`, searched locally.
@@ -109,15 +118,17 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| SCORE-01 | Scoring engine (deal-breaker + weighted criteria, score /100) | MVP | done |
-| SCORE-02 | Red / yellow / green badge + score on each listing: listing pages (floating) and search result cards | MVP | done |
-| SCORE-03 | Explainable score breakdown on hover | MVP | done |
-| SCORE-04 | Adjustable red/yellow/green thresholds | MVP | done |
-| SCORE-05 | Full side panel on the listing page (mini-map, data, points to check) | V1 | todo |
+| SCORE-01 | Scoring engine (deal-breaker + weighted criteria, score /100) | V1 | done |
+| SCORE-02 | Red / yellow / green badge + score on each listing: listing pages (floating) and search result cards | V1 | done |
+| SCORE-03 | Explainable score breakdown on hover | V1 | done |
+| SCORE-04 | Adjustable red/yellow/green thresholds | V1 | done |
+| SCORE-05 | Full side panel on the listing page (mini-map, data, points to check) | V2 | todo |
 | SCORE-06 | Option to hide / grey out red listings | V1 | todo |
-| SCORE-07 | "Uncertain" yellow when data is missing or the address is approximate | MVP | done |
+| SCORE-07 | "Uncertain" yellow when data is missing or the address is approximate | V1 | done |
+| SCORE-08 | Criteria on the information lines: price per m² at most X % above flats sold nearby, no flood or other high risk, yearly energy bill under a limit | V1 | todo |
 
 **How**
+- **SCORE-08 criteria on the information lines** (M). The lines exist (DATA-02, DATA-03, DATA-04); each becomes a criterion like the others (weight, deal-breaker), with its line moving from "information" to "criterion" when chosen. Needs the lookups on result cards too, within the API layer's pacing (or only on listing pages, the card showing "open the listing to check"). Done when: a listing more than X % above the nearby sales turns red as a deal-breaker.
 - **SCORE-05 side panel on the listing page** (L). An expanded floating badge (same shadow root): mini-map (static MapLibre with the listing, stores and places), every criterion with its data and source, "to check during the visit" list from failed / unknown criteria.
 - **SCORE-06 hide or grey out red listings** (S). A setting; card badges set a class on the card (`opacity: .35` or `display: none`), reversible live.
 
@@ -125,14 +136,14 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| SITE-01 | SeLoger: listing pages and search results (embedded JSON, card markup for results loaded later) | MVP | done |
-| SITE-02 | Leboncoin: search results and listing pages (markup `data-qa-id`; no coordinates on the site: district estimation), real-estate ads only | MVP | done |
+| SITE-01 | SeLoger: listing pages and search results (embedded JSON, card markup for results loaded later) | V1 | done |
+| SITE-02 | Leboncoin: search results and listing pages (markup `data-qa-id`; no coordinates on the site: district estimation), real-estate ads only | V1 | done |
 | SITE-03 | PAP | V1 | todo |
 | SITE-04 | Bien'ici: search results and listing pages (markup; no coordinates in the page: district estimation) | V1 | done |
-| SITE-05 | Logic-Immo, Jinka, others | V2 | todo |
-| SITE-06 | LLM extraction from listing text (floor, orientation, elevator, balcony…) | V1 | todo |
-| SITE-07 | Cross-portal duplicate detection | V2 | todo |
-| SITE-08 | Listing price history | V2 | todo |
+| SITE-05 | Logic-Immo, Jinka, others | Later | todo |
+| SITE-06 | LLM extraction from listing text (floor, orientation, elevator, balcony…) | V2 | todo |
+| SITE-07 | Cross-portal duplicate detection | Later | todo |
+| SITE-08 | Listing price history | Later | todo |
 
 **How**
 - **SITE-03 PAP** (M). Same recipe as Bien'ici: save pages to `tests/fixtures/pap/raw/`, write `src/lib/sites/pap.ts` (`parseDetail`, `parseSearch`, `affectsListings`), entrypoint, host permission, anonymized fixtures, tests. Check first whether the page embeds JSON with coordinates.
@@ -143,11 +154,11 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| GEO-01 | Read the coordinates present in the portal's page | MVP | done |
-| GEO-02 | Geocode the text with BAN | MVP | done |
+| GEO-01 | Read the coordinates present in the portal's page | V1 | done |
+| GEO-02 | Geocode the text with BAN | V1 | done |
 | GEO-03 | Cross-match ADEME energy ratings (surface + label + town) to refine the address | V1 | done |
-| GEO-04 | Manual placement of a listing: "Place on map" on any badge, then a click on the settings map; beats every other position; movable on the settings map, kept in backups; **Save** button on the badges (saved as is, position still from the portal); **saved listings page** (two columns): link to the listing, a name and an address of one's own (the address moves it), price / surface / rooms saved when placed, score out of 100 with every badge line (times to places, areas, criteria, shops…) | MVP | done |
-| GEO-05 | Search results (no coordinates on the portal): exact position remembered from listing pages already opened, otherwise the district center (IGN geocoding: district + postcode, district + town, town, postcode; cached 90 days, paced, retried on errors), shown as approximate | MVP | done |
+| GEO-04 | Manual placement of a listing: "Place on map" on any badge, then a click on the settings map; beats every other position; movable on the settings map, kept in backups; **Save** button on the badges (saved as is, position still from the portal); **saved listings page** (two columns): link to the listing, a name and an address of one's own (the address moves it), price / surface / rooms saved when placed, score out of 100 with every badge line (times to places, areas, criteria, shops…) | V1 | done |
+| GEO-05 | Search results (no coordinates on the portal): exact position remembered from listing pages already opened, otherwise the district center (IGN geocoding: district + postcode, district + town, town, postcode; cached 90 days, paced, retried on errors), shown as approximate | V1 | done |
 
 **How**
 - **GEO-02 geocode the listing text** (M, done: `src/lib/street.ts`; adapters read the description on listing pages). Many listings name a street in the title or description ("rue Monge", "proche métro Censier"). Extract street / station names, geocode them with the Géoplateforme restricted to the listing's postcode, keep it only if it falls in the listing's district. Position source `street`, still approximate. Needs SITE-06's text reading.
@@ -157,29 +168,29 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 
 | ID | Feature | Source | Phase | Status |
 |---|---|---|---|---|
-| DATA-01 | Travel time to my places by public transport: Île-de-France done (estimate from the rail network shipped with the extension, no key; exact IDFM calculator on PRIM with an optional free API key); buses without a key and other regions todo | Navitia / OTP / Valhalla | MVP | doing |
-| DATA-02 | Actual energy rating (DPE / GES) and building history | ADEME | MVP | done |
-| DATA-03 | Price per m² vs actual sales in the area | DVF | MVP | done |
-| DATA-04 | Risks (flooding, clay, radon, polluted soils) | Géorisques | MVP | done |
-| DATA-05 | Noise (roads, rail, air traffic) in Île-de-France, day (Lden) and night (Ln): noise criterion, gradient map on the settings map | Strategic noise maps (DRIEAT, Cerema, DDT), DGAC PEB | MVP | done |
-| DATA-06 | Actual sunlight (floor, orientation, shadows) | SunCalc + BD TOPO | V1 | todo |
-| DATA-07 | Estimated overlooking | BD TOPO | V1 | todo |
+| DATA-01 | Travel time to my places by public transport: Île-de-France done (estimate from the rail network shipped with the extension, no key; exact IDFM calculator on PRIM with an optional free API key); buses without a key and other regions todo | Navitia / OTP / Valhalla | V1 | done |
+| DATA-02 | Actual energy rating (DPE / GES) and building history | ADEME | V1 | done |
+| DATA-03 | Price per m² vs actual sales in the area | DVF | V1 | done |
+| DATA-04 | Risks (flooding, clay, radon, polluted soils) | Géorisques | V1 | done |
+| DATA-05 | Noise (roads, rail, air traffic) in Île-de-France, day (Lden) and night (Ln): noise criterion, gradient map on the settings map | Strategic noise maps (DRIEAT, Cerema, DDT), DGAC PEB | V1 | done |
+| DATA-06 | Actual sunlight (floor, orientation, shadows) | SunCalc + BD TOPO | V2 | todo |
+| DATA-07 | Estimated overlooking | BD TOPO | V2 | todo |
 | DATA-08 | Construction year, building height | BDNB | V1 | todo |
-| DATA-09 | Condominium (units, proceedings, works) | RNIC | V1 | todo |
+| DATA-09 | Condominium (units, proceedings, works) | RNIC | V2 | todo |
 | DATA-10 | Fiber / bandwidth | ARCEP | V1 | todo |
 | DATA-11 | Schools by level (nursery, primary, middle, high school): distance, catchment, IPS / results, public/private | data.education.gouv.fr, school catchment maps | V1 | todo |
 | DATA-12 | Air quality | Atmo / Airparif | V1 | todo |
-| DATA-13 | Healthcare (doctors, pharmacies) and green spaces nearby: Île-de-France done (criterion, badge lines, information line, map, "Shops around"; parks measured to their edge) | OSM, healthcare directory | V1 | doing |
-| DATA-14 | Upcoming construction sites and building permits | Sitadel, PLU | V2 | todo |
+| DATA-13 | Healthcare (doctors, pharmacies) and green spaces nearby: Île-de-France done (criterion, badge lines, information line, map, "Shops around"; parks measured to their edge) | OSM, healthcare directory | V1 | done |
+| DATA-14 | Upcoming construction sites and building permits | Sitadel, PLU | Later | todo |
 | DATA-15 | Rent caps | City open data | V1 | todo |
-| DATA-16 | Town-level crime, neighborhood profile | SSMSI, INSEE | V2 | todo |
-| DATA-17 | Cell towers | ANFR | V2 | todo |
-| DATA-23 | Population density, as information in the badge and a map layer (not a criterion: noise and vibe say more about daily life): Île-de-France done (gradient map shipped with the extension) | INSEE Filosofi 200 m grid | V1 | doing |
-| DATA-18 | Neighborhood vibe, calm / balanced / lively (density of bars, restaurants, nightlife): Île-de-France done (gradient map shipped with the extension); other regions todo | OSM | V1 | doing |
-| DATA-19 | Activities nearby (sport, culture, leisure, parks): Île-de-France done (sports facilities, public pools, cinemas, libraries, theatres, same criterion as DATA-13) | OSM, data.gouv (sports facilities) | V1 | doing |
-| DATA-20 | Shops nearby, by category: food shops (bakery, greengrocer, butcher, cheese shop, fishmonger, delicatessen) as a criterion, on the map and in "Shops around": Île-de-France done (one shop file with the grocery stores); activities, healthcare: DATA-19, DATA-13 | OSM | V1 | doing |
-| DATA-21 | Supermarkets: size (hypermarket / supermarket / convenience) and price range (hard-discount → premium, by brand), as a "store within N min on foot" criterion, stores on the settings map and a "Shops around" view of a listing: Île-de-France done (store list shipped with the extension); other regions todo | OSM (`shop=supermarket`, `brand`) | V1 | doing |
-| DATA-22 | Markets: distance, days and hours: Île-de-France done (a kind of the food shop criterion, days in the badge, on the map and in "Shops around") | OSM (`amenity=marketplace`), Ville de Paris open data | V1 | doing |
+| DATA-16 | Town-level crime, neighborhood profile | SSMSI, INSEE | Later | todo |
+| DATA-17 | Cell towers | ANFR | Later | todo |
+| DATA-23 | Population density, as information in the badge and a map layer (not a criterion: noise and vibe say more about daily life): Île-de-France done (gradient map shipped with the extension) | INSEE Filosofi 200 m grid | V1 | done |
+| DATA-18 | Neighborhood vibe, calm / balanced / lively (density of bars, restaurants, nightlife): Île-de-France done (gradient map shipped with the extension); other regions todo | OSM | V1 | done |
+| DATA-19 | Activities nearby (sport, culture, leisure, parks): Île-de-France done (sports facilities, public pools, cinemas, libraries, theatres, same criterion as DATA-13) | OSM, data.gouv (sports facilities) | V1 | done |
+| DATA-20 | Shops nearby, by category: food shops (bakery, greengrocer, butcher, cheese shop, fishmonger, delicatessen) as a criterion, on the map and in "Shops around": Île-de-France done (one shop file with the grocery stores); activities, healthcare: DATA-19, DATA-13 | OSM | V1 | done |
+| DATA-21 | Supermarkets: size (hypermarket / supermarket / convenience) and price range (hard-discount → premium, by brand), as a "store within N min on foot" criterion, stores on the settings map and a "Shops around" view of a listing: Île-de-France done (store list shipped with the extension); other regions todo | OSM (`shop=supermarket`, `brand`) | V1 | done |
+| DATA-22 | Markets: distance, days and hours: Île-de-France done (a kind of the food shop criterion, days in the badge, on the map and in "Shops around") | OSM (`amenity=marketplace`), Ville de Paris open data | V1 | done |
 
 **How** — shared principle: data that fits in a file is shipped or downloaded as a pack (private, fast, no quota); data that is too large or changes often is queried through the API layer (CORE-03), always by position, never by listing ID.
 
@@ -191,7 +202,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 - **DATA-23 population density** (S, Île-de-France done). INSEE Filosofi 2021 population on a 200 m grid (cells named by their ETRS89-LAEA corner, `scripts/lib/laea.mjs`) → `scripts/build-density.mjs`: inhabitants per km² within 300 m of every ~200 m pixel, ÷ 400 in a grayscale PNG (71 KB). Levels: sparse < 500, residential < 8,000, urban < 15,000, dense < 30,000, very dense. Information line at the end of the badge, whenever the listing position is known. Left: other regions (the national file has every region).
 - **DATA-18 vibe** (M, Île-de-France done). One Overpass query (CSV) → `scripts/build-vibe.mjs` counts bars (bar, pub, nightclub, biergarten) and places to eat (restaurant, fast food, café, food court) within 200 m of every ~100 m pixel; PNG value = bars × 16 + places to eat, each stored as a step (exact up to 6, then at least 8 … 50). A second map counts places open after midnight (OSM `opening_hours` closing after 00:00 at least one day, 24/7, evening open end; nightclubs always; `scripts/lib/hours.mjs`). Scale: 2 × bars + places to eat + 2 × open late, calm ≤ 10, lively ≥ 50 (calibrated on known streets); the user picks the vibe wanted, the neighboring one gets half the points. Left: other regions with the data packs (COVER-04); opening hours are tagged on ~40 % of places.
 
-*MVP data (roadmap step 2, all through CORE-03)*
+*Data the portals hide (V1, all through CORE-03)*
 - **DATA-03 DVF price per m²** (M, done: `src/lib/market.ts`). Source picked: the Etalab DVF application API (`app.dvf.etalab.gouv.fr/api/mutations3/<commune>/<section>`, CORS open, data up to the last half-year) per cadastral section, the section coming from IGN API Carto (parcels around the position); the Cerema DVF+ API is pre-production only, the geo-DVF files have no CORS. Plain sales of exactly one flat, last 3 years, plausible €/m²; similar sizes (± 40 %) when ≥ 10. Badge: median, middle half, the listing's gap (listings for sale only: price ≥ 20,000 €). Information only; a criterion (“at most X % above”) can follow.
 - **DATA-02 actual energy rating** (M, done for exact positions: information line, `src/lib/energy.ts`). ADEME open data "DPE logements existants" (API on data.ademe.fr, Etalab licence): DPEs around the position with the listing's surface; show when the listing's class differs from recorded DPEs, and the building's ratings. Feeds GEO-03. The line explains the usual class, gives the yearly bill the records estimate (`cout_total_5_usages`: € per m², and for the listing's surface) and the rental ban of the flat's class (G 2025, F 2028, E 2034).
 - **DATA-04 risks** (M, done: `src/lib/risks.ts`). Géorisques `resultats_rapport_risque?latlon=` (CORS open): natural and technological risks with their status at the address; kept when known there, with the level Géorisques gives. Information only, listing pages, never shown by default (advanced settings; not asked then); criteria (“no flood zone”…) can follow.
@@ -211,21 +222,23 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 
 ## 6b. Geographic coverage
 
-Today the richest data is in Île-de-France. Coverage grows by stages: Île-de-France → all of France → Europe → world.
+Today the richest data is in Île-de-France. Coverage grows by stages: Île-de-France (V1) → the big cities (V2) → all of France (V3) → Europe and the world (later).
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| COVER-01 | **Île-de-France**: public transport estimate (rail network) and exact times (PRIM), grocery stores (shipped OSM list) | MVP | done |
-| COVER-02 | **Mainland France**: public transport in every region (regional GTFS from transport.data.gouv.fr, buses included where light enough), grocery stores, markets and shops everywhere; every criterion works outside Paris | V1 | todo |
-| COVER-03 | **Overseas France** (Guadeloupe, Martinique, Guyane, Réunion, Mayotte): same criteria where the data exists | V1 | todo |
-| COVER-04 | **Regional data packs**: data split by region and downloaded on demand (only the regions of the user's places and areas) instead of shipped in the extension, to keep it light; refresh script per source | V1 | todo |
-| COVER-05 | **Coverage notice**: the badge and the settings say when a criterion has no data where the listing is (already done for grocery stores and public transport) | V1 | doing |
-| COVER-06 | **Europe**: portals per country (e.g. Immoweb, Idealista, ImmoScout24, Rightmove), OSM base map outside France, public transport from European GTFS feeds, national open data for energy ratings, sale prices and risks where it exists; address search beyond the French BAN | V2 | todo |
-| COVER-07 | Country settings: currency (€, £, CHF…), units, address formats, price per m² references per country | V2 | todo |
-| COVER-08 | **World**: country-agnostic criteria first (OSM shops, activities, travel times), then local data sources and portals by demand | V3 | todo |
+| COVER-01 | **Île-de-France**: public transport estimate (rail network) and exact times (PRIM), grocery stores (shipped OSM list) | V1 | done |
+| COVER-02 | **Mainland France**: public transport in every region (regional GTFS from transport.data.gouv.fr, buses included where light enough), grocery stores, markets and shops everywhere; every criterion works outside Paris | V3 | todo |
+| COVER-09 | **Big cities**: Lyon, Marseille, Toulouse, Nice, Nantes, Montpellier, Strasbourg, Bordeaux, Lille, Rennes: public transport (each city's GTFS), shops and activities (OSM), noise (agglomeration noise maps), vibe and density maps, transit stop search | V2 | todo |
+| COVER-03 | **Overseas France** (Guadeloupe, Martinique, Guyane, Réunion, Mayotte): same criteria where the data exists | V3 | todo |
+| COVER-04 | **Regional data packs**: data split by region and downloaded on demand (only the regions of the user's places and areas) instead of shipped in the extension, to keep it light; refresh script per source | V2 | todo |
+| COVER-05 | **Coverage notice**: the badge and the settings say when a criterion has no data where the listing is (already done for grocery stores and public transport) | V2 | doing |
+| COVER-06 | **Europe**: portals per country (e.g. Immoweb, Idealista, ImmoScout24, Rightmove), OSM base map outside France, public transport from European GTFS feeds, national open data for energy ratings, sale prices and risks where it exists; address search beyond the French BAN | Later | todo |
+| COVER-07 | Country settings: currency (€, £, CHF…), units, address formats, price per m² references per country | Later | todo |
+| COVER-08 | **World**: country-agnostic criteria first (OSM shops, activities, travel times), then local data sources and portals by demand | Later | todo |
 
 **How**
-- **COVER-04 regional packs** (L). Build per region (13 mainland + 5 overseas) in CI: POI pack, rail network (and buses where light). Publish them as assets of a `data-YYYY-MM` GitHub release; the extension downloads the packs of the regions its places / areas touch, keeps them in IndexedDB, checks for a newer `data-` release monthly. Shipped Île-de-France files stay as the offline fallback. Needs a host permission for the download host.
+- **COVER-09 big cities** (L). The V2 milestone. For each city, the same builders as Île-de-France on its own sources: urban GTFS (transport.data.gouv.fr) for the transit estimate, OSM extract of the metropolitan area for shops, markets and activities, the agglomeration's strategic noise map (Cerema / the city, Licence Ouverte), INSEE Filosofi grid for density, OSM for vibe. Shipped as one pack per city (COVER-04), downloaded only when a place, an area or a listing is there. The online sources (DVF, ADEME, Géorisques, IGN) already cover all of France. Done when: a listing in each of the ten cities gets the same badge lines as a Paris one, and the extension package does not grow.
+- **COVER-04 data packs** (L). Needed by V2 (one pack per big city, COVER-09), then V3 (one per region: 13 mainland + 5 overseas). Built in CI: POI pack, rail network (and buses where light). Publish them as assets of a `data-YYYY-MM` GitHub release; the extension downloads the packs of the cities / regions its places / areas touch, keeps them in IndexedDB, checks for a newer `data-` release monthly. Shipped Île-de-France files stay as the offline fallback. Needs a host permission for the download host.
 - **COVER-02 mainland France** (L). Run the transit builder on each regional GTFS from transport.data.gouv.fr (rail + tram + metro; buses where the pack stays small), and the POI builder per region (Geofabrik regional extracts instead of Overpass). Then MAP-11, DATA-21 everywhere.
 - **COVER-03 overseas** (M). Same pipeline; check which GTFS exist; IGN base map already covers them.
 - **COVER-05 coverage notice** (S). Generalize the "no data here" reason: every data source declares its coverage (bbox / regions), the badge says "no data here" and the settings section shows the covered regions.
@@ -235,9 +248,9 @@ Today the richest data is in Île-de-France. Coverage grows by stages: Île-de-F
 
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| LATER-01 | Suspicious listing detection (outlier price, reused photos) | V2 | todo |
-| LATER-02 | Shared search (couple / flatmates) | V2 | todo |
-| LATER-03 | Listing tracking (to see → visit → application) and visit checklist | V2 | todo |
+| LATER-01 | Suspicious listing detection (outlier price, reused photos) | Later | todo |
+| LATER-02 | Shared search (couple / flatmates) | Later | todo |
+| LATER-03 | Listing tracking (to see → visit → application) and visit checklist | Later | todo |
 
 **How**
 - **LATER-01 suspicious listings** (M). Price per m² far below DVF (with DATA-03), same photos on several listings (perceptual hash of the first photo, local only).
