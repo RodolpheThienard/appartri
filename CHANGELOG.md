@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [0.31.4] - 2026-12-08
+
 ### Added
 - Screenshots for the addons.mozilla.org listing (`store/amo/screenshots/`), with their captions.
 
@@ -401,7 +403,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.31.3...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v0.31.4...HEAD
+[0.31.4]: https://github.com/RodolpheThienard/appartri/compare/v0.31.3...v0.31.4
 [0.31.3]: https://github.com/RodolpheThienard/appartri/compare/v0.31.2...v0.31.3
 [0.31.2]: https://github.com/RodolpheThienard/appartri/compare/v0.31.1...v0.31.2
 [0.31.1]: https://github.com/RodolpheThienard/appartri/compare/v0.31.0...v0.31.1
