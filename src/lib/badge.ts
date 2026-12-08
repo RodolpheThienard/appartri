@@ -10,6 +10,7 @@ import { formatNumber, type Locale } from './i18n-core';
 import type { BadgeLineGroup, LineDisplay } from './advanced';
 import type { Reason, ScoreResult } from './scoring';
 import { lineMode, lineName, type LineMode, type StationLine } from './stations';
+import { lineLogo, LINE_LOGO_STYLE } from './line-logos';
 import { maskDays } from './shops';
 import { VIBE_EXACT_MAX, VIBE_RADIUS } from './vibe';
 
@@ -347,6 +348,23 @@ export function describeReason(reason: Reason, locale: Locale): string {
 
 // Neo-brutalist, always light (it sits on the portal's own page): cream card, ink border,
 // hard shadow, colored square for the verdict.
+/** A line of the badge; a station is shown with its lines' logos ("[7][14] Pyramides: 4 min…"). */
+function reasonItem(doc: Document, reason: Reason, locale: Locale): HTMLLIElement {
+  const li = doc.createElement('li');
+  if (reason.type === 'station' && reason.station) {
+    const params = { name: reason.station.name, minutes: reason.station.minutes, limit: reason.limit };
+    const text = withDealBreaker(t(locale, reason.ok ? 'badge.stationAt' : 'badge.stationAtTooFar', params), !reason.ok, reason.dealBreaker, locale);
+    const logos = doc.createElement('span');
+    logos.className = 'line-logos';
+    logos.setAttribute('aria-label', linesText(reason.station.lines, locale));
+    logos.append(...reason.station.lines.map((line) => lineLogo(doc, line)));
+    li.append(logos, ' ', text);
+    return li;
+  }
+  li.textContent = describeReason(reason, locale);
+  return li;
+}
+
 const STYLE = `
 :host { all: initial; }
 .badge {
@@ -400,6 +418,11 @@ const STYLE = `
 .actions .settings { margin: 0; }
 .settings.place { background: #3cc8b4; }
 .settings.around { background: #ffb8b8; }
+.line-logos { display: inline-flex; gap: 2px; vertical-align: -4px; }
+.line-logos .line-logo { min-width: 17px; height: 17px; font-size: 10px; }
+.line-logos .line-logo.tram { min-width: 22px; padding: 0 4px; }
+.line-logos .line-logo small { font-size: 6px; margin-top: 2px; }
+${LINE_LOGO_STYLE}
 `;
 
 const COLORS: Record<ScoreResult['color'], string> = {
@@ -454,18 +477,13 @@ function fillBadge(host: HTMLElement, variant: Variant, result: ScoreResult, loc
 
   const details = doc.createElement('ul');
   details.className = 'details';
-  for (const reason of result.reasons) {
-    const li = doc.createElement('li');
-    li.textContent = describeReason(reason, locale);
-    details.append(li);
-  }
+  for (const reason of result.reasons) details.append(reasonItem(doc, reason, locale));
   // Lines folded away in the advanced settings: one click shows them (remembered on this badge).
   const folded = result.folded ?? [];
   if (folded.length > 0) {
     for (const reason of folded) {
-      const li = doc.createElement('li');
+      const li = reasonItem(doc, reason, locale);
       li.className = 'more';
-      li.textContent = describeReason(reason, locale);
       details.append(li);
     }
     const toggle = doc.createElement('li');

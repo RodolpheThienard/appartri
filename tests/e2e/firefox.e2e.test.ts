@@ -1109,14 +1109,30 @@ describe('Extension on Firefox', () => {
       }
 
       await driver.switchTo().window(listTab);
-      // Jardin des Plantes (Paris 5e): line 7 (Censier - Daubenton, Jussieu…) within 8 minutes' walk.
-      await driver.wait(async () => /Metro 7 \([^)]+\): \d+ min on foot \(max 8\)/.test(await badgeText('lbc:1000000001')), 10_000);
+      // Jardin des Plantes (Paris 5e): line 7 (Censier - Daubenton, Jussieu…) within 8 minutes' walk,
+      // shown with the line's logo in its official color.
+      const stationLine = () =>
+        driver.executeScript<{ logos: string[]; color: string; text: string } | null>(`
+          const li = [...document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot.querySelectorAll('li')].find((l) => l.querySelector('.line-logos'));
+          if (!li) return null;
+          const logos = [...li.querySelectorAll('.line-logo')];
+          return { logos: logos.map((l) => l.textContent), color: getComputedStyle(logos[0]).backgroundColor, text: li.textContent };`);
+      await driver.wait(async () => (await stationLine())?.logos.join() === '7', 10_000);
+      expect((await stationLine())!.color).toBe('rgb(255, 130, 180)');
+      expect((await stationLine())!.text).toMatch(/^7 [^:]+: \d+ min on foot \(max 8\)$/);
+      if (process.env.SHOT_STATION_BADGE) {
+        const badge = await driver.executeScript<unknown>(`return document.querySelector('appartri-card-badge[data-listing-id="lbc:1000000001"]').shadowRoot.querySelector('.badge')`);
+        await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', badge);
+        await driver.actions().move({ origin: badge as never }).perform();
+        await driver.sleep(500);
+        writeFileSync(process.env.SHOT_STATION_BADGE, await driver.takeScreenshot(), 'base64');
+      }
 
       await driver.switchTo().window(optionsHandle);
       await patchStoredProfile(driver, { criteria: {} });
       await reloadOptions(driver);
       await driver.switchTo().window(listTab);
-      await driver.wait(async () => !/Metro 7 \(/.test(await badgeText('lbc:1000000001')), 10_000);
+      await driver.wait(async () => (await stationLine()) === null, 10_000);
     });
 
     it('checks for parks, health and activities within walking distance, parks measured to their edge', async () => {

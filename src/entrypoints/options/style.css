@@ -589,7 +589,12 @@ main.advanced.listings { padding: 16px max(16px, calc((100% - 1240px) / 2)) 32px
 /* ---- Lines of the metro / RER / tram criterion ------------------------------------ */
 .line-group { display: flex; flex-direction: column; gap: 4px; }
 .line-group .field-label { font-size: 12px; }
-.line-boxes { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.line-check { gap: 4px !important; padding: 2px 7px 2px 4px; border: 2px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--surface); }
-.line-check:has(input:checked) { background: var(--yellow); color: var(--on-color); }
-.line-check input { margin: 0; }
+.line-boxes { display: flex; flex-wrap: wrap; gap: 6px; }
+/* The logo is the box: the checkbox lies on it, invisible but clickable and focusable. */
+.line-check { position: relative; display: inline-flex; cursor: pointer; border-radius: 999px; }
+.line-check input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.line-check .line-logo { min-width: 26px; height: 26px; font-size: 13px; opacity: .35; filter: grayscale(.6); transition: opacity 80ms ease, filter 80ms ease; }
+.line-check.tram .line-logo { min-width: 34px; }
+.line-check:hover .line-logo { opacity: .7; }
+.line-check:has(input:checked) .line-logo { opacity: 1; filter: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--line); }
+.line-check:has(input:focus-visible) .line-logo { outline: 3px solid var(--violet); outline-offset: 3px; }

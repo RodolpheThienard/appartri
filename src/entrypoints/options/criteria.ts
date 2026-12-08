@@ -19,6 +19,7 @@ import { DEFAULT_MAX_NOISE, NOISE_LEVELS } from '@/lib/noise';
 import { DEFAULT_VIBE, VIBES, type Vibe } from '@/lib/vibe';
 import { AMENITIES, DEFAULT_AMENITIES_RULE, MAX_AMENITY_MINUTES, type AmenitiesRule } from '@/lib/amenities';
 import { DEFAULT_STATIONS_RULE, MAX_STATION_MINUTES, STATION_LINES, lineMode, lineName, type LineMode, type StationsRule } from '@/lib/stations';
+import { lineLogo, LINE_LOGO_STYLE } from '@/lib/line-logos';
 import { DEFAULT_SHOPS_RULE, FOOD_SHOPS, MAX_SHOP_MINUTES, type ShopsRule } from '@/lib/shops';
 import { saveCriteria } from '@/lib/storage';
 import {
@@ -253,6 +254,7 @@ export class CriteriaEditor {
   }
 
   private renderStations(tr: (key: MessageKey) => string): HTMLElement {
+    if (!document.getElementById('line-logo-style')) document.head.append(el('style', { id: 'line-logo-style', textContent: LINE_LOGO_STYLE }));
     const current = this.criteria.stations;
     const card = el('div', { className: `card criterion${current ? '' : ' off'}`, dataset: { criterion: 'stations' } });
     const enabled = el('input', { type: 'checkbox', checked: current !== undefined });
@@ -299,7 +301,7 @@ export class CriteriaEditor {
           'div',
           { className: 'line-boxes' },
           ...STATION_LINES.map((line, i) =>
-            lineMode(line) === mode ? el('label', { className: `check line-check ${mode}` }, boxes[i]!, lineName(line)) : null,
+            lineMode(line) === mode ? el('label', { className: `line-check ${mode}`, title: lineName(line) }, boxes[i]!, lineLogo(document, line)) : null,
           ).filter((label): label is HTMLLabelElement => label !== null),
         ),
       ),

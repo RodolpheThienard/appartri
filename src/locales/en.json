@@ -224,6 +224,8 @@
   "badge.stationOk": "{lines} ({name}): {minutes} min on foot (max {limit})",
   "badge.stationTooFar": "Nearest station of your lines, {name} ({lines}): {minutes} min on foot, over {limit}",
   "badge.stationNone": "No station of your lines within {limit} min on foot",
+  "badge.stationAt": "{name}: {minutes} min on foot (max {limit})",
+  "badge.stationAtTooFar": "nearest, {name}: {minutes} min on foot, over {limit}",
   "badge.stationsUnknown": "Metro, RER, tram: no data here (Île-de-France only)",
   "badge.lineMode.metro": "Metro",
   "badge.lineMode.rer": "RER",

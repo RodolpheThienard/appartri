@@ -224,6 +224,8 @@
   "badge.stationOk": "{lines} ({name}) : {minutes} min à pied (max {limit})",
   "badge.stationTooFar": "Station de vos lignes la plus proche, {name} ({lines}) : {minutes} min à pied, plus de {limit}",
   "badge.stationNone": "Aucune station de vos lignes à moins de {limit} min à pied",
+  "badge.stationAt": "{name} : {minutes} min à pied (max {limit})",
+  "badge.stationAtTooFar": "au plus près, {name} : {minutes} min à pied, plus de {limit}",
   "badge.stationsUnknown": "Métro, RER, tram : pas de données ici (Île-de-France uniquement)",
   "badge.lineMode.metro": "Métro",
   "badge.lineMode.rer": "RER",
