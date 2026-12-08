@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
 ### Added
 - **City choice** (COVER-10): on first run, a welcome screen asks where you are looking; a **City** selector in the top bar of the settings switches later. Each city keeps its own places, areas, criteria and map position, and gets them back when you return to it (badge thresholds, language and advanced settings are shared). Paris / Île-de-France is available; Lyon, Marseille, Toulouse, Nice, Nantes, Montpellier, Strasbourg, Bordeaux, Lille and Rennes are listed as coming soon (V2). Existing settings become Paris' settings, unchanged, and settings backups carry every city.
 - **Start over** (advanced settings, at the bottom): **Erase everything and start over** deletes everything Appartri keeps in the browser (every city's settings, placed listings, map layers, PRIM key, saved answers), after a confirmation, and opens the settings as on the first run. **Reset to defaults** moved to the same section.
@@ -445,7 +447,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.1.4...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/RodolpheThienard/appartri/compare/v1.1.4...v1.2.0
 [1.1.4]: https://github.com/RodolpheThienard/appartri/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/RodolpheThienard/appartri/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/RodolpheThienard/appartri/compare/v1.1.1...v1.1.2
