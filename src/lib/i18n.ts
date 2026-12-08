@@ -1,10 +1,12 @@
 /**
  * App translations, every text (settings pages). The language is chosen by the user in the
- * settings page ("auto" follows the browser language). Content scripts use badge-i18n.ts instead.
+ * settings page ("auto" follows the browser language). Content scripts use badge-i18n.ts instead
+ * (badge texts only).
  *
  * To add a language: create `src/locales/<code>.json` with every key of `en.json`,
- * then register it in `LOCALE_CODES` / `LANGUAGE_NAMES` (i18n-core.ts) and `LOCALES` below.
+ * then register it in `LOCALE_CODES` / `LANGUAGE_NAMES` (i18n-core.ts) and `LOADERS` below.
  */
+import { addBadgeMessages } from './badge-i18n';
 import { fill, type Locale, type MessageKey, type Messages } from './i18n-core';
 
 export * from './i18n-core';
@@ -22,7 +24,11 @@ const loaded: Partial<Record<Locale, Messages>> = {};
 
 /** Loads a language's texts (once); call it before `t` or `translatePage` with that language. */
 export async function loadLocale(locale: Locale): Promise<Locale> {
-  loaded[locale] ??= (await LOADERS[locale]()).default;
+  if (!loaded[locale]) {
+    loaded[locale] = (await LOADERS[locale]()).default;
+    // The badges drawn on these pages (saved listings, shop popups) use the same table.
+    addBadgeMessages(locale, loaded[locale]);
+  }
   return locale;
 }
 

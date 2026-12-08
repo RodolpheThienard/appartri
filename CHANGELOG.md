@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- The saved listings and settings pages no longer ship the badge texts of every language a second time: they use the language table they already load (19 KB less; the saved listings page loads 89 KB before showing). The portals' pages keep their own badge texts.
+
 ## [1.1.3] - 2026-12-08
 
 ### Changed

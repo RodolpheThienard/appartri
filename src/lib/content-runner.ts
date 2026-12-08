@@ -17,6 +17,8 @@
  * listing-related nodes, our badges or a new URL count), and the work runs when the browser is idle.
  */
 import { browser } from 'wxt/browser';
+// Badge texts of every language (the portals' pages load these, not the settings pages' texts).
+import './badge-messages';
 import { BADGE_TAG, CARD_BADGE_TAG, removeBadge, renderCardBadges, renderFloatingBadge, arrangeLines, condenseForCard, type BadgeActions } from './badge';
 import type { LngLat } from './geo';
 import type { Isochrone } from './isochrone';
