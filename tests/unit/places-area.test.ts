@@ -73,7 +73,8 @@ describe("places' area (all places reachable)", () => {
     const mask = placesAreaMask([a, b], isochrones)!;
     // It took ~17 s when every cell was tested against every disc.
     const elapsed = performance.now() - started;
-    expect(elapsed).toBeLessThan(1500);
+    // ~40 ms alone; generous for busy test runners (it was ~17 s).
+    expect(elapsed).toBeLessThan(5000);
     expect(mask.filled).toBeGreaterThan(0);
     // The drawn cells agree with the scoring test (cell borders aside).
     const [west, north] = toMercator(mask.corners[0]);
