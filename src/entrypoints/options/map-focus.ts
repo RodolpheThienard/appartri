@@ -15,7 +15,7 @@ export const FOCUS_GROUPS = {
   places: ['isochrones-fill', 'isochrones-line'],
   zones: ['zones-fill', 'zones-line', 'draft-line', 'draft-points'],
   shops: ['stores-circle', 'food-circle', 'around-fill', 'around-line'],
-  neighborhood: ['noise-raster', 'vibe-raster', 'density-raster'],
+  neighborhood: ['noise-raster', 'vibe-raster', 'density-raster', 'transit-lines', 'transit-stations'],
   placements: [],
 } as const satisfies Record<string, readonly string[]>;
 

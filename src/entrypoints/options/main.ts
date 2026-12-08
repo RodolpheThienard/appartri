@@ -20,6 +20,7 @@ import { parseAroundHash, parsePlacementHash } from '@/lib/placements';
 import type { MapView } from '@/lib/profile';
 import { loadProfile, saveLanguage, saveMapView, watchProfile } from '@/lib/storage';
 import { initGuide } from './guide';
+import { TransitLayer } from './transit-layer';
 import { initFeedback } from './feedback';
 import { CriteriaEditor } from './criteria';
 import { Editor } from './editor';
@@ -131,6 +132,9 @@ async function init(): Promise<void> {
   const map = container ? initMap(container, profile.mapView, locale) : null;
   // First: it watches the layers the other views add.
   new MapFocus(map);
+  const transit = new TransitLayer(map);
+  transit.setPicked(profile.criteria.stations?.value.lines);
+  watchProfile((next) => transit.setPicked(next.criteria.stations?.value.lines));
   translatePage(document, locale);
   criteria = new CriteriaEditor(profile.criteria, locale);
   placements = new PlacementsView(map, locale);

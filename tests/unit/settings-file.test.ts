@@ -39,7 +39,7 @@ describe('settings file', () => {
   });
 
   it('carries the other preferences, not what the extension computes nor the PRIM key', () => {
-    const extras = { showStores: false, showMarkets: true, showAmenities: false, showNoise: true, showVibe: false, showDensity: true, collapsedSections: ['zones', 'feedback'] };
+    const extras = { showStores: false, showMarkets: true, showAmenities: false, showNoise: true, showVibe: false, showDensity: true, showTransit: true, collapsedSections: ['zones', 'feedback'] };
     const text = serializeSettings(profile, '0.22.0', new Date('2026-12-01T10:00:00Z'), {}, extras);
     expect(text).not.toMatch(/prim|isochrones|geocodeCache|listingLocations/i);
     expect(parseSettingsFile(text)).toMatchObject({ ok: true, extras });
@@ -50,7 +50,7 @@ describe('settings file', () => {
     edited.extras.geocodeCache = { x: { point: null, at: 1 } };
     const parsed = parseSettingsFile(JSON.stringify(edited));
     if (!parsed.ok) throw new Error('rejected');
-    expect(parsed.extras).toEqual({ showStores: false, showMarkets: true, showAmenities: false, showVibe: false, showDensity: true, collapsedSections: ['zones'] });
+    expect(parsed.extras).toEqual({ showStores: false, showMarkets: true, showAmenities: false, showVibe: false, showDensity: true, showTransit: true, collapsedSections: ['zones'] });
   });
 
   it('keeps the listing criteria and travel times', () => {

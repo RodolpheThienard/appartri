@@ -598,3 +598,7 @@ main.advanced.listings { padding: 16px max(16px, calc((100% - 1240px) / 2)) 32px
 .line-check:hover .line-logo { opacity: .7; }
 .line-check:has(input:checked) .line-logo { opacity: 1; filter: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--line); }
 .line-check:has(input:focus-visible) .line-logo { outline: 3px solid var(--violet); outline-offset: 3px; }
+
+/* ---- Station popup on the map (metro, RER and tram lines) -------------------------- */
+.station-popup { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.station-popup .line-logos { display: flex; flex-wrap: wrap; gap: 3px; }

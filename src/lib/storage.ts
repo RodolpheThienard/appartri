@@ -199,6 +199,17 @@ export function saveShowNoise(show: boolean): Promise<void> {
   return showNoiseItem.setValue(show);
 }
 
+/** Metro, RER and tram lines shown on the settings map (off by default). */
+const showTransitItem = storage.defineItem<boolean>('local:showTransit', { fallback: false });
+
+export async function loadShowTransit(): Promise<boolean> {
+  return (await showTransitItem.getValue()) === true;
+}
+
+export function saveShowTransit(show: boolean): Promise<void> {
+  return showTransitItem.setValue(show);
+}
+
 /** Population density shown on the settings map (off by default). */
 const showDensityItem = storage.defineItem<boolean>('local:showDensity', { fallback: false });
 
@@ -377,20 +388,22 @@ export interface BackupExtras {
   showNoise: boolean;
   showVibe: boolean;
   showDensity: boolean;
+  showTransit: boolean;
   collapsedSections: string[];
 }
 
 export async function loadBackupExtras(): Promise<BackupExtras> {
-  const [showStores, showMarkets, showAmenities, showNoise, showVibe, showDensity, collapsedSections] = await Promise.all([
+  const [showStores, showMarkets, showAmenities, showNoise, showVibe, showDensity, showTransit, collapsedSections] = await Promise.all([
     loadShowStores(),
     loadShowMarkets(),
     loadShowAmenities(),
     loadShowNoise(),
     loadShowVibe(),
     loadShowDensity(),
+    loadShowTransit(),
     loadCollapsedSections(),
   ]);
-  return { showStores, showMarkets, showAmenities, showNoise, showVibe, showDensity, collapsedSections };
+  return { showStores, showMarkets, showAmenities, showNoise, showVibe, showDensity, showTransit, collapsedSections };
 }
 
 /** Restores what a backup holds (already sanitized); parts absent from the file are kept. */
@@ -402,6 +415,7 @@ export async function restoreBackupExtras(extras: Partial<BackupExtras>): Promis
     extras.showNoise !== undefined && saveShowNoise(extras.showNoise),
     extras.showVibe !== undefined && saveShowVibe(extras.showVibe),
     extras.showDensity !== undefined && saveShowDensity(extras.showDensity),
+    extras.showTransit !== undefined && saveShowTransit(extras.showTransit),
     extras.collapsedSections && saveCollapsedSections(extras.collapsedSections),
   ]);
 }

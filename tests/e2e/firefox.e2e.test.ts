@@ -521,7 +521,7 @@ describe('Extension on Firefox', () => {
       expect(rounded(result.profile.places)).toEqual(rounded(stored.places));
       expect(rounded(result.profile.zones)).toEqual(rounded(stored.zones));
       // The other preferences too (what the map shows, closed sections); not the caches nor the PRIM key.
-      expect(Object.keys(result.extras).sort()).toEqual(['collapsedSections', 'showAmenities', 'showDensity', 'showMarkets', 'showNoise', 'showStores', 'showVibe']);
+      expect(Object.keys(result.extras).sort()).toEqual(['collapsedSections', 'showAmenities', 'showDensity', 'showMarkets', 'showNoise', 'showStores', 'showTransit', 'showVibe']);
       expect(readFileSync(resolve(DOWNLOAD_DIR, exported()[0]!), 'utf8')).not.toMatch(/prim|isochrones|geocodeCache|listingLocations/i);
       expect(await status().getText()).toContain(exported()[0]!);
     });
@@ -1133,6 +1133,30 @@ describe('Extension on Firefox', () => {
       await reloadOptions(driver);
       await driver.switchTo().window(listTab);
       await driver.wait(async () => (await stationLine()) === null, 10_000);
+    });
+
+    it('shows the metro, RER and tram lines on the map, the lines picked standing out', async () => {
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, {
+        criteria: { stations: { value: { minutes: 8, lines: ['m14', 'rer-a'] }, dealBreaker: false, weight: 2 } },
+        mapView: { center: [2.345, 48.858], zoom: 12.3 },
+      });
+      await reloadOptions(driver);
+      await waitForMap(driver);
+      expect(await bodyData(driver, 'transit-shown')).toBe('0');
+      await clickInSidebar(await driver.findElement(By.css('#show-transit')));
+      await driver.wait(async () => (await bodyData(driver, 'transit-shown')) === '1', 15_000);
+      expect(await bodyData(driver, 'transit-picked')).toBe('m14 rer-a');
+      // Remembered.
+      await driver.wait(async () => (await driver.executeAsyncScript<boolean>(`const done = arguments[0]; browser.storage.local.get('showTransit').then((r) => done(r.showTransit === true));`)) === true, 5000);
+      if (process.env.SHOT_TRANSIT) {
+        await driver.sleep(2500);
+        writeFileSync(process.env.SHOT_TRANSIT, await driver.takeScreenshot(), 'base64');
+      }
+      await clickInSidebar(await driver.findElement(By.css('#show-transit')));
+      await driver.wait(async () => (await bodyData(driver, 'transit-shown')) === '0', 10_000);
+      await patchStoredProfile(driver, { criteria: {} });
+      await reloadOptions(driver);
     });
 
     it('checks for parks, health and activities within walking distance, parks measured to their edge', async () => {

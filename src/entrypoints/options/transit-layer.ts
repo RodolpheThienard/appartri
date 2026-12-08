@@ -1,0 +1,132 @@
+/**
+ * Metro, RER and tram lines on the settings map (box "Show metro, RER and tram lines" in the
+ * Neighborhood section, remembered): each line in its official color between its stations
+ * (transit-lines.ts), stations as white dots giving their name and lines on a click. With the
+ * "station of my lines" criterion, the lines picked stand out and the others fade.
+ */
+import { Popup, type Map as MapLibre, type MapLayerMouseEvent } from 'maplibre-gl';
+import { browser } from 'wxt/browser';
+import { lineLogo, LINE_LOGO_STYLE } from '@/lib/line-logos';
+import { sanitizeStations, STATIONS_PATH, type StationData, type StationLine } from '@/lib/stations';
+import { loadShowTransit, saveShowTransit } from '@/lib/storage';
+import { sanitizeNetwork, TRANSIT_NETWORK_PATH } from '@/lib/transit';
+import { transitLinesGeoJson } from '@/lib/transit-lines';
+import { $, el } from './dom';
+
+const LINES = 'appartri-transit-lines';
+const STATIONS = 'appartri-transit-stations';
+
+export class TransitLayer {
+  private shown = false;
+  private picked: StationLine[] = [];
+  private stations: StationData | null = null;
+  private loading: Promise<boolean> | null = null;
+
+  constructor(private map: MapLibre | null) {
+    const box = $<HTMLInputElement>('show-transit');
+    box.addEventListener('change', () => {
+      void saveShowTransit(box.checked);
+      void this.show(box.checked);
+    });
+    void loadShowTransit().then((show) => {
+      box.checked = show;
+      if (show) void this.show(true);
+      else document.body.dataset.transitShown = '0';
+    });
+  }
+
+  /** Lines of the "station of my lines" criterion: they stand out (none: every line alike). */
+  setPicked(lines: StationLine[] | undefined): void {
+    this.picked = lines ?? [];
+    this.paint();
+  }
+
+  private async show(show: boolean): Promise<void> {
+    this.shown = show;
+    const map = this.map;
+    if (!map) return;
+    if (show && !(await this.load(map))) {
+      document.body.dataset.transitShown = 'error';
+      return;
+    }
+    for (const layer of ['transit-lines', 'transit-stations']) {
+      if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', this.shown ? 'visible' : 'none');
+    }
+    document.body.dataset.transitShown = this.shown ? '1' : '0';
+  }
+
+  /** Adds the sources and layers once (the network is ~65 KB, the stations ~30 KB). */
+  private load(map: MapLibre): Promise<boolean> {
+    return (this.loading ??= (async () => {
+      const [network, stations] = await Promise.all([
+        fetch(browser.runtime.getURL(TRANSIT_NETWORK_PATH)).then((r) => r.json()).then(sanitizeNetwork),
+        fetch(browser.runtime.getURL(STATIONS_PATH)).then((r) => r.json()).then(sanitizeStations),
+      ]).catch(() => [null, null] as const);
+      if (!network || !stations) {
+        this.loading = null;
+        return false;
+      }
+      this.stations = stations;
+      if (!document.getElementById('line-logo-style')) document.head.append(el('style', { id: 'line-logo-style', textContent: LINE_LOGO_STYLE }));
+      await new Promise<void>((done) => (map.isStyleLoaded() ? done() : map.once('idle', () => done())));
+      map.addSource(LINES, { type: 'geojson', data: transitLinesGeoJson(network) });
+      map.addSource(STATIONS, {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: stations.stations.map((s, i) => ({ type: 'Feature', properties: { i }, geometry: { type: 'Point', coordinates: [s[0] as number, s[1] as number] } })),
+        },
+      });
+      // Under the places, areas and markers: above the base map and the gradient maps.
+      const before = map.getLayer('isochrones-fill') ? 'isochrones-fill' : undefined;
+      map.addLayer(
+        {
+          id: 'transit-lines',
+          type: 'line',
+          source: LINES,
+          layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['get', 'order'] },
+          paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.5, 12, 3, 15, 6] },
+        },
+        before,
+      );
+      map.addLayer(
+        {
+          id: 'transit-stations',
+          type: 'circle',
+          source: STATIONS,
+          minzoom: 11,
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2, 14, 5],
+            'circle-color': '#ffffff',
+            'circle-stroke-color': '#141414',
+            'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 14, 2],
+          },
+        },
+        before,
+      );
+      map.on('click', 'transit-stations', (event) => this.popup(map, event));
+      map.on('mouseenter', 'transit-stations', () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', 'transit-stations', () => (map.getCanvas().style.cursor = ''));
+      this.paint();
+      return true;
+    })());
+  }
+
+  /** The lines picked in full color, the others faded. */
+  private paint(): void {
+    const map = this.map;
+    if (!map?.getLayer('transit-lines')) return;
+    map.setPaintProperty('transit-lines', 'line-opacity', this.picked.length ? ['case', ['in', ['get', 'line'], ['literal', this.picked]], 1, 0.25] : 0.9);
+    document.body.dataset.transitPicked = this.picked.join(' ');
+  }
+
+  /** A station's name and the logos of its lines. */
+  private popup(map: MapLibre, event: MapLayerMouseEvent): void {
+    const feature = event.features?.[0];
+    const station = this.stations?.stations[Number(feature?.properties?.i)];
+    if (!station || !this.stations) return;
+    const lines = (station.slice(3) as number[]).map((i) => this.stations!.lines[i] as StationLine);
+    const content = el('div', { className: 'station-popup' }, el('div', { className: 'line-logos' }, ...lines.map((line) => lineLogo(document, line))), el('b', {}, String(station[2])));
+    new Popup({ closeButton: false, offset: 8 }).setLngLat([station[0] as number, station[1] as number]).setDOMContent(content).addTo(map);
+  }
+}
