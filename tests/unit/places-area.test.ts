@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { fromMercator, toMercator } from '@/lib/raster';
+import { estimateTransitIsochrone, sanitizeNetwork } from '@/lib/transit';
 import { describeReason } from '@/lib/badge';
 import type { Isochrone } from '@/lib/isochrone';
 import { isochroneKey } from '@/lib/isochrone';
@@ -55,6 +58,35 @@ describe("places' area (all places reachable)", () => {
     // Places 13 km apart with 3 km each: no common area.
     expect(placesAreaMask([work, { ...school, lngLat: [2.17, 48.86] }], {})).toBeNull();
     expect(placesAreaMask([], {})).toBeNull();
+  });
+
+  it('draws public transport areas fast, matching what the badges check', () => {
+    const network = sanitizeNetwork(JSON.parse(readFileSync('src/public/transit/idf.json', 'utf8')))!;
+    const transit = (id: string, lngLat: [number, number]): [Place, Isochrone] => {
+      const place: Place = { id, name: id, lngLat, maxDistanceKm: 3, dealBreaker: false, weight: 2, travel: { mode: 'transit', minutes: 40 } };
+      return [place, { key: isochroneKey({ lngLat, travel: place.travel! }), rings: [], discs: estimateTransitIsochrone(network, lngLat, 40)!, at: 0 }];
+    };
+    const [a, isoA] = transit('a', [2.3522, 48.8566]);
+    const [b, isoB] = transit('b', [2.3, 48.87]);
+    const isochrones = { a: isoA, b: isoB };
+    const started = performance.now();
+    const mask = placesAreaMask([a, b], isochrones)!;
+    // It took ~17 s when every cell was tested against every disc.
+    const elapsed = performance.now() - started;
+    expect(elapsed).toBeLessThan(1500);
+    expect(mask.filled).toBeGreaterThan(0);
+    // The drawn cells agree with the scoring test (cell borders aside).
+    const [west, north] = toMercator(mask.corners[0]);
+    const [east] = toMercator(mask.corners[1]);
+    const cell = (east - west) / mask.width;
+    let agree = 0;
+    let n = 0;
+    for (let i = 0; i < mask.data.length; i += 97) {
+      const point = fromMercator(west + ((i % mask.width) + 0.5) * cell, north - (Math.floor(i / mask.width) + 0.5) * cell);
+      agree += Number(isInZone(point, area, { places: [a, b], isochrones }) === (mask.data[i] === 1));
+      n++;
+    }
+    expect(agree / n).toBeGreaterThan(0.98);
   });
 
   it('is kept by the settings', () => {

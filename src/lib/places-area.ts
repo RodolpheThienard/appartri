@@ -4,11 +4,10 @@
  * tests a listing directly (isInZone); this draws it for the settings map, as a mask sampled on a
  * grid over the intersection of the places' bounding boxes (no polygon clipping needed).
  */
-import type { LngLat } from './geo';
+import { isPointInPolygon, type LngLat } from './geo';
 import { fallbackDistanceKm, isochroneKey, type Isochrone } from './isochrone';
 import type { Place } from './profile';
 import { fromMercator, toMercator } from './raster';
-import { reachesPlace } from './scoring';
 
 /** West, south, east, north (degrees). */
 type Box = [number, number, number, number];
@@ -50,7 +49,12 @@ export interface PlacesAreaMask {
   filled: number;
 }
 
-/** The places' area on a grid of at most `maxSide` cells a side (Web Mercator); null without places or common box. */
+/**
+ * The places' area on a grid of at most `maxSide` cells a side (Web Mercator); null without places
+ * or common box. Each place paints the cells it reaches (its discs, rings or distance circle cover
+ * only their own cells), then the cells every place painted are kept: testing every cell against
+ * every disc of a public transport area took seconds.
+ */
 export function placesAreaMask(places: readonly Place[], isochrones: Record<string, Isochrone> | undefined, maxSide = 300): PlacesAreaMask | null {
   if (places.length === 0) return null;
   const box = places.map((place) => placeBox(place, isochrones)).reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
@@ -60,15 +64,60 @@ export function placesAreaMask(places: readonly Place[], isochrones: Record<stri
   const cell = Math.max(east - west, north - south) / maxSide;
   const width = Math.max(1, Math.ceil((east - west) / cell));
   const height = Math.max(1, Math.ceil((north - south) / cell));
+  const reached = new Uint8Array(width * height);
+  const counts = new Uint8Array(width * height);
+  const colOf = (x: number) => (x - west) / cell - 0.5;
+  const rowOf = (y: number) => (north - y) / cell - 0.5;
+  const range = (from: number, to: number, size: number): [number, number] => [Math.max(0, Math.ceil(from)), Math.min(size - 1, Math.floor(to))];
+
+  /** Cells whose center is within `meters` of `center` (Mercator scale at that latitude). */
+  const paintCircle = (center: LngLat, meters: number) => {
+    const [cx, cy] = toMercator(center);
+    const r = meters / Math.cos((center[1] * Math.PI) / 180);
+    const [r0, r1] = range(rowOf(cy + r), rowOf(cy - r), height);
+    const [c0, c1] = range(colOf(cx - r), colOf(cx + r), width);
+    const rr = r * r;
+    for (let row = r0; row <= r1; row++) {
+      const dy = north - (row + 0.5) * cell - cy;
+      for (let col = c0; col <= c1; col++) {
+        const dx = west + (col + 0.5) * cell - cx;
+        if (dx * dx + dy * dy <= rr) reached[row * width + col] = 1;
+      }
+    }
+  };
+  /** Cells whose center is inside the ring (tested within the ring's box only). */
+  const paintRing = (ring: readonly LngLat[]) => {
+    const points = ring.map(toMercator);
+    const xs = points.map(([x]) => x);
+    const ys = points.map(([, y]) => y);
+    const [r0, r1] = range(rowOf(Math.max(...ys)), rowOf(Math.min(...ys)), height);
+    const [c0, c1] = range(colOf(Math.min(...xs)), colOf(Math.max(...xs)), width);
+    for (let row = r0; row <= r1; row++) {
+      const y = north - (row + 0.5) * cell;
+      for (let col = c0; col <= c1; col++) {
+        if (isPointInPolygon([west + (col + 0.5) * cell, y], points)) reached[row * width + col] = 1;
+      }
+    }
+  };
+
+  for (const place of places) {
+    reached.fill(0);
+    const isochrone = place.travel ? isochrones?.[place.id] : undefined;
+    if (place.travel && isochrone && isochrone.key === isochroneKey({ lngLat: place.lngLat, travel: place.travel })) {
+      for (const [lng, lat, meters] of isochrone.discs ?? []) paintCircle([lng, lat], meters);
+      for (const ring of isochrone.rings) paintRing(ring);
+    } else {
+      paintCircle(place.lngLat, (place.travel ? fallbackDistanceKm(place.travel) : place.maxDistanceKm) * 1000);
+    }
+    for (let i = 0; i < counts.length; i++) counts[i] = counts[i]! + reached[i]!;
+  }
+
   const data = new Uint8Array(width * height);
   let inside = 0;
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      const point = fromMercator(west + (col + 0.5) * cell, north - (row + 0.5) * cell);
-      if (places.every((place) => reachesPlace(place, point, isochrones))) {
-        data[row * width + col] = 1;
-        inside++;
-      }
+  for (let i = 0; i < counts.length; i++) {
+    if (counts[i] === places.length) {
+      data[i] = 1;
+      inside++;
     }
   }
   const x1 = west + width * cell;
@@ -81,4 +130,3 @@ export function placesAreaMask(places: readonly Place[], isochrones: Record<stri
     filled: inside / (width * height),
   };
 }
-

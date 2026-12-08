@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Fixed
+- **No more freeze with the “all my places reachable” area**: drawing it on the settings map took seconds with public transport places (every map cell was tested against every reachable disc); each place now paints only the cells it covers (~40 ms for two places).
+
 ## [0.31.1] - 2026-12-03
 
 ### Changed
