@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- Roadmap (ROADMAP.md and the website): 1.1 and 1.2 shown as released (transport lines, lighter settings page, city choice, start over); next is 1.3+, a richer Paris.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added

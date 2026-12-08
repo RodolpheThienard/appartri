@@ -6,7 +6,7 @@ The major versions follow where the extension works:
 
 | Version | Coverage | Status |
 |---|---|---|
-| **V1** — 1.0 “Paris update”, then 1.x | Paris and Île-de-France | 1.0 released, in review on addons.mozilla.org |
+| **V1** — 1.0 “Paris update”, then 1.x | Paris and Île-de-France | 1.0 in review on addons.mozilla.org; 1.1 and 1.2 released |
 | **V2** — 2.x | The ten biggest French cities after Paris | Later |
 | **V3** — 3.x | All of France, mainland and overseas | Later |
 | Later | Other browsers, Europe, the world | Ideas |
@@ -20,9 +20,10 @@ flowchart TB
   subgraph v1["V1 · Paris and Île-de-France"]
     direction LR
     done["<b>Done · v0.1 – 0.31</b><br/>Map settings · 3 portals<br/>Badges and score<br/>Travel times · Shops · Activities<br/>Noise · Vibe · Density<br/>Sales · Energy · Risks<br/>Privacy · Smoke test · Guide"]
-    v10["<b>1.0 “Paris update”</b><br/>On addons.mozilla.org"]
-    v1x["<b>1.x · Richer Paris</b><br/>Criteria on the new data<br/>Schools · Rent caps · Fiber<br/>Building · Air · PAP"]
-    done --> v10 --> v1x
+    v10["<b>1.0 “Paris update”</b><br/>In review on addons.mozilla.org"]
+    v112["<b>Done · 1.1 – 1.2</b><br/>Metro, RER, tram criterion<br/>Lines on the map<br/>Faster settings page<br/>City choice · Start over"]
+    v1x["<b>1.3+ · Richer Paris</b><br/>Criteria on the new data<br/>Schools · Rent caps · Fiber<br/>Building · Air · PAP"]
+    done --> v10 --> v112 --> v1x
   end
   subgraph v2["V2 · Big cities"]
     direction LR
@@ -40,9 +41,9 @@ flowchart TB
   classDef next fill:#ffd84d,stroke:#141414,stroke-width:3px,color:#141414
   classDef later fill:#fbf3e9,stroke:#141414,stroke-width:2px,color:#141414
   classDef group fill:none,stroke:#999,stroke-dasharray:4 3
-  class done done
-  class v10 next
-  class v1x,packs,v2x,fr,later later
+  class done,v112 done
+  class v10,v1x next
+  class packs,v2x,fr,later later
   class v1,v2,v3 group
 ```
 
@@ -74,13 +75,18 @@ flowchart LR
 
 ### 1.0 “Paris update” (released)
 Goal: anyone can install it from addons.mozilla.org.
-1. ~~AMO listing: texts, screenshots~~ (done, `store/amo/`); submitted, waiting for Mozilla's review.
+1. ~~AMO listing: texts, screenshots~~ (done, `store/amo/`); submitted, waiting for Mozilla's review. Once accepted: point the website and the README to the AMO page, upload the latest 1.x.
 2. Adapter test coverage of every saved portal page (CORE-08).
-3. A stable CI: the public transport E2E test sometimes times out on Firefox latest.
+3. ~~A stable CI~~: the public transport E2E test, which timed out now and then on Firefox ESR, waits longer and names the step that fails (1.1.3); watched.
 
 Done when: 1.0 is installable from AMO and the CI warns when a portal changes its pages.
 
-### 1.x — Richer Paris
+### 1.1 – 1.2 (released)
+- **1.1** — **Metro, RER or tram of my lines** (DATA-24): pick your lines (official logos and colors), get the nearest station within N minutes on foot; **the metro, RER and tram lines on the map**.
+- **1.1.1 – 1.1.4** — **Lighter**: the settings panel is usable in ~170 ms instead of ~700 ms (the map library loads after it), only the language shown is loaded, Latin-only font, badge texts shipped once.
+- **1.2** — **City choice** (COVER-10): a welcome screen asks the city on first run, a selector switches later, and each city keeps its own places, areas, criteria and map position (Paris available, the ten V2 cities shown as coming). **Start over** on the advanced page (erase everything, back to the first run); confirmations asked in the page; shops, markets and activities off the map by default.
+
+### 1.3+ — Richer Paris (next)
 In order of value for a Paris search; the order follows feedback.
 1. **Criteria on the new data** (SCORE-08): at most X % above the nearby sales, no high risk, energy bill under a limit.
 2. **Schools** (DATA-11): nearest school by level, catchment where published (Paris).
