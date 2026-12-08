@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-08
+
 ### Changed
 - **Settings page opens faster**: the side panel (language, criteria, sections) is ready and translated in ~170 ms instead of ~700 ms. The map library (MapLibre, ~1 MB) now loads separately, read by the browser in the background while the panel is set up; the map shows up a little sooner too. The page loads 135 KB before showing the panel, against 1.3 MB before.
 - Smaller extension: the font ships only its Latin subset (French and English), 26 KB less; no more module preload polyfill.
@@ -418,7 +420,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/RodolpheThienard/appartri/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/RodolpheThienard/appartri/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/RodolpheThienard/appartri/compare/v0.31.4...v1.0.0
 [0.31.4]: https://github.com/RodolpheThienard/appartri/compare/v0.31.3...v0.31.4
