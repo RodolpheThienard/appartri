@@ -16,6 +16,8 @@ import { loadProfile, saveLanguage } from '@/lib/storage';
 import { initGuide } from './guide';
 import { initFeedback } from './feedback';
 import { initCity, type CityChoice } from './city';
+import { initDataStatus, type DataStatus } from './data-status';
+import { packOf, setPagePack } from '@/lib/data-pack';
 import { CriteriaEditor } from './criteria';
 import { showMapError } from './dom';
 import type { MapViews } from './map-app';
@@ -27,6 +29,7 @@ const mapApp = import('./map-app');
 
 let criteria: CriteriaEditor | null = null;
 let cityChoice: CityChoice | null = null;
+let dataStatus: DataStatus | null = null;
 let mapViews: MapViews | null = null;
 let currentLocale: Locale = 'en';
 
@@ -45,6 +48,7 @@ async function applyLanguage(preference: LanguagePreference): Promise<Locale> {
   translatePage(document, locale);
   renderLanguageSelect(preference, locale);
   cityChoice?.setLocale(locale);
+  dataStatus?.setLocale(locale);
   criteria?.setLocale(locale);
   mapViews?.setLocale(locale);
   return locale;
@@ -83,11 +87,13 @@ async function init(): Promise<void> {
   initLanguageSelect();
   const locale = await applyLanguage(profile.language);
   cityChoice = initCity(profile, locale);
+  setPagePack(packOf(profile.city));
+  dataStatus = initDataStatus(profile.city, locale);
   void initGuide(profile);
   void initSections(() => currentLocale);
   initFeedback(() => currentLocale);
 
-  criteria = new CriteriaEditor(profile.criteria, locale);
+  criteria = new CriteriaEditor(profile.criteria, locale, profile.city);
   try {
     const { startMap } = await mapApp;
     // Read again: the language or the criteria may have changed while the map was loading.

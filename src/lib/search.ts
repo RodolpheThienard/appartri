@@ -136,20 +136,23 @@ export async function searchAddresses(query: string, near?: LngLat, signal?: Abo
 
 const KIND_ORDER: ResultKind[] = ['metro', 'rail', 'tram', 'cableway', 'station', 'bus', 'address'];
 
-/** Transit stops (Île-de-France first, then stations elsewhere in France). */
-export async function searchStops(query: string, signal?: AbortSignal): Promise<SearchResult[]> {
+/**
+ * Transit stops (Île-de-France first, then stations elsewhere in France). `idfm` false: IGN
+ * stations only (a city outside Île-de-France: the typed text is not sent to IDFM).
+ */
+export async function searchStops(query: string, signal?: AbortSignal, idfm = true): Promise<SearchResult[]> {
   const q = sanitizeQuery(query);
   if (q.length < MIN_QUERY_LENGTH) return [];
-  const idfm = new URL(IDFM_STOPS_URL);
-  idfm.search = new URLSearchParams({ where: `search(arrname, "${q}")`, limit: '40' }).toString();
+  const idfmUrl = new URL(IDFM_STOPS_URL);
+  idfmUrl.search = new URLSearchParams({ where: `search(arrname, "${q}")`, limit: '40' }).toString();
   const ign = new URL(GEOCODING_URL);
   ign.search = new URLSearchParams({ q, index: 'poi', limit: '10' }).toString();
 
   const [idfmResults, ignResults] = await Promise.allSettled([
-    getJson(idfm, signal).then(parseIdfmStops),
+    idfm ? getJson(idfmUrl, signal).then(parseIdfmStops) : Promise.reject(new Error('IDFM: Île-de-France only')),
     getJson(ign, signal).then(parseStationResults),
   ]);
-  if (idfmResults.status === 'rejected' && ignResults.status === 'rejected') throw idfmResults.reason;
+  if (idfmResults.status === 'rejected' && ignResults.status === 'rejected') throw idfm ? idfmResults.reason : ignResults.reason;
   const stops = idfmResults.status === 'fulfilled' ? idfmResults.value : [];
   const stations = ignResults.status === 'fulfilled' ? ignResults.value : [];
   // IGN stations already covered by an IDFM stop of the same name are dropped.
@@ -165,8 +168,9 @@ export async function searchAddressesAndStops(
   query: string,
   near?: LngLat,
   signal?: AbortSignal,
+  idfm = true,
 ): Promise<SearchResult[]> {
-  const [stops, addresses] = await Promise.allSettled([searchStops(query, signal), searchAddresses(query, near, signal)]);
+  const [stops, addresses] = await Promise.allSettled([searchStops(query, signal, idfm), searchAddresses(query, near, signal)]);
   if (stops.status === 'rejected' && addresses.status === 'rejected') throw stops.reason;
   return [
     ...(stops.status === 'fulfilled' ? stops.value.slice(0, 5) : []),

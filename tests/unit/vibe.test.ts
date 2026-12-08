@@ -1,6 +1,6 @@
 /**
  * Neighborhood vibe (DATA-18): the gradient map shipped with the extension
- * (src/public/vibe/idf.png), the lookup at a listing, the calm / balanced / lively scale,
+ * (website/data/v1/idf/vibe.png), the lookup at a listing, the calm / balanced / lively scale,
  * scoring and badge.
  */
 import { readFileSync } from 'node:fs';
@@ -16,18 +16,18 @@ import { classifyVibe, decodeLate, decodeVibe, vibeAt, vibeSubScore, type Vibe, 
 // @ts-expect-error: plain JavaScript build helper, no types.
 import { opensLate } from '../../scripts/lib/hours.mjs';
 
-const DIR = resolve(import.meta.dirname, '../../src/public/vibe');
+const DIR = resolve(import.meta.dirname, '../../website/data/v1/idf');
 let grid: Grid;
 let late: Grid;
 beforeAll(async () => {
-  const meta = JSON.parse(readFileSync(`${DIR}/idf.json`, 'utf8'));
-  grid = (await loadGrid(new Uint8Array(readFileSync(`${DIR}/idf.png`)), meta))!;
-  late = (await loadGrid(new Uint8Array(readFileSync(`${DIR}/idf-late.png`)), meta))!;
+  const meta = JSON.parse(readFileSync(`${DIR}/vibe.json`, 'utf8'));
+  grid = (await loadGrid(new Uint8Array(readFileSync(`${DIR}/vibe.png`)), meta))!;
+  late = (await loadGrid(new Uint8Array(readFileSync(`${DIR}/vibe-late.png`)), meta))!;
 });
 
 describe('vibe map file', () => {
   it('is valid, light, and covers Île-de-France', () => {
-    expect(readFileSync(`${DIR}/idf.png`).length + readFileSync(`${DIR}/idf-late.png`).length).toBeLessThan(400_000);
+    expect(readFileSync(`${DIR}/vibe.png`).length + readFileSync(`${DIR}/vibe-late.png`).length).toBeLessThan(400_000);
     expect(grid.width * grid.height).toBe(grid.data.length);
     expect(late.data.length).toBe(grid.data.length);
     const [nw, , se] = gridCorners(grid);
@@ -161,6 +161,6 @@ describe('vibe criterion', () => {
       'Balanced neighborhood: 1 bar, 12+ places to eat within 200 m (you want calm) (deal-breaker)',
     );
     expect(describeReason(reason({ status: 'found', bars: 6, food: 40, late: 0 }), 'fr')).toBe('Quartier animé : 6 bars, 40+ restaurants et cafés à 200 m (souhaité : calme)');
-    expect(describeReason(reason({ status: 'outside' }), 'en')).toBe('Neighborhood vibe: no map here (Île-de-France only)');
+    expect(describeReason(reason({ status: 'outside' }), 'en')).toBe('Neighborhood vibe: no map here (outside the chosen city)');
   });
 });

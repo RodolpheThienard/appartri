@@ -8,6 +8,7 @@
  * The store list ships with the extension (src/public/shops/idf.json) and is only loaded when
  * the stores are shown.
  */
+import { pageJson } from '@/lib/data-pack';
 import { LngLatBounds, Marker, type GeoJSONSource, type Map } from 'maplibre-gl';
 import { browser } from 'wxt/browser';
 import { circleRing, type LngLat } from '@/lib/geo';
@@ -185,8 +186,7 @@ export class StoresView {
   }
 
   private load(): Promise<StoreData | null> {
-    this.data ??= fetch(browser.runtime.getURL(STORES_PATH))
-      .then((response) => response.json())
+    this.data ??= pageJson(STORES_PATH)
       .then(sanitizeStores)
       .catch(() => {
         this.data = null;

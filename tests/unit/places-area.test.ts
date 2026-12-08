@@ -61,7 +61,7 @@ describe("places' area (all places reachable)", () => {
   });
 
   it('draws public transport areas fast, matching what the badges check', () => {
-    const network = sanitizeNetwork(JSON.parse(readFileSync('src/public/transit/idf.json', 'utf8')))!;
+    const network = sanitizeNetwork(JSON.parse(readFileSync('website/data/v1/idf/transit.json', 'utf8')))!;
     const transit = (id: string, lngLat: [number, number]): [Place, Isochrone] => {
       const place: Place = { id, name: id, lngLat, maxDistanceKm: 3, dealBreaker: false, weight: 2, travel: { mode: 'transit', minutes: 40 } };
       return [place, { key: isochroneKey({ lngLat, travel: place.travel! }), rings: [], discs: estimateTransitIsochrone(network, lngLat, 40)!, at: 0 }];

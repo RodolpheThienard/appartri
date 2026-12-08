@@ -11,6 +11,7 @@
  * The result is an isochrone made of discs: walking circles around the place and around every
  * station reached in time (radius: the time left).
  */
+import type { DataFile } from './data-pack';
 import { distanceKm, isPointInPolygon, type LngLat } from './geo';
 import type { Disc } from './isochrone';
 
@@ -33,7 +34,7 @@ export interface TransitNetwork {
   lines: TransitLine[];
 }
 
-export const TRANSIT_NETWORK_PATH = '/transit/idf.json';
+export const TRANSIT_NETWORK_PATH: DataFile = 'transit.json';
 
 /** Walking speed (m/s, 4.5 km/h) and street detour over the straight line. */
 const WALK_SPEED = 1.25;

@@ -48,11 +48,12 @@
           <tr><td>IGN API Carto (cadastre)</td><td>A listing's position</td><td>When you open the page of a listing for sale</td></tr>
           <tr><td>Etalab DVF (property sales records)</td><td>The cadastral section of that position (town and section code)</td><td>Same</td></tr>
           <tr><td>Géorisques (Ministry of Ecological Transition)</td><td>A listing's position</td><td>When you open a listing page, only if you turned on the risks line (advanced settings)</td></tr>
-          <tr><td>Île-de-France Mobilités open data</td><td>The text you type in the transit stop search</td><td>When you search a stop</td></tr>
-          <tr><td>Île-de-France Mobilités PRIM</td><td>Your PRIM key and the position of a place measured by public transport</td><td>Only if you entered a PRIM key</td></tr>
+          <tr><td>Île-de-France Mobilités open data</td><td>The text you type in the transit stop search</td><td>When you search a stop, city Paris · Île-de-France only</td></tr>
+          <tr><td>Île-de-France Mobilités PRIM</td><td>Your PRIM key and the position of a place measured by public transport</td><td>Only if you entered a PRIM key, city Paris · Île-de-France only</td></tr>
+          <tr><td>This website (appartri.unimplemented.fr, GitHub Pages)</td><td>Nothing about you: the extension downloads the data of the city you chose (its name is in the address)</td><td>When you choose a city, after an extension update, and at most once a month to look for newer data</td></tr>
         </table>
         <p>These are public services; each receives only what its answer needs, without anything identifying you besides what any web request carries (your IP address). Answers are kept in your browser for 30 days to a year, so a listing seen again sends nothing.</p>
-        <p>Not sent: your settings as a whole, the names you give your places, the listings' links or prices, your browsing history. Rail network, stations, shops, noise, density and other maps ship with the extension and are used offline.</p>
+        <p>Not sent: your settings as a whole, the names you give your places, the listings' links or prices, your browsing history. The city data (rail network, stations, shops, noise, density and other maps) is downloaded once from this website, then kept in your browser and used offline.</p>
         <p>In Firefox's terms (shown when installing): <b>location</b> (positions of listings and places), <b>website content</b> (what is read from the listing pages, above) and <b>search terms</b> (the address and stop searches).</p>
 
         <h2>Real-estate portals</h2>
@@ -86,11 +87,12 @@
           <tr><td>API Carto de l'IGN (cadastre)</td><td>La position d'une annonce</td><td>Quand vous ouvrez la page d'une annonce à vendre</td></tr>
           <tr><td>DVF d'Etalab (ventes immobilières)</td><td>La section cadastrale de cette position (commune et code de section)</td><td>Idem</td></tr>
           <tr><td>Géorisques (ministère de la Transition écologique)</td><td>La position d'une annonce</td><td>Quand vous ouvrez la page d'une annonce, seulement si vous avez activé la ligne des risques (réglages avancés)</td></tr>
-          <tr><td>Open data d'Île-de-France Mobilités</td><td>Le texte tapé dans la recherche d'arrêt</td><td>Quand vous cherchez un arrêt</td></tr>
-          <tr><td>PRIM d'Île-de-France Mobilités</td><td>Votre clé PRIM et la position d'un lieu mesuré en transports</td><td>Seulement si vous avez saisi une clé PRIM</td></tr>
+          <tr><td>Open data d'Île-de-France Mobilités</td><td>Le texte tapé dans la recherche d'arrêt</td><td>Quand vous cherchez un arrêt, ville Paris · Île-de-France uniquement</td></tr>
+          <tr><td>PRIM d'Île-de-France Mobilités</td><td>Votre clé PRIM et la position d'un lieu mesuré en transports</td><td>Seulement si vous avez saisi une clé PRIM, ville Paris · Île-de-France uniquement</td></tr>
+          <tr><td>Ce site (appartri.unimplemented.fr, GitHub Pages)</td><td>Rien sur vous : l'extension télécharge les données de la ville choisie (son nom figure dans l'adresse)</td><td>Quand vous choisissez une ville, après une mise à jour de l'extension, et au plus une fois par mois pour chercher des données plus récentes</td></tr>
         </table>
         <p>Ce sont des services publics ; chacun ne reçoit que ce dont sa réponse a besoin, sans rien qui vous identifie au-delà de ce que porte toute requête web (votre adresse IP). Les réponses sont gardées dans votre navigateur de 30 jours à un an : une annonce revue n'envoie rien.</p>
-        <p>Jamais envoyés : l'ensemble de vos réglages, les noms que vous donnez à vos lieux, les liens et les prix des annonces, votre historique. Le réseau ferré, les stations, les commerces, le bruit, la densité et les autres cartes sont fournis avec l'extension et utilisés hors ligne.</p>
+        <p>Jamais envoyés : l'ensemble de vos réglages, les noms que vous donnez à vos lieux, les liens et les prix des annonces, votre historique. Les données de la ville (réseau ferré, stations, commerces, bruit, densité et autres cartes) sont téléchargées une fois depuis ce site, puis gardées dans votre navigateur et utilisées hors ligne.</p>
         <p>Dans les termes de Firefox (affichés à l'installation) : <b>localisation</b> (positions des annonces et des lieux), <b>contenu des sites web</b> (ce qui est lu sur les pages d'annonces, ci-dessus) et <b>termes de recherche</b> (recherches d'adresse et d'arrêt).</p>
 
         <h2>Portails immobiliers</h2>
@@ -107,7 +109,7 @@
 
   <footer>
     <div class="wrap">
-      <span data-i18n="footer.data">Data: IGN, ADEME, DGFiP (DVF), Géorisques, Île-de-France Mobilités, © OpenStreetMap contributors.</span>
+      <span data-i18n="footer.data">Data: IGN, ADEME, DGFiP (DVF), Géorisques, INSEE, Île-de-France Mobilités, TBM, SNCF, Bordeaux Métropole, © OpenStreetMap contributors.</span>
       <nav>
         <a href="../" data-i18n="footer.home">Home</a>
         <a href="../feedback/" data-i18n="nav.feedback">Feedback</a>

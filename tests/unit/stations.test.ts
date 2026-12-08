@@ -3,15 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { describeReason, linesText } from '@/lib/badge';
 import { DEFAULT_THRESHOLDS, sanitizeProfile } from '@/lib/profile';
 import { scoreListing } from '@/lib/scoring';
-import { lineName, nearestStation, sanitizeStations, sanitizeStationsRule, STATION_LINES, type StationsRule } from '@/lib/stations';
+import { defaultStationsRule, lineCity, lineName, nearestStation, sanitizeStations, sanitizeStationsRule, stationLinesOf, STATION_LINES, type StationsRule } from '@/lib/stations';
 
-const data = sanitizeStations(JSON.parse(readFileSync('src/public/transit/idf-stations.json', 'utf8')))!;
+const data = sanitizeStations(JSON.parse(readFileSync('website/data/v1/idf/stations.json', 'utf8')))!;
 /** Rue de Richelieu, a few minutes from Pyramides (7, 14) and Palais Royal (1, 7). */
 const RICHELIEU: [number, number] = [2.3365, 48.8647];
 
 describe('metro, RER and tram stations of my lines', () => {
   it('ships every metro, RER and tram line of Île-de-France, with named stations', () => {
-    expect(data.lines).toEqual([...STATION_LINES]);
+    expect(data.lines).toEqual(stationLinesOf('paris'));
     expect(data.stations.length).toBeGreaterThan(700);
     const chatelet = data.stations.find((s) => s[2] === 'Châtelet')!;
     expect(chatelet.slice(3).map((i) => data.lines[i as number])).toEqual(['m1', 'm4', 'm7', 'm11', 'm14']);
@@ -48,5 +48,32 @@ describe('metro, RER and tram stations of my lines', () => {
     expect(sanitizeStationsRule({ minutes: 5, lines: [] })).toBeNull();
     const profile = sanitizeProfile({ criteria: { stations: { value: { minutes: 6, lines: ['t3a'] }, dealBreaker: false, weight: 3 } } });
     expect(profile.criteria.stations).toEqual({ value: { minutes: 6, lines: ['t3a'] }, dealBreaker: false, weight: 3 });
+  });
+});
+
+describe('Bordeaux tram stations', () => {
+  const bordeaux = sanitizeStations(JSON.parse(readFileSync('website/data/v1/bordeaux/stations.json', 'utf8')))!;
+  /** Place de la Comédie, on tram B. */
+  const COMEDIE: [number, number] = [-0.5751, 44.8425];
+
+  it('ships the trams A to F, picked in Bordeaux only', () => {
+    expect(bordeaux.lines).toEqual(stationLinesOf('bordeaux'));
+    expect(stationLinesOf('bordeaux')).toEqual(['bdx-ta', 'bdx-tb', 'bdx-tc', 'bdx-td', 'bdx-te', 'bdx-tf']);
+    expect(stationLinesOf('paris').some((line) => lineCity(line) === 'bordeaux')).toBe(false);
+    expect(STATION_LINES.length).toBe(stationLinesOf('paris').length + stationLinesOf('bordeaux').length);
+    expect(stationLinesOf('bordeaux').map(lineName)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+    expect(bordeaux.stations.length).toBeGreaterThan(100);
+  });
+
+  it('finds a tram stop near a Bordeaux listing, and says nothing about Paris with it', () => {
+    const found = nearestStation(bordeaux, COMEDIE, defaultStationsRule('bordeaux'));
+    expect(found.status === 'found' && found.station?.lines).toContain('bdx-tb');
+    expect(found.status === 'found' && found.station!.meters).toBeLessThan(300);
+    expect(nearestStation(bordeaux, [2.3365, 48.8647], defaultStationsRule('bordeaux')).status).toBe('outside');
+    expect(nearestStation(data, COMEDIE, defaultStationsRule('paris')).status).toBe('outside');
+  });
+
+  it('keeps a Bordeaux rule through the profile sanitizer', () => {
+    expect(sanitizeStationsRule({ minutes: 5, lines: ['bdx-tc', 'oops'] })).toEqual({ minutes: 5, lines: ['bdx-tc'] });
   });
 });

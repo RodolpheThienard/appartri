@@ -1,6 +1,6 @@
 /**
  * Public transport estimate without an API key (DATA-01): the Île-de-France rail network
- * shipped with the extension (src/public/transit/idf.json) and the routing on it.
+ * shipped with the extension (website/data/v1/idf/transit.json) and the routing on it.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,7 +10,7 @@ import { isInIsochrone, sanitizeIsochrones, type Disc } from '@/lib/isochrone';
 import { isPointInPolygon } from '@/lib/geo';
 import { MAX_WALK, discsOutline, estimateTransitIsochrone, sanitizeNetwork, stationTimes, type TransitNetwork } from '@/lib/transit';
 
-const network = sanitizeNetwork(JSON.parse(readFileSync(resolve(import.meta.dirname, '../../src/public/transit/idf.json'), 'utf8')))!;
+const network = sanitizeNetwork(JSON.parse(readFileSync(resolve(import.meta.dirname, '../../website/data/v1/idf/transit.json'), 'utf8')))!;
 
 const CHATELET: LngLat = [2.347, 48.8583];
 const LA_DEFENSE: LngLat = [2.2389, 48.8919];
@@ -27,7 +27,7 @@ describe('rail network file', () => {
     expect(network.stations.length / 2).toBeGreaterThan(800);
     expect(network.lines.length).toBeGreaterThan(80);
     for (const name of ['1', '14', 'A', 'B', 'T3a', 'P']) expect(network.lines.some((l) => l.n === name)).toBe(true);
-    expect(readFileSync(resolve(import.meta.dirname, '../../src/public/transit/idf.json')).length).toBeLessThan(150_000);
+    expect(readFileSync(resolve(import.meta.dirname, '../../website/data/v1/idf/transit.json')).length).toBeLessThan(150_000);
   });
 
   it('rejects broken files', () => {
@@ -135,5 +135,20 @@ describe('outline of the estimate (map)', () => {
       }
     }
     expect(agree / total).toBeGreaterThan(0.97);
+  });
+});
+
+describe('Bordeaux network', () => {
+  const bordeaux = sanitizeNetwork(JSON.parse(readFileSync(resolve(import.meta.dirname, '../../website/data/v1/bordeaux/transit.json'), 'utf8')))!;
+
+  it('estimates a 30 min public transport area from the Comédie (trams, TER)', () => {
+    const discs = estimateTransitIsochrone(bordeaux, [-0.5751, 44.8425], 30)!;
+    expect(discs.length).toBeGreaterThan(10);
+    // Gare Saint-Jean, ~2.5 km away on tram C, is reached.
+    expect(discs.some(([lng, lat, r]) => Math.hypot((lng + 0.5562) * 79_000, (lat - 44.8259) * 111_000) <= r)).toBe(true);
+  });
+
+  it('is light', () => {
+    expect(readFileSync(resolve(import.meta.dirname, '../../website/data/v1/bordeaux/transit.json')).length).toBeLessThan(60_000);
   });
 });

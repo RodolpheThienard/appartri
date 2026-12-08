@@ -12,9 +12,10 @@
  * Price ranges are our own reading of public price surveys of French chains, by brand: an
  * indication, not a measure. Unknown brands have no price range.
  */
+import type { DataFile } from './data-pack';
 import { distanceKm, type LngLat } from './geo';
 
-export const STORES_PATH = '/shops/idf.json';
+export const STORES_PATH: DataFile = 'shops.json';
 
 /** Smallest first. */
 export const STORE_SIZES = ['convenience', 'supermarket', 'hypermarket'] as const;

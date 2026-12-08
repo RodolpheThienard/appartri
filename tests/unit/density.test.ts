@@ -1,6 +1,6 @@
 /**
  * Population density (information in the badge): the gradient map shipped with the extension
- * (src/public/density/idf.png), the INSEE grid projection, the lookup, the badge line.
+ * (website/data/v1/idf/density.png), the INSEE grid projection, the lookup, the badge line.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -15,10 +15,10 @@ import { scoreListing } from '@/lib/scoring';
 // @ts-expect-error: plain JavaScript build helper, no types.
 import { fromLaea, toLaea } from '../../scripts/lib/laea.mjs';
 
-const DIR = resolve(import.meta.dirname, '../../src/public/density');
+const DIR = resolve(import.meta.dirname, '../../website/data/v1/idf');
 let grid: Grid;
 beforeAll(async () => {
-  grid = (await loadGrid(new Uint8Array(readFileSync(`${DIR}/idf.png`)), JSON.parse(readFileSync(`${DIR}/idf.json`, 'utf8'))))!;
+  grid = (await loadGrid(new Uint8Array(readFileSync(`${DIR}/density.png`)), JSON.parse(readFileSync(`${DIR}/density.json`, 'utf8'))))!;
 });
 
 describe('INSEE grid projection (ETRS89-LAEA, EPSG:3035)', () => {
@@ -34,7 +34,7 @@ describe('INSEE grid projection (ETRS89-LAEA, EPSG:3035)', () => {
 
 describe('density map file', () => {
   it('is valid, light, and covers Île-de-France', () => {
-    expect(readFileSync(`${DIR}/idf.png`).length).toBeLessThan(200_000);
+    expect(readFileSync(`${DIR}/density.png`).length).toBeLessThan(200_000);
     expect(grid.width * grid.height).toBe(grid.data.length);
     const [nw, , se] = gridCorners(grid);
     expect(nw[0]).toBeLessThan(1.6);

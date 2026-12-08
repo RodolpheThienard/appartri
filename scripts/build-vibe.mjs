@@ -1,36 +1,36 @@
 #!/usr/bin/env node
 /**
  * Builds the neighborhood vibe map (DATA-18, see src/lib/vibe.ts): for every ~100 m pixel of
- * Île-de-France, how many bars and how many places to eat lie within 200 m.
+ * a region (scripts/lib/regions.mjs, PACK=idf by default), how many bars and how many places to eat lie within 200 m.
  *
  * Input: OpenStreetMap (© OpenStreetMap contributors, ODbL), through one Overpass API query
  * (CSV, ~1.5 MB), or a saved response.
  * Usage:
  *   node scripts/build-vibe.mjs              # queries Overpass (one request)
  *   node scripts/build-vibe.mjs places.csv   # uses a saved response
- * Output: src/public/vibe/idf.png and idf-late.png (8-bit grayscale, Web Mercator, same grid) and
- * idf.json (georeference).
+ * Output: website/data/v1/<pack>/vibe.png and vibe-late.png (8-bit grayscale, Web Mercator, same
+ * grid) and vibe.json (georeference).
  *
  * Pixel value: bars step × 16 + places to eat step, where a step is the largest of STEPS not over
  * the count (exact up to 6, then 8, 10, 12, 15, 20, 25, 30, 40, 50: "at least"). Same table as
  * VIBE_STEPS in src/lib/vibe.ts.
  * - bars: amenity=bar, pub, nightclub, biergarten;
  * - places to eat: amenity=restaurant, fast_food, cafe, food_court.
- * idf-late.png: places open after midnight (any of them, see scripts/lib/hours.mjs; nightclubs
+ * vibe-late.png: places open after midnight (any of them, see scripts/lib/hours.mjs; nightclubs
  * always), as a step too.
  * Everything inside the box is counted (the query is by box, not by region): no "not mapped" value.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { opensLate } from './lib/hours.mjs';
 import { grayPng } from './lib/png.mjs';
+import { PACK_DIR, REGION } from './lib/regions.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_DIR = join(ROOT, 'src/public/vibe');
-const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
-/** Île-de-France, with a margin: south, west, north, east. */
-const BOX = [48.1, 1.42, 49.26, 3.58];
+const OUT_DIR = PACK_DIR;
+/** Another instance with OVERPASS_URL=… (e.g. https://overpass.kumi.systems/api/interpreter). */
+const OVERPASS_URL = process.env.OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter';
+/** The region, with a margin: south, west, north, east. */
+const BOX = REGION.box;
 const QUERY = `[out:csv(::lat,::lon,amenity,opening_hours;false)][timeout:180][bbox:${BOX.join(',')}];
 nwr[amenity~"^(bar|pub|nightclub|biergarten|restaurant|fast_food|cafe|food_court)$"];
 out center;`;
@@ -111,14 +111,14 @@ for (let i = 0; i < out.length; i++) out[i] = (step(bars[i]) << 4) | step(food[i
 
 mkdirSync(OUT_DIR, { recursive: true });
 const png = grayPng(width, height, out);
-writeFileSync(join(OUT_DIR, 'idf.png'), png);
+writeFileSync(join(OUT_DIR, 'vibe.png'), png);
 const latePng = grayPng(width, height, Uint8Array.from(late, step));
-writeFileSync(join(OUT_DIR, 'idf-late.png'), latePng);
+writeFileSync(join(OUT_DIR, 'vibe-late.png'), latePng);
 const meta = {
   v: 1,
   source: '© OpenStreetMap contributors (ODbL)',
   date: new Date().toISOString().slice(0, 10),
-  coverage: 'Île-de-France',
+  coverage: REGION.name,
   radius: RADIUS,
   // Web Mercator meters of the grid's west and north edges, and the cell size.
   west: minX,
@@ -127,7 +127,7 @@ const meta = {
   width,
   height,
 };
-writeFileSync(join(OUT_DIR, 'idf.json'), JSON.stringify(meta));
+writeFileSync(join(OUT_DIR, 'vibe.json'), JSON.stringify(meta));
 const busy = out.filter((v) => v > 0).length;
 console.log(
   `vibe: ${places.length} places (${places.filter((p) => p.bar).length} bars, ${places.filter((p) => p.late).length} open late), ${width}×${height} px, ` +

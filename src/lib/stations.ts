@@ -1,26 +1,36 @@
 /**
  * Metro, RER and tram near a listing: one criterion, "a station of the lines I picked within N
- * minutes on foot". The stations of Île-de-France and their lines are shipped with the extension
- * (src/public/transit/idf-stations.json, built by scripts/build-stations.mjs from the Île-de-France
- * Mobilités open data, Licence Mobilités) and looked up in the background script.
+ * minutes on foot". The stations of the city and their lines come with its data pack
+ * (data-pack.ts `stations.json`: Île-de-France from the Île-de-France Mobilités open data,
+ * scripts/build-stations.mjs; Bordeaux from the TBM GTFS, scripts/build-stations-gtfs.mjs) and are
+ * looked up in the background script.
  */
+import type { CityId } from './cities';
+import type { DataFile } from './data-pack';
 import { distanceKm, type LngLat } from './geo';
 import { WALK_METERS_PER_MINUTE } from './supermarkets';
 
-export const STATIONS_PATH = '/transit/idf-stations.json';
+export const STATIONS_PATH: DataFile = 'stations.json';
 
-/** Lines that can be picked, in the order shown: metro, RER, tram. */
+/** Lines that can be picked, in the order shown: metro, RER, tram (Paris), then Bordeaux's trams. */
 export const STATION_LINES = [
   'm1', 'm2', 'm3', 'm3b', 'm4', 'm5', 'm6', 'm7', 'm7b', 'm8', 'm9', 'm10', 'm11', 'm12', 'm13', 'm14',
   'rer-a', 'rer-b', 'rer-c', 'rer-d', 'rer-e',
   't1', 't2', 't3a', 't3b', 't4', 't5', 't6', 't7', 't8', 't9', 't10', 't11', 't12', 't13', 't14',
+  'bdx-ta', 'bdx-tb', 'bdx-tc', 'bdx-td', 'bdx-te', 'bdx-tf',
 ] as const;
 export type StationLine = (typeof STATION_LINES)[number];
 export type LineMode = 'metro' | 'rer' | 'tram';
 
 export const lineMode = (line: StationLine): LineMode => (line.startsWith('rer-') ? 'rer' : line.startsWith('m') ? 'metro' : 'tram');
-/** What a line is called on the network: "14", "3bis", "A", "T3a". */
+/** City of a line: Bordeaux's start with `bdx-`, the others are Paris'. */
+export const lineCity = (line: StationLine): CityId => (line.startsWith('bdx-') ? 'bordeaux' : 'paris');
+/** Lines that can be picked in a city. */
+export const stationLinesOf = (city: CityId | null): StationLine[] => STATION_LINES.filter((line) => lineCity(line) === (city ?? 'paris'));
+
+/** What a line is called on the network: "14", "3bis", "A", "T3a"; Bordeaux's trams "A" … "F". */
 export const lineName = (line: StationLine): string => {
+  if (line.startsWith('bdx-t')) return line.slice(5).toUpperCase();
   if (line.startsWith('rer-')) return line.slice(4).toUpperCase();
   if (line.startsWith('t')) return `T${line.slice(1)}`;
   return line.slice(1).replace('b', 'bis');
@@ -33,6 +43,11 @@ export interface StationsRule {
 }
 
 export const DEFAULT_STATIONS_RULE: StationsRule = { minutes: 8, lines: ['m1', 'm14', 'rer-a'] };
+/** The rule a city's criterion starts with. */
+export function defaultStationsRule(city: CityId | null): StationsRule {
+  if (city === 'bordeaux') return { minutes: 8, lines: ['bdx-ta', 'bdx-tb', 'bdx-tc'] };
+  return { ...DEFAULT_STATIONS_RULE, lines: [...DEFAULT_STATIONS_RULE.lines] };
+}
 export const MAX_STATION_MINUTES = 30;
 
 /** The shipped file: line ids, and stations as [lng, lat, name, line index…]. */
@@ -54,11 +69,24 @@ export function sanitizeStations(input: unknown): StationData | null {
 /** Nearest station serving a line picked: its name, the lines picked it serves, meters; none within twice the time. */
 export type StationLookup = { status: 'found'; station?: { name: string; lines: StationLine[]; meters: number } } | { status: 'outside' };
 
-/** Île-de-France, roughly: outside it, the file says nothing. */
-const COVERAGE: [number, number, number, number] = [1.44, 48.12, 3.56, 49.24];
+/** Area of a station file: its stations and ~3 km around; outside it, the file says nothing. */
+const coverages = new WeakMap<StationData, [number, number, number, number]>();
+function coverage(data: StationData): [number, number, number, number] {
+  let box = coverages.get(data);
+  if (!box) {
+    box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const station of data.stations) {
+      const [lng, lat] = station as [number, number];
+      box = [Math.min(box[0], lng), Math.min(box[1], lat), Math.max(box[2], lng), Math.max(box[3], lat)];
+    }
+    box = [box[0] - 0.04, box[1] - 0.03, box[2] + 0.04, box[3] + 0.03];
+    coverages.set(data, box);
+  }
+  return box;
+}
 
 export function nearestStation(data: StationData, point: LngLat, rule: StationsRule): StationLookup {
-  const [w, s, e, n] = COVERAGE;
+  const [w, s, e, n] = coverage(data);
   if (point[0] < w || point[0] > e || point[1] < s || point[1] > n) return { status: 'outside' };
   const wanted = new Set(rule.lines.map((line) => data.lines.indexOf(line)).filter((i) => i >= 0));
   const reach = 2 * rule.minutes * WALK_METERS_PER_MINUTE;

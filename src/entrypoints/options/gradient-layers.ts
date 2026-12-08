@@ -4,9 +4,9 @@
  * shipped with the extension, colored here and smoothed by the map (linear resampling), each
  * with its toggle and legend. Loaded only when shown; the choice is remembered.
  */
+import { pageBytes, pageJson, type DataFile } from '@/lib/data-pack';
 import type { ImageSource, Map as MapLibre } from 'maplibre-gl';
 import { defaultAdvanced, type AdvancedSettings } from '@/lib/advanced';
-import { browser, type PublicPath } from 'wxt/browser';
 import { formatNumber, t, type Locale, type MessageKey } from '@/lib/i18n';
 import { decodeNoise, NOISE_LEVELS, NOISE_META_PATH, NOISE_OUTER_META_PATH, NOISE_OUTER_PATH, NOISE_PATH } from '@/lib/noise';
 import { gridCorners, loadGrid, type Grid } from '@/lib/raster';
@@ -27,10 +27,10 @@ interface GradientConfig {
   /** Map source / layer ids, `show-<name>` toggle, `<name>-legend`, body `data-<name>-shown`. */
   name: string;
   /** One or two maps on the same grid (described by `metaPath`). */
-  paths: [PublicPath] | [PublicPath, PublicPath];
-  metaPath: PublicPath;
+  paths: [DataFile] | [DataFile, DataFile];
+  metaPath: DataFile;
   /** A wider, coarser map drawn under this one, same colors (noise: Île-de-France under the Grand Paris). */
-  under?: { path: PublicPath; metaPath: PublicPath };
+  under?: { path: DataFile; metaPath: DataFile };
   /** Color of a pixel (its value in each map), null for transparent. */
   color: (value: number, extra: number) => Rgba | null;
   legend: (locale: Locale) => LegendItem[];
@@ -180,17 +180,8 @@ export class GradientLayer {
 
   private load(): Promise<Grid[] | null> {
     const { paths, metaPath } = this.config;
-    this.grids ??= fetch(browser.runtime.getURL(metaPath))
-      .then((response) => response.json())
-      .then((meta) =>
-        Promise.all(
-          paths.map((path) =>
-            fetch(browser.runtime.getURL(path))
-              .then((response) => response.arrayBuffer())
-              .then((png) => loadGrid(new Uint8Array(png), meta)),
-          ),
-        ),
-      )
+    this.grids ??= pageJson(metaPath)
+      .then((meta) => Promise.all(paths.map((path) => pageBytes(path).then((png) => (png && meta ? loadGrid(png, meta) : null)))))
       .then((grids) => (grids.every((grid) => grid !== null) ? (grids as Grid[]) : null))
       .catch(() => null)
       .then((grids) => {
@@ -213,11 +204,8 @@ export class GradientLayer {
   private loadUnder(): Promise<Grid | null> {
     const under = this.config.under;
     if (!under) return Promise.resolve(null);
-    this.under ??= Promise.all([
-      fetch(browser.runtime.getURL(under.metaPath)).then((response) => response.json()),
-      fetch(browser.runtime.getURL(under.path)).then((response) => response.arrayBuffer()),
-    ])
-      .then(([meta, png]) => loadGrid(new Uint8Array(png), meta))
+    this.under ??= Promise.all([pageJson(under.metaPath), pageBytes(under.path)])
+      .then(([meta, png]) => (meta && png ? loadGrid(png, meta) : null))
       .catch(() => null);
     return this.under;
   }

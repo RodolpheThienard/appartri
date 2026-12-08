@@ -101,8 +101,8 @@ Done when: a Paris listing answers the questions people check by hand (price, sc
 
 ### 2.0 — Ten cities
 Goal: a listing in Lyon, Marseille, Toulouse, Nice, Nantes, Montpellier, Strasbourg, Bordeaux, Lille or Rennes gets the same badge as a Paris one (COVER-09).
-1. **Open the cities** in the city choice (COVER-10, done in 1.2): set them available in `src/lib/cities.ts` as their data arrives.
-2. **City data packs** (COVER-04): built in CI from each city's open data, downloaded only for the cities of the user's places and areas, so the extension does not grow.
+1. **Open the cities** in the city choice (COVER-10, done in 1.2): set them available in `src/lib/cities.ts` as their data arrives. **Bordeaux** first (1.3).
+2. **City data packs** (COVER-04, done in 1.3): each city's data downloaded from the website when it is picked, so the extension does not grow (it went from 1.9 MB to ~0.7 MB). Next: build them in CI.
 3. Per city: public transport estimate (urban GTFS), shops and activities (OSM), noise (agglomeration noise maps), vibe and density, transit stop search (MAP-11).
 4. **Coverage notice** (COVER-05): the badge says when a criterion has no data where the listing is.
 

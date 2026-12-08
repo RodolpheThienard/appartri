@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds the Île-de-France shop file (DATA-20): grocery stores for the supermarket criterion
+ * Builds a region's shop file (scripts/lib/regions.mjs, PACK=idf by default) (DATA-20): grocery stores for the supermarket criterion
  * (src/lib/supermarkets.ts) — every `shop=supermarket`, plus `shop=convenience` stores of a chain
  * (a `brand` tag; independent corner shops are left out) — and food shops for the food shop
  * criterion (src/lib/shops.ts): bakeries, greengrocers, butchers, cheese shops, fishmongers,
@@ -14,7 +14,7 @@
  * Usage:
  *   node scripts/build-shops.mjs                                  # queries Overpass and opendata.paris.fr
  *   node scripts/build-shops.mjs overpass.json[,more.json] paris-markets.json  # uses saved responses
- * Output: src/public/shops/idf.json
+ * Output: website/data/v1/<pack>/shops.json
  *
  * Format (v2): { v, date, source, categories: string[], names: string[], origin: [lng, lat],
  *   pois: [x, y, name index, category index, …], delta: true }, x / y in 1e-5 degrees, x from the
@@ -28,13 +28,13 @@
  * its edge. No names for pharmacies, doctors and sports facilities (smaller file).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { marketDays } from './lib/hours.mjs';
+import { OVERPASS_AREA, OVERPASS_SCOPE, PACK, PACK_DIR, REGION } from './lib/regions.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUTPUT = join(ROOT, 'src/public/shops/idf.json');
-const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+const OUTPUT = join(PACK_DIR, 'shops.json');
+/** Another instance with OVERPASS_URL=… (e.g. https://overpass.kumi.systems/api/interpreter). */
+const OVERPASS_URL = process.env.OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter';
 const CATEGORIES = ['convenience', 'supermarket', 'greengrocer', 'bakery', 'butcher', 'cheese', 'seafood', 'deli', 'market', 'park', 'pharmacy', 'doctor', 'sport', 'pool', 'cinema', 'library', 'theatre'];
 const UNNAMED = new Set(['pharmacy', 'doctor', 'sport'].map((name) => CATEGORIES.indexOf(name)));
 const PARK = CATEGORIES.indexOf('park');
@@ -43,16 +43,16 @@ const MIN_PARK_AREA = 2000;
 const MARKET = CATEGORIES.indexOf('market');
 const PARIS_MARKETS_URL = 'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/marches-decouverts/exports/json';
 const QUERY = `[out:json][timeout:240];
-area["ISO3166-2"="FR-IDF"][admin_level=4]->.idf;
+${OVERPASS_AREA}
 (
-  nwr["shop"="supermarket"](area.idf);
-  nwr["shop"="convenience"]["brand"](area.idf);
-  nwr["shop"~"^(greengrocer|bakery|butcher|cheese|seafood|deli)$"](area.idf);
-  nwr["amenity"="marketplace"](area.idf);
-  nwr["leisure"="park"](area.idf);
-  nwr["amenity"~"^(pharmacy|doctors|cinema|library|theatre)$"](area.idf);
-  nwr["leisure"~"^(sports_centre|fitness_centre)$"](area.idf);
-  nwr["leisure"="swimming_pool"]["access"~"^(yes|public)$"](area.idf);
+  nwr["shop"="supermarket"]${OVERPASS_SCOPE};
+  nwr["shop"="convenience"]["brand"]${OVERPASS_SCOPE};
+  nwr["shop"~"^(greengrocer|bakery|butcher|cheese|seafood|deli)$"]${OVERPASS_SCOPE};
+  nwr["amenity"="marketplace"]${OVERPASS_SCOPE};
+  nwr["leisure"="park"]${OVERPASS_SCOPE};
+  nwr["amenity"~"^(pharmacy|doctors|cinema|library|theatre)$"]${OVERPASS_SCOPE};
+  nwr["leisure"~"^(sports_centre|fitness_centre)$"]${OVERPASS_SCOPE};
+  nwr["leisure"="swimming_pool"]["access"~"^(yes|public)$"]${OVERPASS_SCOPE};
 );
 out center bb;`;
 
@@ -92,7 +92,8 @@ function categoryOf(tags) {
 }
 
 const json = await load();
-const paris = await loadParis();
+// Paris market days: Île-de-France only.
+const paris = PACK === 'idf' ? await loadParis() : [];
 const found = [];
 const seen = new Set();
 for (const element of json.elements ?? []) {
@@ -185,7 +186,7 @@ const data = {
   v: 2,
   delta: true,
   date: (json.osm3s?.timestamp_osm_base ?? new Date().toISOString()).slice(0, 10),
-  source: '© OpenStreetMap contributors (ODbL); Paris market days: Ville de Paris, Marchés découverts (ODbL)',
+  source: PACK === 'idf' ? '© OpenStreetMap contributors (ODbL); Paris market days: Ville de Paris, Marchés découverts (ODbL)' : '© OpenStreetMap contributors (ODbL)',
   categories: CATEGORIES,
   origin: origin.map((v) => v / 1e5),
   names,

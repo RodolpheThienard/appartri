@@ -17,7 +17,7 @@ import { defaultAdvanced } from '@/lib/advanced';
 import { FOOD_SHOPS, foodShopKind, nearestShops, sanitizeShopsRule, shopsKey, shopsSummary, type ShopsRule } from '@/lib/shops';
 import { allStores, nearestStore, PRICE_LEVELS, sanitizeStores, storesAround, type SupermarketRule } from '@/lib/supermarkets';
 
-const FILE = resolve(import.meta.dirname, '../../src/public/shops/idf.json');
+const FILE = resolve(import.meta.dirname, '../../website/data/v1/idf/shops.json');
 const data = sanitizeStores(JSON.parse(readFileSync(FILE, 'utf8')))!;
 
 const CHATELET: LngLat = [2.347, 48.8583];

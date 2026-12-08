@@ -1,6 +1,6 @@
 /**
  * Road and rail noise (DATA-05): the gradient map shipped with the extension
- * (src/public/noise/idf-lden.png), its decoding, the lookup at a listing, scoring and badge.
+ * (website/data/v1/idf/noise-lden.png), its decoding, the lookup at a listing, scoring and badge.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -13,13 +13,13 @@ import { decodeGrayPng, decodeNoise, gridCorners, loadNoiseGrid, noiseAt, noiseL
 import { DEFAULT_THRESHOLDS, sanitizeProfile, type ListingCriteria } from '@/lib/profile';
 import { needsLocation, scoreListing } from '@/lib/scoring';
 
-const DIR = resolve(import.meta.dirname, '../../src/public/noise');
+const DIR = resolve(import.meta.dirname, '../../website/data/v1/idf');
 let grid: NoiseGrid;
 let maps: NoiseMaps;
 const load = async (name: string) => (await loadNoiseGrid(new Uint8Array(readFileSync(`${DIR}/${name}.png`)), JSON.parse(readFileSync(`${DIR}/${name}.json`, 'utf8'))))!;
 beforeAll(async () => {
-  grid = await load('idf-lden');
-  maps = { day: grid, dayOuter: await load('idf-outer-lden'), night: await load('idf-ln'), nightOuter: await load('idf-outer-ln') };
+  grid = await load('noise-lden');
+  maps = { day: grid, dayOuter: await load('noise-outer-lden'), night: await load('noise-ln'), nightOuter: await load('noise-outer-ln') };
 });
 
 /** A tiny grayscale PNG with one filter type per row. */
@@ -80,7 +80,7 @@ describe('PNG decoding', () => {
 
 describe('noise map file', () => {
   it('is valid, light, and covers the Grand Paris', () => {
-    expect(readFileSync(`${DIR}/idf-lden.png`).length).toBeLessThan(400_000);
+    expect(readFileSync(`${DIR}/noise-lden.png`).length).toBeLessThan(400_000);
     expect(grid.width * grid.height).toBe(grid.data.length);
     const [nw, , se] = gridCorners(grid);
     // Rueil-Malmaison to Champigny, Viry-Châtillon to Argenteuil.
@@ -98,7 +98,7 @@ describe('noise map file', () => {
   });
 
   it('keeps every map light (the outer ones at 50 m)', () => {
-    for (const name of ['idf-lden', 'idf-ln', 'idf-outer-lden', 'idf-outer-ln']) expect(readFileSync(`${DIR}/${name}.png`).length).toBeLessThan(400_000);
+    for (const name of ['noise-lden', 'noise-ln', 'noise-outer-lden', 'noise-outer-ln']) expect(readFileSync(`${DIR}/${name}.png`).length).toBeLessThan(400_000);
     expect(maps.dayOuter!.data.length).toBeLessThan(10_000_000);
   });
 
@@ -203,7 +203,7 @@ describe('noise criterion', () => {
     expect(describeReason(reason(75, true), 'en')).toBe('Noise 75–80 dB, over 70 dB (deal-breaker)');
     expect(describeReason(reason(60), 'fr')).toBe('Bruit 60–65 dB (max 70 dB)');
     const unknown = scoreListing(listing, context(criteria()), { noise: { status: 'outside' } }).reasons[0]!;
-    expect(describeReason(unknown, 'en')).toBe('Noise: no map here (Île-de-France only)');
+    expect(describeReason(unknown, 'en')).toBe('Noise: no map here (outside the chosen city)');
   });
 
   it('gives the night level and says when the loudest source is air traffic', () => {

@@ -56,8 +56,8 @@ describe('gradient map decoding', () => {
   });
 
   it('reads the Île-de-France noise maps only outside the Grand Paris ones', async () => {
-    const meta = JSON.parse(readFileSync('src/public/noise/idf-lden.json', 'utf8'));
-    const image = await decodeGrayPng(new Uint8Array(readFileSync('src/public/noise/idf-lden.png')));
+    const meta = JSON.parse(readFileSync('website/data/v1/idf/noise-lden.json', 'utf8'));
+    const image = await decodeGrayPng(new Uint8Array(readFileSync('website/data/v1/idf/noise-lden.png')));
     const fine = { ...meta, data: image.data };
     // Rue de Rivoli (Paris) is in the Grand Paris map; Fontainebleau is not.
     expect(needsOuterNoise(fine, [2.3522, 48.8566])).toBe(false);

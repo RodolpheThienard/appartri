@@ -15,7 +15,7 @@ import { needsLocation, scoreListing, type ScoringContext } from '@/lib/scoring'
 import { shopsSummary } from '@/lib/shops';
 import { nearestPerKind, poiName, sanitizeStores } from '@/lib/supermarkets';
 
-const data = sanitizeStores(JSON.parse(readFileSync(resolve(import.meta.dirname, '../../src/public/shops/idf.json'), 'utf8')))!;
+const data = sanitizeStores(JSON.parse(readFileSync(resolve(import.meta.dirname, '../../website/data/v1/idf/shops.json'), 'utf8')))!;
 const kinds = data.shops.filter((_, i) => i % 4 === 3);
 const LYON: LngLat = [4.8357, 45.764];
 

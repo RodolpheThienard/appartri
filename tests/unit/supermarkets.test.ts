@@ -1,5 +1,5 @@
 /**
- * Grocery stores near a listing (DATA-21): the shipped store list (src/public/shops/idf.json),
+ * Grocery stores near a listing (DATA-21): the shipped store list (website/data/v1/idf/shops.json),
  * brand classification, nearest-store lookup, the criterion in the profile, scoring and badge.
  */
 import { readFileSync } from 'node:fs';
@@ -25,7 +25,7 @@ import {
   type SupermarketRule,
 } from '@/lib/supermarkets';
 
-const FILE = resolve(import.meta.dirname, '../../src/public/shops/idf.json');
+const FILE = resolve(import.meta.dirname, '../../website/data/v1/idf/shops.json');
 const stores = sanitizeStores(JSON.parse(readFileSync(FILE, 'utf8')))!;
 
 const CHATELET: LngLat = [2.347, 48.8583];

@@ -36,6 +36,11 @@
     </div>
     <div class="layout">
       <aside class="sidebar">
+        <section id="data-status" class="banner data-status" role="status" hidden>
+          <p id="data-status-text"></p>
+          <progress id="data-status-bar" max="1" value="0"></progress>
+          <button id="data-status-retry" type="button" class="small" data-i18n="options.data.retry" hidden></button>
+        </section>
         <section id="guide" class="guide" aria-labelledby="guide-title" hidden>
           <div class="guide-head">
             <h2 id="guide-title" data-i18n="options.guide.title"></h2>

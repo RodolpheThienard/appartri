@@ -6,6 +6,7 @@
  *   PRIM fails, the estimate from the rail network shipped with the extension (transit.ts).
  * One computation at a time; a request is cancelled when its place changes again.
  */
+import { getPagePack, pageJson } from '@/lib/data-pack';
 import type { GeoJSONSource, Map } from 'maplibre-gl';
 import { fetchIsochrone, IsochroneError, isochroneKey, type Isochrone, type IsochroneErrorCode } from '@/lib/isochrone';
 import type { Place } from '@/lib/profile';
@@ -59,6 +60,11 @@ export class IsochroneManager {
     }
   }
 
+  /** PRIM (Île-de-France Mobilités) covers Île-de-France only: no request about another city. */
+  get primKey(): string {
+    return getPagePack() === 'idf' ? this.apiKey : '';
+  }
+
   status(placeId: string): IsochroneStatus | undefined {
     return this.statuses.get(placeId)?.status;
   }
@@ -85,8 +91,7 @@ export class IsochroneManager {
 
   /** The rail network, loaded once (only when a place uses public transport). */
   private loadNetwork(): Promise<TransitNetwork | null> {
-    this.network ??= fetch(browser.runtime.getURL(TRANSIT_NETWORK_PATH))
-      .then((response) => response.json())
+    this.network ??= pageJson(TRANSIT_NETWORK_PATH)
       .then(sanitizeNetwork)
       .catch(() => null);
     return this.network;
@@ -97,7 +102,7 @@ export class IsochroneManager {
     if (this.statuses.has(place.id)) return false;
     const isochrone = this.isochrones[place.id];
     // An estimate is replaced by PRIM's exact area once a key is given (tried once per page).
-    return !isochrone || (isochrone.estimate === true && this.apiKey !== '');
+    return !isochrone || (isochrone.estimate === true && this.primKey !== '');
   }
 
   /** Brings the stored isochrones in line with the places: drops old ones, fetches missing ones. */
@@ -165,9 +170,9 @@ export class IsochroneManager {
     if (place.travel.mode !== 'transit') return { isochrone: await fetchIsochrone(place, fetch, signal), status: 'ready' };
 
     let primError: IsochroneStatus | undefined;
-    if (this.apiKey) {
+    if (this.primKey) {
       try {
-        return { isochrone: await fetchIsochrone(place, fetch, signal, Date.now(), this.apiKey), status: 'ready' };
+        return { isochrone: await fetchIsochrone(place, fetch, signal, Date.now(), this.primKey), status: 'ready' };
       } catch (error) {
         if (signal.aborted) throw error;
         // Refused key or quota: said so. Other failures (outside its area, service down): the estimate speaks.

@@ -8,6 +8,7 @@
  * - Areas: a radius around an address / a transit stop, or a polygon drawn on the map.
  * - Placing a listing by hand (GEO-04): the next click on the map sets its position.
  */
+import { getPagePack } from '@/lib/data-pack';
 import { Marker, type GeoJSONSource, type Map, type MapMouseEvent } from 'maplibre-gl';
 import { distanceKm, type LngLat } from '@/lib/geo';
 import { formatDecimal, parseDecimal, t, type Locale, type MessageKey } from '@/lib/i18n';
@@ -148,7 +149,7 @@ export class Editor {
       new SearchBox($('zones-search'), {
         id: 'zones-search-input',
         placeholder: () => t(this.locale, 'options.zones.searchPlaceholder'),
-        search: (query, signal) => searchAddressesAndStops(query, near(), signal),
+        search: (query, signal) => searchAddressesAndStops(query, near(), signal, getPagePack() === 'idf'),
         onPick: (result) => this.addZoneFromSearch(result),
         texts,
         kindLabel,
@@ -482,7 +483,8 @@ export class Editor {
           el('label', {}, tr('options.places.measure'), measure),
           limit,
           ...(place.travel ? [el('p', { className: 'status', dataset: { isochroneStatus: place.id } })] : []),
-          ...(place.travel?.mode === 'transit' ? [this.primKeyField()] : []),
+          // PRIM: Île-de-France only.
+          ...(place.travel?.mode === 'transit' && getPagePack() === 'idf' ? [this.primKeyField()] : []),
           el('label', { className: 'full' }, tr('options.places.weight'), weight),
           el('div', { className: 'actions' }, el('label', { className: 'check' }, dealBreaker, tr('options.places.dealBreaker')), remove),
         );

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds src/public/transit/idf-stations.json: the metro, RER and tram stations of Île-de-France
+ * Builds website/data/v1/idf/stations.json: the metro, RER and tram stations of Île-de-France
  * with their lines, for the "station of my lines nearby" criterion (stations.ts).
  *
  * Source: Île-de-France Mobilités open data, dataset "arrets-lignes" (stops and the lines serving
@@ -18,7 +18,7 @@ if (!input) {
   console.error('usage: npm run stations:data -- <arrets-lignes export.json>');
   process.exit(1);
 }
-const OUT = resolve(import.meta.dirname, '../src/public/transit/idf-stations.json');
+const OUT = resolve(import.meta.dirname, '../website/data/v1/idf/stations.json');
 const MERGE_METERS = 400;
 
 /** Line id from the IDFM mode and short name: m1, m3b, rer-a, t3a. */

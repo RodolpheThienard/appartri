@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /**
- * Builds the Île-de-France rail network used to estimate public transport times without an
- * API key (see src/lib/transit.ts): metro, RER, Transilien / TER trains, tram, cable car and
- * funicular. Buses are left out (tens of thousands of stops: too heavy for the extension).
+ * Builds a region's rail network (scripts/lib/regions.mjs, PACK=idf by default) used to estimate
+ * public transport times without an API key (see src/lib/transit.ts): metro, RER, Transilien /
+ * TER trains, tram, cable car and funicular (Bordeaux: tram, TER and river shuttle). Buses are
+ * left out (tens of thousands of stops: too heavy).
  *
- * Input: the unzipped IDFM GTFS (open data, Licence Mobilités):
- *   https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip (~150 MB, ~1.3 GB unzipped)
+ * Input: unzipped GTFS feeds (comma-separated), e.g.
+ *   idf: the IDFM GTFS, https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip (~150 MB, ~1.3 GB unzipped)
+ *   bordeaux: the TBM GTFS (transport.data.gouv.fr, "Réseau urbain et scolaire TBM", ~26 MB)
+ *     and the SNCF TER one ("Réseau SNCF TGV, Intercités et TER", ~6 MB)
  * Usage:
- *   node scripts/build-transit-network.mjs <unzipped GTFS dir> [YYYYMMDD weekday]
- * Output: src/public/transit/idf.json
+ *   PACK=<pack> node scripts/build-transit-network.mjs <GTFS dir>[,<GTFS dir>…] [YYYYMMDD weekday]
+ * Output: website/data/v1/<pack>/transit.json. Lines with a station line id (regions.mjs `lineId`)
+ * are named by it, so the settings map draws them in their colors.
  *
  * Model, for one weekday morning (7:00–9:30):
  * - stations: GTFS parent stations (stop areas) of the stops served by rail / metro / tram;
@@ -16,25 +20,25 @@
  *   be boarded (half the time between departures, capped) and the median ride time between
  *   consecutive stops of its trips.
  */
-import { createReadStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { fileURLToPath } from 'node:url';
+import { PACK_DIR, REGION } from './lib/regions.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUTPUT = join(ROOT, 'src/public/transit/idf.json');
+const OUTPUT = join(PACK_DIR, 'transit.json');
 
-/** GTFS route types kept: tram, metro, rail, cable car (gondola), funicular. */
-const RAIL_TYPES = new Set(['0', '1', '2', '6', '7']);
+/** GTFS route types kept (idf: tram, metro, rail, cable car, funicular). */
+const RAIL_TYPES = new Set(REGION.routeTypes);
 const WINDOW_START = 7 * 3600;
 const WINDOW_END = 9.5 * 3600;
 /** Longest average wait counted (s): rare trains are still worth taking. */
 const MAX_WAIT = 30 * 60;
-/** Île-de-France and a margin (TER stations just outside are kept, further ones dropped). */
-const BBOX = { minLng: 1.3, maxLng: 3.7, minLat: 48.0, maxLat: 49.35 };
+/** The region and a margin (TER stations just outside are kept, further ones dropped). */
+const [minLat, minLng, maxLat, maxLng] = REGION.transitBox;
+const BBOX = { minLng, maxLng, minLat, maxLat };
 
-const [gtfsDir, dateArg] = process.argv.slice(2);
-if (!gtfsDir) {
+const [gtfsDirs, dateArg] = process.argv.slice(2);
+if (!gtfsDirs) {
   console.error('Usage: node scripts/build-transit-network.mjs <unzipped GTFS dir> [YYYYMMDD]');
   process.exit(1);
 }
@@ -59,8 +63,10 @@ function parseLine(line) {
   return out;
 }
 
-function readTable(name) {
-  const lines = readFileSync(join(gtfsDir, name), 'utf8').replace(/^﻿/, '').split(/\r?\n/).filter(Boolean);
+function readTable(gtfsDir, name, optional = false) {
+  const path = join(gtfsDir, name);
+  if (optional && !existsSync(path)) return [];
+  const lines = readFileSync(path, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
   const header = parseLine(lines[0]);
   return lines.slice(1).map((line) => {
     const values = parseLine(line);
@@ -73,61 +79,79 @@ const toSeconds = (time) => {
   return h * 3600 + m * 60 + s;
 };
 
-// ---- Day: a Tuesday in the timetable's validity (the first one at least a week ahead) ----
-const calendar = readTable('calendar.txt');
-const calendarDates = readTable('calendar_dates.txt');
-function pickDate() {
-  if (dateArg) return dateArg;
-  const start = calendar.map((c) => c.start_date).sort()[0];
-  const date = new Date(Date.UTC(+start.slice(0, 4), +start.slice(4, 6) - 1, +start.slice(6, 8) + 7));
-  while (date.getUTCDay() !== 2) date.setUTCDate(date.getUTCDate() + 1);
-  return date.toISOString().slice(0, 10).replaceAll('-', '');
-}
-const DATE = pickDate();
-const weekday = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][
-  new Date(Date.UTC(+DATE.slice(0, 4), +DATE.slice(4, 6) - 1, +DATE.slice(6, 8))).getUTCDay()
-];
-const services = new Set(calendar.filter((c) => c[weekday] === '1' && c.start_date <= DATE && DATE <= c.end_date).map((c) => c.service_id));
-for (const d of calendarDates) {
-  if (d.date !== DATE) continue;
-  if (d.exception_type === '1') services.add(d.service_id);
-  else services.delete(d.service_id);
-}
-
-// ---- Rail routes and their trips that day ----
-const routes = new Map(readTable('routes.txt').filter((r) => RAIL_TYPES.has(r.route_type)).map((r) => [r.route_id, r]));
+/** All feeds together; ids are prefixed with the feed's number (`0:`, `1:`…). */
+const routes = new Map();
 /** trip_id → line key (route + direction). */
 const tripLine = new Map();
-for (const t of readTable('trips.txt')) {
-  if (routes.has(t.route_id) && services.has(t.service_id)) tripLine.set(t.trip_id, `${t.route_id}|${t.direction_id || '0'}`);
-}
-
-// ---- Stations: stops → parent stop areas ----
-const stops = new Map(readTable('stops.txt').map((s) => [s.stop_id, s]));
-const stationOf = (stopId) => {
-  const stop = stops.get(stopId);
-  return stop?.parent_station && stops.has(stop.parent_station) ? stop.parent_station : stopId;
-};
-
-// ---- Stop times of those trips (streamed: the file is ~1 GB) ----
-/** trip_id → [[station, departure s], …] in stop order. */
+const stops = new Map();
+/** trip_id → [[sequence, station, departure s], …]. */
 const tripStops = new Map();
-const input = createInterface({ input: createReadStream(join(gtfsDir, 'stop_times.txt')), crlfDelay: Infinity });
-let header;
-for await (const line of input) {
-  if (!header) {
-    header = parseLine(line.replace(/^﻿/, ''));
-    continue;
+let DATE;
+
+for (const [feed, gtfsDir] of gtfsDirs.split(',').entries()) {
+  const id = (value) => `${feed}:${value}`;
+  // ---- Day: a Tuesday in the timetable's validity (the first one at least a week ahead) ----
+  const calendar = readTable(gtfsDir, 'calendar.txt', true);
+  const calendarDates = readTable(gtfsDir, 'calendar_dates.txt', true);
+  const pickDate = () => {
+    if (dateArg) return dateArg;
+    // Not before today: a feed may still list a past period.
+    const today = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+    const first = [...calendar.map((c) => c.start_date), ...calendarDates.map((d) => d.date)].sort()[0];
+    const start = first > today ? first : today;
+    const date = new Date(Date.UTC(+start.slice(0, 4), +start.slice(4, 6) - 1, +start.slice(6, 8) + 7));
+    while (date.getUTCDay() !== 2) date.setUTCDate(date.getUTCDate() + 1);
+    return date.toISOString().slice(0, 10).replaceAll('-', '');
+  };
+  const date = pickDate();
+  DATE ??= date;
+  const weekday = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][
+    new Date(Date.UTC(+date.slice(0, 4), +date.slice(4, 6) - 1, +date.slice(6, 8))).getUTCDay()
+  ];
+  const services = new Set(calendar.filter((c) => c[weekday] === '1' && c.start_date <= date && date <= c.end_date).map((c) => c.service_id));
+  for (const d of calendarDates) {
+    if (d.date !== date) continue;
+    if (d.exception_type === '1') services.add(d.service_id);
+    else services.delete(d.service_id);
   }
-  const tripId = line.slice(0, line.indexOf(','));
-  if (!tripLine.has(tripId)) continue;
-  const v = parseLine(line);
-  const row = Object.fromEntries(header.map((h, i) => [h, v[i]]));
-  const time = row.departure_time || row.arrival_time;
-  if (!time) continue;
-  let list = tripStops.get(tripId);
-  if (!list) tripStops.set(tripId, (list = []));
-  list.push([Number(row.stop_sequence), stationOf(row.stop_id), toSeconds(time)]);
+
+  // ---- Rail routes and their trips that day ----
+  for (const r of readTable(gtfsDir, 'routes.txt')) if (RAIL_TYPES.has(r.route_type)) routes.set(id(r.route_id), r);
+  for (const t of readTable(gtfsDir, 'trips.txt')) {
+    if (routes.has(id(t.route_id)) && services.has(t.service_id)) tripLine.set(id(t.trip_id), `${id(t.route_id)}|${t.direction_id || '0'}`);
+  }
+
+  // ---- Stations: stops → parent stop areas ----
+  const feedStops = new Map(readTable(gtfsDir, 'stops.txt').map((s) => [s.stop_id, s]));
+  for (const [stopId, stop] of feedStops) stops.set(id(stopId), stop);
+  const stationOf = (stopId) => {
+    const stop = feedStops.get(stopId);
+    return id(stop?.parent_station && feedStops.has(stop.parent_station) ? stop.parent_station : stopId);
+  };
+
+  // ---- Stop times of those trips (streamed: the file is ~1 GB) ----
+  const input = createInterface({ input: createReadStream(join(gtfsDir, 'stop_times.txt')), crlfDelay: Infinity });
+  let header;
+  let tripColumn;
+  for await (const line of input) {
+    if (!header) {
+      header = parseLine(line.replace(/^\uFEFF/, ''));
+      tripColumn = header.indexOf('trip_id');
+      continue;
+    }
+    // Quick skip of the other trips' lines (trip_id first in most feeds).
+    if (tripColumn === 0 && !tripLine.has(id(line.slice(0, line.indexOf(','))))) continue;
+    const v = parseLine(line);
+    const tripId = id(v[tripColumn]);
+    if (!tripLine.has(tripId)) continue;
+    const row = Object.fromEntries(header.map((h, i) => [h, v[i]]));
+    const time = row.departure_time || row.arrival_time;
+    if (!time) continue;
+    let list = tripStops.get(tripId);
+    if (!list) tripStops.set(tripId, (list = []));
+    list.push([Number(row.stop_sequence), stationOf(row.stop_id), toSeconds(time)]);
+  }
+  console.log(`feed ${feed} (${gtfsDir}): ${date}, ${services.size} services`);
 }
 
 // ---- Lines: waits per station, ride times per hop ----
@@ -182,13 +206,14 @@ for (const [key, line] of [...lines].sort(([a], [b]) => a.localeCompare(b))) {
     if (from >= 0 && to >= 0) edges.push(from, to, median(times));
   }
   if (edges.length === 0) continue;
-  outLines.push({ n: routes.get(key.split('|')[0]).route_short_name, s: boarding, e: edges });
+  const route = routes.get(key.split('|')[0]);
+  outLines.push({ n: REGION.lineId?.(route) ?? route.route_short_name, s: boarding, e: edges });
 }
 
 const network = {
   v: 1,
   date: DATE,
-  source: 'Île-de-France Mobilités GTFS (Licence Mobilités)',
+  source: REGION.transitSource,
   stations: coords,
   lines: outLines,
 };

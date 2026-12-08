@@ -19,9 +19,9 @@ const V1_1_PROFILE = {
 };
 
 describe('city registry', () => {
-  it('lists every city once, Paris available, the V2 cities coming', () => {
+  it('lists every city once, Paris and Bordeaux available, the other V2 cities coming', () => {
     expect(CITIES.map((c) => c.id)).toEqual([...CITY_IDS]);
-    expect(CITIES.filter((c) => c.available).map((c) => c.id)).toEqual(['paris']);
+    expect(CITIES.filter((c) => c.available).map((c) => c.id)).toEqual(['paris', 'bordeaux']);
     for (const city of CITIES) expect(city.view.zoom).toBeGreaterThan(0);
   });
 });

@@ -1,7 +1,8 @@
 /**
  * Line logos of the metro / RER / tram criterion, drawn in CSS (no image): metro a circle, RER a
  * rounded square, tram a pill, in each line's official colors. Colors: Île-de-France Mobilités open
- * data, “référentiel des lignes” (colourweb_hexa, textcolourweb_hexa), Licence Mobilités.
+ * data, “référentiel des lignes” (colourweb_hexa, textcolourweb_hexa), Licence Mobilités; Bordeaux:
+ * TBM GTFS (route_color, route_text_color).
  */
 import { lineMode, lineName, type StationLine } from './stations';
 
@@ -43,6 +44,12 @@ export const LINE_COLORS: Record<StationLine, [string, string]> = {
   't12': ['#a50034', '#ffffff'],
   't13': ['#6e491e', '#ffffff'],
   't14': ['#00a092', '#ffffff'],
+  'bdx-ta': ['#831f82', '#ffffff'],
+  'bdx-tb': ['#e50040', '#ffffff'],
+  'bdx-tc': ['#d35098', '#ffffff'],
+  'bdx-td': ['#9262a3', '#ffffff'],
+  'bdx-te': ['#967651', '#ffffff'],
+  'bdx-tf': ['#f08700', '#ffffff'],
 };
 
 /** A line's logo: `<span class="line-logo metro">14</span>`, colored. */

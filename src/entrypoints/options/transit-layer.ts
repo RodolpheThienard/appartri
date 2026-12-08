@@ -4,6 +4,7 @@
  * (transit-lines.ts), stations as white dots giving their name and lines on a click. With the
  * "station of my lines" criterion, the lines picked stand out and the others fade.
  */
+import { pageJson } from '@/lib/data-pack';
 import { Popup, type Map as MapLibre, type MapLayerMouseEvent } from 'maplibre-gl';
 import { browser } from 'wxt/browser';
 import { lineLogo, LINE_LOGO_STYLE } from '@/lib/line-logos';
@@ -59,8 +60,8 @@ export class TransitLayer {
   private load(map: MapLibre): Promise<boolean> {
     return (this.loading ??= (async () => {
       const [network, stations] = await Promise.all([
-        fetch(browser.runtime.getURL(TRANSIT_NETWORK_PATH)).then((r) => r.json()).then(sanitizeNetwork),
-        fetch(browser.runtime.getURL(STATIONS_PATH)).then((r) => r.json()).then(sanitizeStations),
+        pageJson(TRANSIT_NETWORK_PATH).then(sanitizeNetwork),
+        pageJson(STATIONS_PATH).then(sanitizeStations),
       ]).catch(() => [null, null] as const);
       if (!network || !stations) {
         this.loading = null;

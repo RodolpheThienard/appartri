@@ -14,12 +14,13 @@
  * The scale (calm / balanced / lively) weighs a bar twice a place to eat, and a place open late
  * 2 more: they are what keeps a street awake at night.
  */
+import type { DataFile } from './data-pack';
 import type { LngLat } from './geo';
 import { pixelIndex, type Grid } from './raster';
 
-export const VIBE_PATH = '/vibe/idf.png';
-export const VIBE_LATE_PATH = '/vibe/idf-late.png';
-export const VIBE_META_PATH = '/vibe/idf.json';
+export const VIBE_PATH: DataFile = 'vibe.png';
+export const VIBE_LATE_PATH: DataFile = 'vibe-late.png';
+export const VIBE_META_PATH: DataFile = 'vibe.json';
 /** Counting radius of the map, in meters (shown in the badge). */
 export const VIBE_RADIUS = 200;
 /** Counts stored in the map: exact up to VIBE_EXACT_MAX, then "at least" (same table as scripts/build-vibe.mjs). */

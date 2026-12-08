@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Builds the population density map (see src/lib/density.ts): for every ~200 m pixel of
- * Île-de-France, inhabitants per km² within 300 m.
+ * a region (scripts/lib/regions.mjs, PACK=idf by default), inhabitants per km² within 300 m.
  *
  * Input: INSEE Filosofi 2021, population on a 200 m grid (« Données au carreau de 200 m »,
  * Licence Ouverte), mainland CSV `carreaux_200m_met.csv` from
@@ -10,21 +10,20 @@
  * `CRS3035RES200mN2029400E4259000`; `ind` is their number of inhabitants. Cells without
  * households are absent: no inhabitants.
  * Usage: node scripts/build-density.mjs <carreaux_200m_met.csv>
- * Output: src/public/density/idf.png (8-bit grayscale, Web Mercator) and idf.json.
+ * Output: website/data/v1/<pack>/density.png (8-bit grayscale, Web Mercator) and density.json.
  *
  * Pixel value: inhabitants per km² ÷ STEP (400), capped at 255.
  */
 import { createReadStream, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { fileURLToPath } from 'node:url';
 import { fromLaea } from './lib/laea.mjs';
 import { grayPng } from './lib/png.mjs';
+import { PACK_DIR, REGION } from './lib/regions.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_DIR = join(ROOT, 'src/public/density');
-/** Île-de-France, with a margin: south, west, north, east (same box as the vibe map). */
-const BOX = [48.1, 1.42, 49.26, 3.58];
+const OUT_DIR = PACK_DIR;
+/** South, west, north, east (same box as the vibe map). */
+const BOX = REGION.box;
 /** Ground meters. */
 const CELL = 200;
 const RADIUS = 300;
@@ -112,13 +111,13 @@ const area = Math.PI * (RADIUS / 1000) ** 2; // km²
 const out = Uint8Array.from(people, (n) => Math.min(255, Math.round(n / area / STEP)));
 mkdirSync(OUT_DIR, { recursive: true });
 const png = grayPng(width, height, out);
-writeFileSync(join(OUT_DIR, 'idf.png'), png);
+writeFileSync(join(OUT_DIR, 'density.png'), png);
 writeFileSync(
-  join(OUT_DIR, 'idf.json'),
+  join(OUT_DIR, 'density.json'),
   JSON.stringify({
     v: 1,
     source: 'INSEE, Filosofi 2021, données carroyées 200 m (Licence Ouverte)',
-    coverage: 'Île-de-France',
+    coverage: REGION.name,
     radius: RADIUS,
     step: STEP,
     // Web Mercator meters of the grid's west and north edges, and the cell size.

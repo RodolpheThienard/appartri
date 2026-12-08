@@ -18,7 +18,8 @@ import {
 import { DEFAULT_MAX_NOISE, NOISE_LEVELS } from '@/lib/noise';
 import { DEFAULT_VIBE, VIBES, type Vibe } from '@/lib/vibe';
 import { AMENITIES, DEFAULT_AMENITIES_RULE, MAX_AMENITY_MINUTES, type AmenitiesRule } from '@/lib/amenities';
-import { DEFAULT_STATIONS_RULE, MAX_STATION_MINUTES, STATION_LINES, lineMode, lineName, type LineMode, type StationsRule } from '@/lib/stations';
+import type { CityId } from '@/lib/cities';
+import { MAX_STATION_MINUTES, defaultStationsRule, lineMode, lineName, stationLinesOf, type LineMode, type StationsRule } from '@/lib/stations';
 import { lineLogo, LINE_LOGO_STYLE } from '@/lib/line-logos';
 import { DEFAULT_SHOPS_RULE, FOOD_SHOPS, MAX_SHOP_MINUTES, type ShopsRule } from '@/lib/shops';
 import { saveCriteria } from '@/lib/storage';
@@ -35,6 +36,7 @@ export class CriteriaEditor {
   constructor(
     private criteria: ListingCriteria,
     private locale: Locale,
+    private city: CityId | null = 'paris',
   ) {
     this.render();
   }
@@ -259,7 +261,7 @@ export class CriteriaEditor {
     const card = el('div', { className: `card criterion${current ? '' : ' off'}`, dataset: { criterion: 'stations' } });
     const enabled = el('input', { type: 'checkbox', checked: current !== undefined });
     enabled.addEventListener('change', () => {
-      const value = { ...DEFAULT_STATIONS_RULE, lines: [...DEFAULT_STATIONS_RULE.lines] };
+      const value = defaultStationsRule(this.city);
       this.update('stations', enabled.checked ? { value, dealBreaker: false, weight: 2 } : undefined);
       this.render();
     });
@@ -276,12 +278,13 @@ export class CriteriaEditor {
       save();
     });
 
-    // Lines by mode; at least one stays checked.
-    const boxes = STATION_LINES.map((line) => {
+    // The city's lines by mode; at least one stays checked.
+    const cityLines = stationLinesOf(this.city);
+    const boxes = cityLines.map((line) => {
       const box = el('input', { type: 'checkbox', checked: current.value.lines.includes(line), value: line });
       box.dataset.line = line;
       box.addEventListener('change', () => {
-        const next = STATION_LINES.filter((l) => boxes.find((b) => b.value === l)?.checked);
+        const next = cityLines.filter((l) => boxes.find((b) => b.value === l)?.checked);
         if (next.length === 0) {
           box.checked = true;
           return;
@@ -291,7 +294,7 @@ export class CriteriaEditor {
       });
       return box;
     });
-    const modes: LineMode[] = ['metro', 'rer', 'tram'];
+    const modes = (['metro', 'rer', 'tram'] as LineMode[]).filter((mode) => cityLines.some((line) => lineMode(line) === mode));
     const groups = modes.map((mode) =>
       el(
         'div',
@@ -300,7 +303,7 @@ export class CriteriaEditor {
         el(
           'div',
           { className: 'line-boxes' },
-          ...STATION_LINES.map((line, i) =>
+          ...cityLines.map((line, i) =>
             lineMode(line) === mode ? el('label', { className: `line-check ${mode}`, title: lineName(line) }, boxes[i]!, lineLogo(document, line)) : null,
           ).filter((label): label is HTMLLabelElement => label !== null),
         ),

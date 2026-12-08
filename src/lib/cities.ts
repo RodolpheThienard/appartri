@@ -1,9 +1,10 @@
 /**
  * Cities the user can search in. Each city keeps its own places, areas, criteria and map position
  * (profile.ts `CitySettings`); the settings page asks for one on first run and switches between
- * them. Only Paris / Île-de-France has its data today (V1); the big cities of V2 (COVER-09) are
- * listed as coming soon and become available when their data packs exist (COVER-04): set
- * `available` and add what they need there.
+ * them. A city is available once its data pack exists (COVER-04, data-pack.ts): Paris /
+ * Île-de-France and Bordeaux; the other big cities of V2 (COVER-09) are listed as coming soon.
+ * To open one: build its pack (scripts/lib/regions.mjs), map it in data-pack.ts `CITY_PACKS`, set
+ * `available` here.
  */
 import type { MapView } from './profile';
 
@@ -36,7 +37,7 @@ export const CITIES: readonly City[] = [
   city('nantes', 'Nantes', -1.5536, 47.2184, 12),
   city('montpellier', 'Montpellier', 3.8767, 43.6108, 12),
   city('strasbourg', 'Strasbourg', 7.7521, 48.5734, 12),
-  city('bordeaux', 'Bordeaux', -0.5792, 44.8378, 12),
+  city('bordeaux', 'Bordeaux', -0.5792, 44.8378, 12, true),
   city('lille', 'Lille', 3.0573, 50.6292, 12),
   city('rennes', 'Rennes', -1.6778, 48.1173, 12),
 ];

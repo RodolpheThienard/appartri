@@ -42,6 +42,7 @@ To check: unzip the submitted package into a folder and run `diff -r <that folde
 
 - [WXT](https://wxt.dev) (`wxt.config.ts`) runs [Vite](https://vite.dev): TypeScript from `src/` is transpiled, bundled and minified; nothing is obfuscated. Third-party code comes from npm: `maplibre-gl` (settings map), the Space Grotesk font (`@fontsource-variable/space-grotesk`) and WXT's own helpers (`wxt`, `@wxt-dev/storage`).
 - `scripts/lib/badge-messages.mjs` (a Vite plugin) keeps only the badge texts of `src/locales/*.json` for the content scripts.
-- `src/public/` is copied as is: icon, translations of the manifest, and open data prepared beforehand (rail network, shops, noise / vibe / density maps as PNG grids). The scripts that prepared them are in `scripts/` (`build-transit-network.mjs`, `build-shops.mjs`, `build-noise.mjs`, `build-vibe.mjs`, `build-density.mjs`), with their sources listed in `README.md` and `NOTICE.md`; they are not part of the build.
+- `src/public/` is copied as is: icon and translations of the manifest.
+- City data (rail network, stations, shops, noise / vibe / density maps as PNG grids) is not in the extension: it is downloaded at run time from the project's website (`website/data/v1/`, same repository) and checked against its manifest (SHA-256). The scripts that prepared it are in `scripts/` (`build-transit-network.mjs`, `build-stations*.mjs`, `build-shops.mjs`, `build-noise.mjs`, `build-vibe.mjs`, `build-density.mjs`, `build-data-manifest.mjs`), with their sources listed in `README.md` and `NOTICE.md`; they are not part of the build. `WXT_BUNDLED_DATA=1 npm run build` makes a test build with the data inside (`/data/`), used by the E2E tests.
 
 Tests (not needed to build): `npm test` (unit), `npm run test:e2e` (Firefox, Selenium).

@@ -1,0 +1,110 @@
+{
+  "packs": {
+    "bordeaux": {
+      "date": "2026-12-08",
+      "files": {
+        "density.json": {
+          "size": 244,
+          "sha256": "2e53e0133d76636b253df4215c4425ace29e3d90e7864f3b89922386d6cf7a28"
+        },
+        "density.png": {
+          "size": 8788,
+          "sha256": "c5c4571393f6367b1099c06f0d525f12459e663bcdb0c7c86cfb7d2a7073eb89"
+        },
+        "noise-lden.json": {
+          "size": 251,
+          "sha256": "19dfb1eee60f4c270676444995b7122aadd644da0812a9bd97db1ebeb0953c1c"
+        },
+        "noise-lden.png": {
+          "size": 130537,
+          "sha256": "6e99e0b357abc7b81272338c23f046f500029da640a9848f796d014b10952c91"
+        },
+        "noise-ln.json": {
+          "size": 249,
+          "sha256": "69b4068e996b63494b97327f2e7f34759d39ee625362c2cf9aa2715a23d9b575"
+        },
+        "noise-ln.png": {
+          "size": 92465,
+          "sha256": "72bb2b05198d26ac640a8c9a6cdd739e0cc1da3b4ae5942a937b6e374c6282c7"
+        },
+        "stations.json": {
+          "size": 5980,
+          "sha256": "149cf99e2c5162a775ba867d7e1269741cf11e00c49f8c1f4eef2ac265b52684"
+        },
+        "transit.json": {
+          "size": 16352,
+          "sha256": "ad95f47daa6cd82459ded7345ec1273d977695c9da0ea3fadfc7a04f2a3bc423"
+        }
+      }
+    },
+    "idf": {
+      "date": "2026-12-08",
+      "files": {
+        "density.json": {
+          "size": 238,
+          "sha256": "8d6e5237971fa0dcff1e897ca24e3e1eeaed1033a35e5a05b7ed1598b024401e"
+        },
+        "density.png": {
+          "size": 70622,
+          "sha256": "543e8eaa00fbfe30928d3c2c33bbe319e87aef2217409c113eb99949c2f45d0b"
+        },
+        "noise-lden.json": {
+          "size": 310,
+          "sha256": "4e8a9976c678264b86260d6bac9b4f0a02e5a515af0fe8f8a3db471f185e5385"
+        },
+        "noise-lden.png": {
+          "size": 206278,
+          "sha256": "af44b797ae4defd5efe73a3433dc1c8c054cb214f2a160163b18cb94fd41a583"
+        },
+        "noise-ln.json": {
+          "size": 278,
+          "sha256": "2164da8f5932579572d471deb660b3b09e20e12735f27696be47236297b82f95"
+        },
+        "noise-ln.png": {
+          "size": 180483,
+          "sha256": "370ca095e08ef2a6f7abc95fb096dca6fd3a7ac9405cb838144328c569c2dddf"
+        },
+        "noise-outer-lden.json": {
+          "size": 300,
+          "sha256": "8f623965533b93225fd8c3b0389c4248c1eaf3e8b28da9839dcf12480e997fc7"
+        },
+        "noise-outer-lden.png": {
+          "size": 240011,
+          "sha256": "d0ff109c6ea3d51435ef8730c63d3e97d1b5edc2e0840eac8124b3fa34bafef6"
+        },
+        "noise-outer-ln.json": {
+          "size": 268,
+          "sha256": "ce26ff7690063c0f543c1864e8bf1cc5432b78bf2d888f80c52e1e2a12017ff7"
+        },
+        "noise-outer-ln.png": {
+          "size": 213681,
+          "sha256": "bb085aaa3ce4a776402c0d2b76f0c454cee51c52af83af84540e747098dc903f"
+        },
+        "shops.json": {
+          "size": 672795,
+          "sha256": "b1a8dd5d5928b9be83221f2055d7bf60f2c9db08ae196919e1810aec9653d371"
+        },
+        "stations.json": {
+          "size": 32475,
+          "sha256": "d10abfe707a8fb7a0d3c734a33ef18d6441eb5c9bc7985b6a22fec3e6b3db932"
+        },
+        "transit.json": {
+          "size": 66125,
+          "sha256": "615592c1dab0fe8d97eb8bb9e55d1d756371c865f6e480891237479dcd9ef336"
+        },
+        "vibe-late.png": {
+          "size": 10932,
+          "sha256": "bbb25b2a40a479b0e828798612fae62cad1ddd499ab976a28ef19fe6686c7f30"
+        },
+        "vibe.json": {
+          "size": 219,
+          "sha256": "089c42475412bc6f1439c91b05990993ac64e38ccac2a02db4c2b581e63c0e05"
+        },
+        "vibe.png": {
+          "size": 64426,
+          "sha256": "aaf937a1789f33e9d43879bd77d77336f079f1a0e1d1d3944b06af90f4edc1a4"
+        }
+      }
+    }
+  }
+}

@@ -15,10 +15,11 @@ On SeLoger, Leboncoin and Bien'ici, Appartri reads the page you are viewing to s
 - IGN API Carto (cadastre): a listing's position, for a listing for sale.
 - Etalab DVF (property sales records): the cadastral section of that position.
 - Géorisques (Ministry of Ecological Transition): a listing's position, only if you turned on the risks line.
-- Île-de-France Mobilités open data: the text typed in the transit stop search.
-- Île-de-France Mobilités PRIM: only if you entered a PRIM key, the key and the position of a place measured by public transport.
+- Île-de-France Mobilités open data: the text typed in the transit stop search (city Paris · Île-de-France only).
+- Île-de-France Mobilités PRIM: only if you entered a PRIM key, the key and the position of a place measured by public transport (city Paris · Île-de-France only).
+- This website (appartri.unimplemented.fr, GitHub Pages): nothing about you; the extension downloads the data of the city you chose (its name is in the address), when you choose it, after an update, and at most monthly to look for newer data.
 
-These services receive nothing identifying you besides what any web request carries (your IP address). Their answers are cached in your browser for 30 days to a year. Your settings as a whole, the names of your places, the listings' links and prices and your browsing history are never sent. Rail network, stations, shops, noise and density maps ship with the extension and are used offline.
+These services receive nothing identifying you besides what any web request carries (your IP address). Their answers are cached in your browser for 30 days to a year. Your settings as a whole, the names of your places, the listings' links and prices and your browsing history are never sent. The city data (rail network, stations, shops, noise and density maps) is downloaded once from the website, then kept in your browser and used offline.
 
 Feedback buttons open https://appartri.unimplemented.fr with the extension version and browser name in the address; feedback is posted as a GitHub issue only if you submit it there.
 
@@ -37,10 +38,11 @@ Sur SeLoger, Leboncoin et Bien'ici, Appartri lit la page affichée pour noter se
 - API Carto de l'IGN (cadastre) : la position d'une annonce à vendre.
 - DVF d'Etalab (ventes immobilières) : la section cadastrale de cette position.
 - Géorisques (ministère de la Transition écologique) : la position d'une annonce, seulement si vous avez activé la ligne des risques.
-- Open data d'Île-de-France Mobilités : le texte tapé dans la recherche d'arrêt.
-- PRIM d'Île-de-France Mobilités : seulement si vous avez saisi une clé PRIM, la clé et la position d'un lieu mesuré en transports.
+- Open data d'Île-de-France Mobilités : le texte tapé dans la recherche d'arrêt (ville Paris · Île-de-France uniquement).
+- PRIM d'Île-de-France Mobilités : seulement si vous avez saisi une clé PRIM, la clé et la position d'un lieu mesuré en transports (ville Paris · Île-de-France uniquement).
+- Ce site (appartri.unimplemented.fr, GitHub Pages) : rien sur vous ; l'extension télécharge les données de la ville choisie (son nom figure dans l'adresse), quand vous la choisissez, après une mise à jour, et au plus une fois par mois pour chercher des données plus récentes.
 
-Ces services ne reçoivent rien qui vous identifie au-delà de ce que porte toute requête web (votre adresse IP). Leurs réponses sont gardées dans votre navigateur de 30 jours à un an. L'ensemble de vos réglages, les noms de vos lieux, les liens et prix des annonces et votre historique ne sont jamais envoyés. Le réseau ferré, les commerces, les cartes de bruit et de densité sont fournis avec l'extension et utilisés hors ligne.
+Ces services ne reçoivent rien qui vous identifie au-delà de ce que porte toute requête web (votre adresse IP). Leurs réponses sont gardées dans votre navigateur de 30 jours à un an. L'ensemble de vos réglages, les noms de vos lieux, les liens et prix des annonces et votre historique ne sont jamais envoyés. Les données de la ville (réseau ferré, commerces, cartes de bruit et de densité) sont téléchargées une fois depuis le site, puis gardées dans votre navigateur et utilisées hors ligne.
 
 Les boutons de retour ouvrent https://appartri.unimplemented.fr avec la version de l'extension et le nom du navigateur dans l'adresse ; le retour devient une issue GitHub seulement si vous l'y envoyez.
 

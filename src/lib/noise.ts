@@ -17,17 +17,18 @@
  * (Lden 55 … 75, Ln 50 … 70); band + 1 when the loudest source there is air traffic. A listing's
  * level is the loudest pixel around it (its façades: zones exclude buildings).
  */
+import type { DataFile } from './data-pack';
 import type { LngLat } from './geo';
 import { decodeGrayPng, fromMercator, gridCorners, loadGrid, sanitizeGridMeta, toMercator, type Grid, type GridMeta } from './raster';
 
-export const NOISE_PATH = '/noise/idf-lden.png';
-export const NOISE_META_PATH = '/noise/idf-lden.json';
-export const NOISE_NIGHT_PATH = '/noise/idf-ln.png';
-export const NOISE_NIGHT_META_PATH = '/noise/idf-ln.json';
-export const NOISE_OUTER_PATH = '/noise/idf-outer-lden.png';
-export const NOISE_OUTER_META_PATH = '/noise/idf-outer-lden.json';
-export const NOISE_OUTER_NIGHT_PATH = '/noise/idf-outer-ln.png';
-export const NOISE_OUTER_NIGHT_META_PATH = '/noise/idf-outer-ln.json';
+export const NOISE_PATH: DataFile = 'noise-lden.png';
+export const NOISE_META_PATH: DataFile = 'noise-lden.json';
+export const NOISE_NIGHT_PATH: DataFile = 'noise-ln.png';
+export const NOISE_NIGHT_META_PATH: DataFile = 'noise-ln.json';
+export const NOISE_OUTER_PATH: DataFile = 'noise-outer-lden.png';
+export const NOISE_OUTER_META_PATH: DataFile = 'noise-outer-lden.json';
+export const NOISE_OUTER_NIGHT_PATH: DataFile = 'noise-outer-ln.png';
+export const NOISE_OUTER_NIGHT_META_PATH: DataFile = 'noise-outer-ln.json';
 
 /** Bands of the maps, quietest first; a limit is one of them. */
 export const NOISE_LEVELS = [55, 60, 65, 70, 75] as const;

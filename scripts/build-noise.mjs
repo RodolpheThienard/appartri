@@ -17,34 +17,39 @@
  *   SNCF lines not under concession); DDT 95 (all of 95, with the A1 / A16 motorways); DDT 77
  *   (toll motorways);
  * - with --peb: the DGAC airport noise exposure plans (PEB) zones A, B and C (Lden; no night level).
+ * - or, with --gpkg, an agglomeration's noise maps as one GeoPackage (Bordeaux Métropole 2024,
+ *   opendata.bordeaux-metropole.fr "Cartes du bruit", RGF93 CC45): the roads, railways and
+ *   airports contours (`NoiseContours_*InAgglomeration_Lden` / `_Lnight`), industry left out.
  * Coverage: a GeoJSON of the communes mapped (geo.api.gouv.fr contours): 1 inside, 0 outside.
  *
- * Usage: node scripts/build-noise.mjs --input <dir> --coverage <communes.geojson> --indicator lden|ln
- *          --out <name> [--cell 25] [--peb <dir with peb-za/zb/zc.geojson>] [--label <coverage label>]
- *          [--under <finer map built before, e.g. idf-lden>]
- * Output: src/public/noise/<name>.png + <name>.json (grid georeference)
+ * Usage: PACK=<pack> node scripts/build-noise.mjs (--input <dir> | --gpkg <file>) --coverage <communes.geojson>
+ *          --indicator lden|ln --out <name> [--cell 25] [--peb <dir with peb-za/zb/zc.geojson>]
+ *          [--label <coverage label>] [--source <text>] [--under <finer map built before, e.g. noise-lden>]
+ * Output: website/data/v1/<pack>/<name>.png + <name>.json (grid georeference): noise-lden, noise-ln,
+ * and for Île-de-France noise-outer-lden / noise-outer-ln (50 m, with --under).
  */
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { clearCovered, grayPng, readGrayPng } from './lib/png.mjs';
+import { PACK_DIR, REGION } from './lib/regions.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_DIR = join(ROOT, 'src/public/noise');
+const OUT_DIR = PACK_DIR;
 const { values: args } = parseArgs({
   options: {
     input: { type: 'string' },
+    gpkg: { type: 'string' },
+    source: { type: 'string', default: 'Cartes de bruit stratégiques 2022 (DRIEAT Île-de-France, Cerema, DDT 77 / 95)' },
     coverage: { type: 'string' },
     indicator: { type: 'string' },
     out: { type: 'string' },
     cell: { type: 'string', default: '25' },
     peb: { type: 'string' },
-    label: { type: 'string', default: 'Île-de-France' },
+    label: { type: 'string', default: REGION.name },
     under: { type: 'string' },
   },
 });
-if (!args.input || !args.coverage || !args.out || !['lden', 'ln'].includes(args.indicator ?? '')) {
+if (!(args.input || args.gpkg) || !args.coverage || !args.out || !['lden', 'ln'].includes(args.indicator ?? '')) {
   console.error('Usage: node scripts/build-noise.mjs --input <dir> --coverage <communes.geojson> --indicator lden|ln --out <name> [--cell 25] [--peb <dir>]');
   process.exit(1);
 }
@@ -58,23 +63,26 @@ const LEVELS = new Set(NIGHT ? [50, 55, 60, 65, 70] : [55, 60, 65, 70, 75]);
 const LAYER = NIGHT ? /^[NL]_BRUIT_ZBR_.*_A_LN(_.*)?\.shp$/i : /^[NL]_BRUIT_ZBR_.*_A_LD(EN)?(_.*)?\.shp$/i;
 
 // ---- Projections --------------------------------------------------------------------------
-// Lambert-93 (EPSG:2154) → WGS84, inverse Lambert conformal conic (GRS80).
+// Lambert conformal conic (GRS80) → WGS84: Lambert-93 (EPSG:2154), and the conic conformal zones
+// CC42 … CC50 (EPSG:3942 … 3950) of local maps.
 const A = 6378137;
 const E = Math.sqrt(0.00669438002290);
-const LAMBERT = (() => {
-  const phi1 = (44 * Math.PI) / 180;
-  const phi2 = (49 * Math.PI) / 180;
-  const phi0 = (46.5 * Math.PI) / 180;
+const deg = (d) => (d * Math.PI) / 180;
+function lccParams(lat1, lat2, lat0, lng0, x0, y0) {
+  const [phi1, phi2, phi0] = [deg(lat1), deg(lat2), deg(lat0)];
   const m = (phi) => Math.cos(phi) / Math.sqrt(1 - E * E * Math.sin(phi) ** 2);
   const t = (phi) => Math.tan(Math.PI / 4 - phi / 2) / ((1 - E * Math.sin(phi)) / (1 + E * Math.sin(phi))) ** (E / 2);
   const n = (Math.log(m(phi1)) - Math.log(m(phi2))) / (Math.log(t(phi1)) - Math.log(t(phi2)));
   const F = m(phi1) / (n * t(phi1) ** n);
   const rho0 = A * F * t(phi0) ** n;
-  return { n, F, rho0, lambda0: (3 * Math.PI) / 180, x0: 700000, y0: 6600000 };
-})();
+  return { n, F, rho0, lambda0: deg(lng0), x0, y0 };
+}
+const LAMBERT = lccParams(44, 49, 46.5, 3, 700000, 6600000);
+/** CC zone (42 … 50): parallels at zone ∓ 0.75°. */
+const ccParams = (zone) => lccParams(zone - 0.75, zone + 0.75, zone, 3, 1700000, (zone - 41) * 1000000 + 200000);
 
-function lambert93ToLngLat(x, y) {
-  const { n, F, rho0, lambda0, x0, y0 } = LAMBERT;
+function lccToLngLat(x, y, params) {
+  const { n, F, rho0, lambda0, x0, y0 } = params;
   const dx = x - x0;
   const dy = rho0 - (y - y0);
   const rho = Math.sign(n) * Math.hypot(dx, dy);
@@ -87,6 +95,7 @@ function lambert93ToLngLat(x, y) {
   }
   return [((theta / n + lambda0) * 180) / Math.PI, (phi * 180) / Math.PI];
 }
+const lambert93ToLngLat = (x, y) => lccToLngLat(x, y, LAMBERT);
 
 // WGS84 → Web Mercator meters (EPSG:3857).
 const toMercator = ([lng, lat]) => [
@@ -142,6 +151,55 @@ function* readPolygons(path) {
     } else yield [];
     o = start + contentLength;
   }
+}
+
+/**
+ * Polygons of a GeoPackage geometry (header, then WKB: Polygon, MultiPolygon, with or without
+ * Z / M), as lists of rings, flat [x, y, x, y…] arrays in source coordinates.
+ */
+function gpkgPolygons(blob) {
+  const b = Buffer.from(blob);
+  if (b.toString('latin1', 0, 2) !== 'GP') return [];
+  const envelope = [0, 32, 48, 48, 64][(b[3] >> 1) & 7] ?? 0;
+  let o = 8 + envelope;
+  const polygons = [];
+  const read = () => {
+    const little = b[o] === 1;
+    o += 1;
+    const u32 = () => {
+      const v = little ? b.readUInt32LE(o) : b.readUInt32BE(o);
+      o += 4;
+      return v;
+    };
+    const f64 = () => {
+      const v = little ? b.readDoubleLE(o) : b.readDoubleBE(o);
+      o += 8;
+      return v;
+    };
+    const code = u32();
+    // ISO (1003, 2003, 3003) or EWKB-style flags for Z / M.
+    const type = (code & 0xffff) % 1000;
+    const iso = Math.floor((code & 0xffff) / 1000);
+    const dims = 2 + (iso === 1 || iso === 2 ? 1 : iso === 3 ? 2 : 0) + (code & 0x80000000 ? 1 : 0) + (code & 0x40000000 ? 1 : 0);
+    if (type === 3) {
+      const rings = [];
+      for (let r = u32(); r > 0; r--) {
+        const count = u32();
+        const ring = new Float64Array(count * 2);
+        for (let k = 0; k < count; k++) {
+          ring[2 * k] = f64();
+          ring[2 * k + 1] = f64();
+          o += 8 * (dims - 2);
+        }
+        rings.push(ring);
+      }
+      polygons.push(rings);
+    } else if (type === 6) {
+      for (let p = u32(); p > 0; p--) read();
+    } else throw new Error(`Unsupported WKB geometry type ${code}`);
+  };
+  read();
+  return polygons;
 }
 
 function findFiles(dir, test, found = []) {
@@ -244,7 +302,7 @@ const levelOf = (row) => {
 };
 
 // Noise zones: type A, the indicator's layers, every source.
-const layers = findFiles(args.input, (name) => LAYER.test(name));
+const layers = args.input ? findFiles(args.input, (name) => LAYER.test(name)) : [];
 let zones = 0;
 for (const shp of layers) {
   const prj = (() => {
@@ -269,6 +327,41 @@ for (const shp of layers) {
   }
   zones += kept;
   console.log(`${shp.split('/').pop()}: ${kept} / ${i} zones`);
+}
+
+// An agglomeration's GeoPackage: roads, railways and airports (air: band + 1).
+if (args.gpkg) {
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(args.gpkg, { readOnly: true });
+  const tables = db.prepare("SELECT table_name, srs_id FROM gpkg_contents WHERE data_type = 'features'").all();
+  const wanted = new RegExp(`^noisecontours_(roads|railways|airports)inagglomeration_${NIGHT ? 'lnight' : 'lden'}$`, 'i');
+  for (const { table_name: table, srs_id: srs } of tables) {
+    if (!wanted.test(table)) continue;
+    const params = srs === 2154 ? LAMBERT : srs >= 3942 && srs <= 3950 ? ccParams(srs - 3900) : null;
+    if (!params) throw new Error(`${table}: unsupported projection EPSG:${srs}`);
+    const air = /airports/i.test(table);
+    const columns = db.prepare(`PRAGMA table_info("${table}")`).all().map((c) => c.name);
+    const geomColumn = db.prepare('SELECT column_name FROM gpkg_geometry_columns WHERE table_name = ?').get(table).column_name;
+    let kept = 0;
+    let total = 0;
+    for (const row of db.prepare(`SELECT "${geomColumn}" AS geom, category FROM "${table}"`).iterate()) {
+      total++;
+      // Lden5559 → 55, LdenGreaterThan75 → 75, Lnight5054 → 50, LnightGreaterThan70 → 70.
+      const match = /^L(?:den|night)(?:GreaterThan)?(\d\d)/i.exec(String(row.category ?? ''));
+      const level = match ? Number(match[1]) : NaN;
+      if (!LEVELS.has(level)) continue;
+      for (const rings of gpkgPolygons(row.geom)) {
+        fill(rings.map((ring) => {
+          const points = [];
+          for (let k = 0; k < ring.length; k += 2) points.push(toMercator(lccToLngLat(ring[k], ring[k + 1], params)));
+          return points;
+        }), air ? level + 1 : level);
+      }
+      kept++;
+    }
+    zones += kept;
+    console.log(`${table}: ${kept} / ${total} zones${columns.includes('category') ? '' : ' (no category column)'}`);
+  }
 }
 
 // Airports (Lden only): PEB zones A, B, C. A zone's band is its outer Lden limit (INDLDENEXT:
@@ -316,7 +409,7 @@ writeFileSync(join(OUT_DIR, `${args.out}.png`), png);
 const meta = {
   v: 1,
   indicator: NIGHT ? 'Ln' : 'Lden',
-  source: `Cartes de bruit stratégiques 2022 (DRIEAT Île-de-France, Cerema, DDT 77 / 95)${args.peb && !NIGHT ? ' and DGAC noise exposure plans' : ''}, Licence Ouverte 2.0`,
+  source: `${args.source}${args.peb && !NIGHT ? ' and DGAC noise exposure plans' : ''}, Licence Ouverte 2.0`,
   coverage: args.label,
   // Web Mercator meters of the grid's west and north edges, and the cell size.
   west: minX,

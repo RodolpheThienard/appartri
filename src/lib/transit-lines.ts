@@ -11,6 +11,8 @@ import type { TransitNetwork } from './transit';
 /** Line id of a network line's short name ("14" → m14, "3B" → m3b, "A" → rer-a, "T3a" → t3a); null: not drawn (trains, CDG VAL…). */
 export function networkLine(name: string): StationLine | null {
   const n = name.trim();
+  // Networks built with station line ids (Bordeaux: bdx-ta …).
+  if ((STATION_LINES as readonly string[]).includes(n)) return n as StationLine;
   let id: string;
   if (/^\d+B?$/i.test(n)) id = `m${n.toLowerCase()}`;
   else if (/^[A-E]$/.test(n)) id = `rer-${n.toLowerCase()}`;

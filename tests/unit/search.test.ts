@@ -96,3 +96,17 @@ describe('search requests', () => {
     expect((await searchStops('censier')).length).toBeGreaterThan(0);
   });
 });
+
+describe('stop search outside Île-de-France', () => {
+  it('asks IGN only, never IDFM', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (input: string | URL) => {
+      asked.push(String(input));
+      return new Response(JSON.stringify({ type: 'FeatureCollection', features: [] }));
+    });
+    await searchStops('Gare Saint-Jean', undefined, false);
+    expect(asked.some((url) => url.includes('iledefrance-mobilites'))).toBe(false);
+    expect(asked.length).toBe(1);
+    vi.unstubAllGlobals();
+  });
+});

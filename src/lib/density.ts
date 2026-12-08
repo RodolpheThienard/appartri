@@ -8,11 +8,12 @@
  * The whole Île-de-France box is counted (an absent grid cell has no inhabitants): outside it,
  * there is no map.
  */
+import type { DataFile } from './data-pack';
 import type { LngLat } from './geo';
 import { pixelIndex, type Grid } from './raster';
 
-export const DENSITY_PATH = '/density/idf.png';
-export const DENSITY_META_PATH = '/density/idf.json';
+export const DENSITY_PATH: DataFile = 'density.png';
+export const DENSITY_META_PATH: DataFile = 'density.json';
 /** Inhabitants per km² per pixel unit (same as scripts/build-density.mjs). */
 export const DENSITY_STEP = 400;
 

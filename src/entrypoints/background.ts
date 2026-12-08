@@ -1,4 +1,4 @@
-import { browser, type PublicPath } from 'wxt/browser';
+import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { createApi, DPE_SOURCE, DVF_SOURCE, PARCEL_SOURCE, RISKS_SOURCE, STREET_SOURCE } from '@/lib/api';
 import {
@@ -20,7 +20,8 @@ import { createDistrictLocator, geocodeDistrict } from '@/lib/locate';
 import { parseStreetAnswer, pickStreetPoint, sanitizeStreetPoints, streetKey, streetUrl, type StreetLookup } from '@/lib/street';
 import { isMessage } from '@/lib/messages';
 import { aroundHash, placementHash, sanitizeTarget } from '@/lib/placements';
-import { getCachedAnswer, getCachedDistrict, setCachedAnswer, setCachedDistrict } from '@/lib/storage';
+import { getCachedAnswer, getCachedDistrict, loadProfile, setCachedAnswer, setCachedDistrict } from '@/lib/storage';
+import { dataBytes, dataJson, getManifest, installPack, packOf, type DataFile, type PackId } from '@/lib/data-pack';
 import { isValidLngLat, type LngLat } from '@/lib/geo';
 import {
   NOISE_META_PATH,
@@ -122,43 +123,46 @@ async function locateStreet(hints: { streets?: unknown; stations?: unknown }, po
   return unavailable ? { status: 'unavailable' } : { status: 'not-found' };
 }
 
-// Grocery stores and food shops: loaded on the first lookup, kept while the background lives (~350 KB).
-let stores: Promise<StoreData | null> | null = null;
-const loadStores = () =>
-  (stores ??= fetch(browser.runtime.getURL(STORES_PATH))
-    .then((response) => response.json())
-    .then(sanitizeStores)
-    .catch(() => {
-      stores = null;
-      return null;
-    }));
+/**
+ * The active city's data pack (lib/data-pack.ts), loaded file by file on the first lookup and kept
+ * while the background lives; dropped when the city changes.
+ */
+let loaded: { pack: PackId | null; files: Map<string, Promise<unknown>> } = { pack: null, files: new Map() };
 
-// Metro, RER and tram stations: loaded on the first lookup, kept while the background lives (~30 KB).
-let stations: Promise<StationData | null> | null = null;
-const loadStations = () =>
-  (stations ??= fetch(browser.runtime.getURL(STATIONS_PATH))
-    .then((response) => response.json())
-    .then(sanitizeStations)
-    .catch(() => {
-      stations = null;
-      return null;
-    }));
+/** The active city's pack, read again when the profile changes (listener below). */
+let cityPack: Promise<PackId | null> | null = null;
 
-/** A gradient map, loaded on its first lookup and kept while the background lives. */
-
-function gridLoader(path: PublicPath, metaPath: PublicPath): () => Promise<Grid | null> {
-  let grid: Promise<Grid | null> | null = null;
-  return () =>
-    (grid ??= Promise.all([
-      fetch(browser.runtime.getURL(path)).then((response) => response.arrayBuffer()),
-      fetch(browser.runtime.getURL(metaPath)).then((response) => response.json()),
-    ])
-      .then(([png, meta]) => loadGrid(new Uint8Array(png), meta))
-      .catch(() => {
-        grid = null;
-        return null;
-      }));
+async function activePack(): Promise<PackId | null> {
+  const pack = await (cityPack ??= loadProfile().then((profile) => packOf(profile.city)));
+  if (pack !== loaded.pack) loaded = { pack, files: new Map() };
+  return pack;
 }
+
+/** One file of the active pack, read once (null: none, retried on the next lookup). */
+function packFile<T>(key: string, read: (pack: PackId) => Promise<T | null>): Promise<T | null> {
+  return activePack().then((pack) => {
+    if (!pack) return null;
+    const files = loaded.files;
+    let entry = files.get(key) as Promise<T | null> | undefined;
+    if (!entry) {
+      entry = read(pack).catch(() => null);
+      files.set(key, entry);
+      void entry.then((value) => value === null && files.delete(key));
+    }
+    return entry;
+  });
+}
+
+// Grocery stores and food shops (~350 KB); metro, RER and tram stations (~30 KB).
+const loadStores = () => packFile<StoreData>('stores', (pack) => dataJson(pack, STORES_PATH).then(sanitizeStores));
+const loadStations = () => packFile<StationData>('stations', (pack) => dataJson(pack, STATIONS_PATH).then(sanitizeStations));
+
+/** A gradient map of the active pack (null when the pack has none). */
+const gridLoader = (path: DataFile, metaPath: DataFile) => (): Promise<Grid | null> =>
+  packFile<Grid>(path, async (pack) => {
+    const [png, meta] = await Promise.all([dataBytes(pack, path), dataJson(pack, metaPath)]);
+    return png && meta ? loadGrid(png, meta) : null;
+  });
 // Noise, day and night: Grand Paris maps (~2.3 MB decoded each) and Île-de-France maps (50 m,
 // ~8 MB decoded each, loaded only for a listing outside the Grand Paris ones). Vibe: two maps of ~2 MB decoded each.
 const loadNoise = gridLoader(NOISE_PATH, NOISE_META_PATH);
@@ -173,7 +177,14 @@ const loadDensity = gridLoader(DENSITY_PATH, DENSITY_META_PATH);
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(({ reason }) => {
     if (reason === 'install') void browser.runtime.openOptionsPage();
+    // New version: newer data may come with it; download the city's pack now rather than on a listing.
+    if (reason === 'update') void getManifest(true).then(() => activePack()).then((pack) => pack && installPack(pack));
   });
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && 'profile' in changes) cityPack = null;
+  });
+  // At most monthly: a newer pack (getManifest keeps the last answer a month).
+  void activePack().then((pack) => pack && installPack(pack));
 
   browser.runtime.onMessage.addListener((message: unknown) => {
     if (!isMessage(message)) return undefined;

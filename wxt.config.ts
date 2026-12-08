@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { defineConfig } from 'wxt';
 // @ts-expect-error plain JavaScript build helper, no types
 import { badgeMessages } from './scripts/lib/badge-messages.mjs';
@@ -8,8 +10,22 @@ import { badgeMessages } from './scripts/lib/badge-messages.mjs';
  */
 export const GECKO_ID = 'apapartri@rodolphethienard.github.io';
 
+/** City data packs (website/data/v1), shipped only in test builds (src/lib/data-pack.ts). */
+const DATA_DIR = join(import.meta.dirname, 'website/data/v1');
+const BUNDLED_DATA = process.env.WXT_BUNDLED_DATA === '1';
+
 export default defineConfig({
   srcDir: 'src',
+  hooks: {
+    'build:publicAssets': (_wxt, files) => {
+      if (!BUNDLED_DATA) return;
+      for (const entry of readdirSync(DATA_DIR, { recursive: true, withFileTypes: true })) {
+        if (!entry.isFile() || !/\.(json|png)$/.test(entry.name) || entry.name === 'manifest.json') continue;
+        const absoluteSrc = join(entry.parentPath, entry.name);
+        files.push({ absoluteSrc, relativeDest: join('data', relative(DATA_DIR, absoluteSrc)) });
+      }
+    },
+  },
   publicDir: 'src/public',
   // MV3 everywhere (WXT builds Firefox as MV2 by default).
   manifestVersion: 3,
