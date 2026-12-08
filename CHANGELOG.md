@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-08
+
 ### Changed
 - Roadmap (ROADMAP.md and the website): 1.1 and 1.2 shown as released (transport lines, lighter settings page, city choice, start over); next is 1.3+, a richer Paris.
 
@@ -450,7 +452,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/RodolpheThienard/appartri/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/RodolpheThienard/appartri/compare/v1.1.4...v1.2.0
 [1.1.4]: https://github.com/RodolpheThienard/appartri/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/RodolpheThienard/appartri/compare/v1.1.2...v1.1.3
