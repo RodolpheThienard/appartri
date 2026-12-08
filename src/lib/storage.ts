@@ -167,33 +167,33 @@ export function saveIsochrones(isochrones: Record<string, Isochrone>): Promise<v
 // ---- PRIM API key (public transport isochrones; secret: never exported in backups) ---
 
 const primKeyItem = storage.defineItem<string>('local:primApiKey', { fallback: '' });
-/** Grocery stores shown on the settings map (on by default). */
-const showStoresItem = storage.defineItem<boolean>('local:showStores', { fallback: true });
+/** Grocery stores shown on the settings map (off by default since v1.2: thousands of points slow the map down). */
+const showStoresItem = storage.defineItem<boolean>('local:showStores', { fallback: false });
 
 export async function loadShowStores(): Promise<boolean> {
-  return (await showStoresItem.getValue()) !== false;
+  return (await showStoresItem.getValue()) === true;
 }
 
 export function saveShowStores(show: boolean): Promise<void> {
   return showStoresItem.setValue(show);
 }
 
-/** Markets shown on the settings map (on by default). */
-const showMarketsItem = storage.defineItem<boolean>('local:showMarkets', { fallback: true });
+/** Markets shown on the settings map (off by default since v1.2). */
+const showMarketsItem = storage.defineItem<boolean>('local:showMarkets', { fallback: false });
 
 export async function loadShowMarkets(): Promise<boolean> {
-  return (await showMarketsItem.getValue()) !== false;
+  return (await showMarketsItem.getValue()) === true;
 }
 
 export function saveShowMarkets(show: boolean): Promise<void> {
   return showMarketsItem.setValue(show);
 }
 
-/** Parks, health, sport and culture places shown on the settings map (on by default). */
-const showAmenitiesItem = storage.defineItem<boolean>('local:showAmenities', { fallback: true });
+/** Parks, health, sport and culture places shown on the settings map (off by default since v1.2). */
+const showAmenitiesItem = storage.defineItem<boolean>('local:showAmenities', { fallback: false });
 
 export async function loadShowAmenities(): Promise<boolean> {
-  return (await showAmenitiesItem.getValue()) !== false;
+  return (await showAmenitiesItem.getValue()) === true;
 }
 
 export function saveShowAmenities(show: boolean): Promise<void> {

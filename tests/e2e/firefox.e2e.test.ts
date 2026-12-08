@@ -1328,6 +1328,9 @@ describe('Extension on Firefox', () => {
 
     it('shows shops, markets and activities on the map with their own checkboxes, remembered', async () => {
       await driver.switchTo().window(optionsHandle);
+      // Off by default (thousands of points slow the map down): turned on one by one.
+      expect(await driver.findElement(By.id('show-stores')).isSelected()).toBe(false);
+      for (const id of ['show-stores', 'show-markets', 'show-amenities']) await clickInSidebar(await driver.findElement(By.id(id)));
       await driver.wait(async () => (await bodyData(driver, 'map-layers')) === 'shops markets amenities', 15_000);
       await clickInSidebar(await driver.findElement(By.id('show-markets')));
       await driver.wait(async () => (await bodyData(driver, 'map-layers')) === 'shops amenities', 10_000);

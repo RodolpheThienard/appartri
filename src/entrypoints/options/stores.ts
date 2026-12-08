@@ -86,7 +86,7 @@ const FOOD_LAYER = 'food-circle';
 
 type AroundTarget = PlacementTarget & { near: LngLat };
 
-/** What the map can show, each with its own checkbox (all on by default). */
+/** What the map can show, each with its own checkbox (all off by default: the map stays fluid, the shop file is not even loaded). */
 type MapLayer = 'shops' | 'markets' | 'amenities';
 const LAYER_TOGGLES: Record<MapLayer, { id: string; load: () => Promise<boolean>; save: (show: boolean) => Promise<void> }> = {
   shops: { id: 'show-stores', load: loadShowStores, save: saveShowStores },
@@ -103,7 +103,7 @@ const LAYER_KINDS: Record<MapLayer, readonly PlaceKind[]> = {
 
 export class StoresView {
   private data: Promise<StoreData | null> | null = null;
-  private show: Record<MapLayer, boolean> = { shops: true, markets: true, amenities: true };
+  private show: Record<MapLayer, boolean> = { shops: false, markets: false, amenities: false };
   private around: AroundTarget | null = null;
   private aroundMarker: Marker | null = null;
   private layers: Promise<void> | null = null;
