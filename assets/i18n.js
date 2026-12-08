@@ -58,7 +58,7 @@
     'fb.text': 'Appartri est jeune et se construit avec ses utilisateurs. Dites-nous ce dont vous avez besoin ou ce qui ne va pas.',
     'fb.idea': 'Proposer une idée',
     'fb.bug': 'Signaler un bug',
-    'footer.data': 'Données : IGN, ADEME, DGFiP (DVF), Géorisques, Île-de-France Mobilités, © les contributeurs d’OpenStreetMap.',
+    'footer.data': 'Données : IGN, ADEME, DGFiP (DVF), Géorisques, INSEE, Île-de-France Mobilités, TBM, SNCF, Bordeaux Métropole, © les contributeurs d’OpenStreetMap.',
     'footer.privacy': 'Confidentialité',
     'footer.home': 'Accueil',
     'footer.license': 'Licence',
