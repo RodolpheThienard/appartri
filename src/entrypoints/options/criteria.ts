@@ -18,6 +18,7 @@ import {
 import { DEFAULT_MAX_NOISE, NOISE_LEVELS } from '@/lib/noise';
 import { DEFAULT_VIBE, VIBES, type Vibe } from '@/lib/vibe';
 import { AMENITIES, DEFAULT_AMENITIES_RULE, MAX_AMENITY_MINUTES, type AmenitiesRule } from '@/lib/amenities';
+import { DEFAULT_STATIONS_RULE, MAX_STATION_MINUTES, STATION_LINES, lineMode, lineName, type LineMode, type StationsRule } from '@/lib/stations';
 import { DEFAULT_SHOPS_RULE, FOOD_SHOPS, MAX_SHOP_MINUTES, type ShopsRule } from '@/lib/shops';
 import { saveCriteria } from '@/lib/storage';
 import {
@@ -43,8 +44,8 @@ export class CriteriaEditor {
   }
 
   private update(
-    key: CriterionKey | 'supermarket' | 'shops' | 'amenities' | 'noise' | 'vibe',
-    criterion: Criterion<number | EnergyClass | SupermarketRule | ShopsRule | AmenitiesRule | Vibe> | undefined,
+    key: CriterionKey | 'supermarket' | 'shops' | 'amenities' | 'stations' | 'noise' | 'vibe',
+    criterion: Criterion<number | EnergyClass | SupermarketRule | ShopsRule | AmenitiesRule | StationsRule | Vibe> | undefined,
   ): void {
     const next: Record<string, unknown> = { ...this.criteria };
     if (criterion) next[key] = criterion;
@@ -59,7 +60,7 @@ export class CriteriaEditor {
     // Shown in the "Shops nearby" section.
     $('shops-list').replaceChildren(this.renderSupermarket(tr), this.renderShops(tr));
     // Shown in the "Neighborhood" section.
-    $('neighborhood-list').replaceChildren(this.renderNoise(tr), this.renderVibe(tr), this.renderAmenities(tr));
+    $('neighborhood-list').replaceChildren(this.renderStations(tr), this.renderNoise(tr), this.renderVibe(tr), this.renderAmenities(tr));
   }
 
   private renderNoise(tr: (key: MessageKey) => string): HTMLElement {
@@ -247,6 +248,69 @@ export class CriteriaEditor {
       kinds,
       ...this.weighting(current, save, tr),
       el('p', { className: 'full hint-text', textContent: tr('options.criteria.shopsHint') }),
+    );
+    return card;
+  }
+
+  private renderStations(tr: (key: MessageKey) => string): HTMLElement {
+    const current = this.criteria.stations;
+    const card = el('div', { className: `card criterion${current ? '' : ' off'}`, dataset: { criterion: 'stations' } });
+    const enabled = el('input', { type: 'checkbox', checked: current !== undefined });
+    enabled.addEventListener('change', () => {
+      const value = { ...DEFAULT_STATIONS_RULE, lines: [...DEFAULT_STATIONS_RULE.lines] };
+      this.update('stations', enabled.checked ? { value, dealBreaker: false, weight: 2 } : undefined);
+      this.render();
+    });
+    card.append(el('label', { className: 'full check' }, enabled, tr('options.criteria.stations')));
+    if (!current) return card;
+    const save = () => this.update('stations', { ...current, value: { ...current.value, lines: [...current.value.lines] } });
+
+    const minutes = el('input', { type: 'text', inputMode: 'numeric', value: String(current.value.minutes) });
+    minutes.dataset.role = 'minutes';
+    minutes.addEventListener('change', () => {
+      const typed = parseDecimal(minutes.value);
+      current.value.minutes = Math.round(clamp(typed ?? current.value.minutes, 1, MAX_STATION_MINUTES));
+      minutes.value = String(current.value.minutes);
+      save();
+    });
+
+    // Lines by mode; at least one stays checked.
+    const boxes = STATION_LINES.map((line) => {
+      const box = el('input', { type: 'checkbox', checked: current.value.lines.includes(line), value: line });
+      box.dataset.line = line;
+      box.addEventListener('change', () => {
+        const next = STATION_LINES.filter((l) => boxes.find((b) => b.value === l)?.checked);
+        if (next.length === 0) {
+          box.checked = true;
+          return;
+        }
+        current.value.lines = next;
+        save();
+      });
+      return box;
+    });
+    const modes: LineMode[] = ['metro', 'rer', 'tram'];
+    const groups = modes.map((mode) =>
+      el(
+        'div',
+        { className: 'full line-group', dataset: { mode } },
+        el('span', { className: 'field-label', textContent: tr(`options.criteria.lineMode.${mode}` as MessageKey) }),
+        el(
+          'div',
+          { className: 'line-boxes' },
+          ...STATION_LINES.map((line, i) =>
+            lineMode(line) === mode ? el('label', { className: `check line-check ${mode}` }, boxes[i]!, lineName(line)) : null,
+          ).filter((label): label is HTMLLabelElement => label !== null),
+        ),
+      ),
+    );
+
+    card.append(
+      el('label', {}, tr('options.criteria.supermarketMinutes'), minutes),
+      el('span', { className: 'full field-label', textContent: tr('options.criteria.stationsLines') }),
+      ...groups,
+      ...this.weighting(current, save, tr),
+      el('p', { className: 'full hint-text', textContent: tr('options.criteria.stationsHint') }),
     );
     return card;
   }

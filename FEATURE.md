@@ -186,6 +186,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | DATA-16 | Town-level crime, neighborhood profile | SSMSI, INSEE | Later | todo |
 | DATA-17 | Cell towers | ANFR | Later | todo |
 | DATA-23 | Population density, as information in the badge and a map layer (not a criterion: noise and vibe say more about daily life): Île-de-France done (gradient map shipped with the extension) | INSEE Filosofi 200 m grid | V1 | done |
+| DATA-24 | Metro, RER or tram station of the lines picked (checkboxes per line) within N min on foot, as a criterion; the badge names the station and its lines: Île-de-France done (stations file shipped with the extension) | IDFM open data (arrêts et lignes associées) | V1 | done |
 | DATA-18 | Neighborhood vibe, calm / balanced / lively (density of bars, restaurants, nightlife): Île-de-France done (gradient map shipped with the extension); other regions todo | OSM | V1 | done |
 | DATA-19 | Activities nearby (sport, culture, leisure, parks): Île-de-France done (sports facilities, public pools, cinemas, libraries, theatres, same criterion as DATA-13) | OSM, data.gouv (sports facilities) | V1 | done |
 | DATA-20 | Shops nearby, by category: food shops (bakery, greengrocer, butcher, cheese shop, fishmonger, delicatessen) as a criterion, on the map and in "Shops around": Île-de-France done (one shop file with the grocery stores); activities, healthcare: DATA-19, DATA-13 | OSM | V1 | done |

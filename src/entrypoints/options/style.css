@@ -585,3 +585,11 @@ main.advanced.listings { padding: 16px max(16px, calc((100% - 1240px) / 2)) 32px
 .score-pill[data-color="yellow"] { background: #ffd84d; }
 .score-pill[data-color="red"] { background: #ff6b6b; }
 #open-listings { display: inline-block; margin-top: 8px; }
+
+/* ---- Lines of the metro / RER / tram criterion ------------------------------------ */
+.line-group { display: flex; flex-direction: column; gap: 4px; }
+.line-group .field-label { font-size: 12px; }
+.line-boxes { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.line-check { gap: 4px !important; padding: 2px 7px 2px 4px; border: 2px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--surface); }
+.line-check:has(input:checked) { background: var(--yellow); color: var(--on-color); }
+.line-check input { margin: 0; }

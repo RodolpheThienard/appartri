@@ -11,6 +11,7 @@ import type {
   MarketAtResponse,
   RisksAtResponse,
   NearestAmenitiesResponse,
+  NearestStationResponse,
   Message,
   NearestShopsResponse,
   NearestStoreResponse,
@@ -31,10 +32,11 @@ export async function fetchNearby(point: LngLat, profile: Profile, send: (messag
       .then((answer) => (answer ?? undefined) as T | undefined)
       .catch(() => undefined);
   const { criteria, advanced } = profile;
-  const [store, shops, amenities, noise, vibe, density, shopsSummary, energy, market, risks] = await Promise.all([
+  const [store, shops, amenities, stations, noise, vibe, density, shopsSummary, energy, market, risks] = await Promise.all([
     criteria.supermarket ? ask<NearestStoreResponse>({ type: 'nearest-store', lngLat: point, rule: criteria.supermarket.value }) : undefined,
     criteria.shops ? ask<NearestShopsResponse>({ type: 'nearest-shops', lngLat: point, rule: criteria.shops.value }) : undefined,
     criteria.amenities ? ask<NearestAmenitiesResponse>({ type: 'nearest-amenities', lngLat: point, rule: criteria.amenities.value }) : undefined,
+    criteria.stations ? ask<NearestStationResponse>({ type: 'nearest-station', lngLat: point, rule: criteria.stations.value }) : undefined,
     criteria.noise ? ask<NoiseAtResponse>({ type: 'noise-at', lngLat: point }) : undefined,
     criteria.vibe ? ask<VibeAtResponse>({ type: 'vibe-at', lngLat: point }) : undefined,
     ask<DensityAtResponse>({ type: 'density-at', lngLat: point }),
@@ -47,6 +49,7 @@ export async function fetchNearby(point: LngLat, profile: Profile, send: (messag
     ...(store ? { store } : {}),
     ...(shops ? { shops } : {}),
     ...(amenities ? { amenities } : {}),
+    ...(stations ? { stations } : {}),
     ...(noise ? { noise } : {}),
     ...(vibe ? { vibe } : {}),
     ...(density ? { density } : {}),

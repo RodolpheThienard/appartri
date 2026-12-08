@@ -10,6 +10,7 @@ import type { MarketLookup } from './market';
 import type { RisksLookup } from './risks';
 import type { StreetHints, StreetLookup } from './street';
 import type { AmenitiesLookup, AmenitiesRule } from './amenities';
+import type { StationLookup, StationsRule } from './stations';
 import type { ShopsLookup, ShopsRule, ShopsSummary } from './shops';
 import type { StoreLookup, SupermarketRule } from './supermarkets';
 
@@ -28,6 +29,8 @@ export type Message =
   | { type: 'nearest-shops'; lngLat: LngLat; rule: ShopsRule }
   /** Nearest park, pharmacy… of each kind in the rule (same file). */
   | { type: 'nearest-amenities'; lngLat: LngLat; rule: AmenitiesRule }
+  /** Nearest metro, RER or tram station of the lines in the rule (stations file). */
+  | { type: 'nearest-station'; lngLat: LngLat; rule: StationsRule }
   /** Nearest grocery store and food shop of each kind (information line). */
   | { type: 'shops-summary'; lngLat: LngLat }
   /** Road / rail noise band at a position (the noise map lives in the background). */
@@ -54,6 +57,7 @@ export type NearestStoreResponse = StoreLookup | null;
 export type NearestShopsResponse = ShopsLookup | null;
 export type ShopsSummaryResponse = ShopsSummary | null;
 export type NearestAmenitiesResponse = AmenitiesLookup | null;
+export type NearestStationResponse = StationLookup | null;
 /** Null when the noise map could not be loaded. */
 export type NoiseAtResponse = NoiseLookup | null;
 /** Null when the vibe map could not be loaded. */
@@ -93,6 +97,7 @@ export function isMessage(value: unknown): value is Message {
     case 'nearest-store':
     case 'nearest-shops':
     case 'nearest-amenities':
+    case 'nearest-station':
       return Array.isArray((value as { lngLat?: unknown }).lngLat) && typeof (value as { rule?: unknown }).rule === 'object';
     default:
       return false;

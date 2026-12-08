@@ -18,7 +18,7 @@ On SeLoger, Leboncoin and Bien'ici, Appartri reads the page you are viewing to s
 - Île-de-France Mobilités open data: the text typed in the transit stop search.
 - Île-de-France Mobilités PRIM: only if you entered a PRIM key, the key and the position of a place measured by public transport.
 
-These services receive nothing identifying you besides what any web request carries (your IP address). Their answers are cached in your browser for 30 days to a year. Your settings as a whole, the names of your places, the listings' links and prices and your browsing history are never sent. Rail network, shops, noise and density maps ship with the extension and are used offline.
+These services receive nothing identifying you besides what any web request carries (your IP address). Their answers are cached in your browser for 30 days to a year. Your settings as a whole, the names of your places, the listings' links and prices and your browsing history are never sent. Rail network, stations, shops, noise and density maps ship with the extension and are used offline.
 
 Feedback buttons open https://appartri.unimplemented.fr with the extension version and browser name in the address; feedback is posted as a GitHub issue only if you submit it there.
 

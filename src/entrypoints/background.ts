@@ -40,6 +40,7 @@ import { VIBE_LATE_PATH, VIBE_META_PATH, VIBE_PATH, vibeAt } from '@/lib/vibe';
 import { nearestAmenities, sanitizeAmenitiesRule } from '@/lib/amenities';
 import { nearestShops, sanitizeShopsRule, shopsSummary } from '@/lib/shops';
 import { nearestStore, sanitizeStores, sanitizeSupermarketRule, STORES_PATH, type StoreData } from '@/lib/supermarkets';
+import { nearestStation, sanitizeStations, sanitizeStationsRule, STATIONS_PATH, type StationData } from '@/lib/stations';
 
 // The locator keeps only in-memory request bookkeeping, which may be lost at any time without
 // harm: the background must work both as an event page (Firefox) and a service worker.
@@ -129,6 +130,17 @@ const loadStores = () =>
     .then(sanitizeStores)
     .catch(() => {
       stores = null;
+      return null;
+    }));
+
+// Metro, RER and tram stations: loaded on the first lookup, kept while the background lives (~30 KB).
+let stations: Promise<StationData | null> | null = null;
+const loadStations = () =>
+  (stations ??= fetch(browser.runtime.getURL(STATIONS_PATH))
+    .then((response) => response.json())
+    .then(sanitizeStations)
+    .catch(() => {
+      stations = null;
       return null;
     }));
 
@@ -243,6 +255,12 @@ export default defineBackground(() => {
       if (!rule || !isValidLngLat(message.lngLat)) return Promise.resolve(null);
       const point = message.lngLat;
       return loadStores().then((data) => (data ? nearestAmenities(data, [point[0], point[1]], rule) : null));
+    }
+    if (message.type === 'nearest-station') {
+      const rule = sanitizeStationsRule(message.rule);
+      if (!rule || !isValidLngLat(message.lngLat)) return Promise.resolve(null);
+      const point = message.lngLat;
+      return loadStations().then((data) => (data ? nearestStation(data, [point[0], point[1]], rule) : null));
     }
     if (message.type === 'nearest-shops') {
       const rule = sanitizeShopsRule(message.rule);

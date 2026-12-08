@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Metro, RER or tram of my lines** (DATA-24): a new criterion in “Neighborhood”: check the lines you want (metro 1 to 14, 3bis, 7bis, RER A to E, trams T1 to T14) and a walking time; a listing gets the nearest station of one of them, named in the badge with its lines (“Metro 7, 14 (Pyramides): 4 min on foot”). Weighted or deal-breaker like the other criteria. Île-de-France; the stations ship with the extension (IDFM open data), nothing is sent.
+
 ## [1.0.0] - 2026-12-08
 
 ### Added

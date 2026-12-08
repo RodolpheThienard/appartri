@@ -1091,6 +1091,34 @@ describe('Extension on Firefox', () => {
       await driver.wait(async () => !/\(bakery\): \d+ min on foot/.test(await badgeText('lbc:1000000001')), 10_000);
     });
 
+    it('checks for a metro, RER or tram station of the lines picked, by checkboxes', async () => {
+      await driver.switchTo().window(optionsHandle);
+      const card = (css: string) => driver.findElement(By.css(`[data-criterion="stations"] ${css}`));
+      await clickInSidebar(await card('input[type="checkbox"]'));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.stations !== undefined, 10_000);
+      expect((await readStoredProfile(driver)).criteria.stations).toEqual({ value: { minutes: 8, lines: ['m1', 'm14', 'rer-a'] }, dealBreaker: false, weight: 2 });
+      // Every line has its box, metro, RER and tram apart.
+      expect(await driver.findElements(By.css('[data-criterion="stations"] input[data-line]'))).toHaveLength(36);
+      await clickInSidebar(await card('input[data-line="m7"]'));
+      await clickInSidebar(await card('input[data-line="m1"]'));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.stations?.value?.lines?.join() === 'm7,m14,rer-a', 10_000);
+      if (process.env.SHOT_STATIONS) {
+        await driver.executeScript('document.querySelector(\'[data-criterion="stations"]\').scrollIntoView({ block: "start" })');
+        await driver.sleep(800);
+        writeFileSync(process.env.SHOT_STATIONS, await driver.takeScreenshot(), 'base64');
+      }
+
+      await driver.switchTo().window(listTab);
+      // Jardin des Plantes (Paris 5e): line 7 (Censier - Daubenton, Jussieu…) within 8 minutes' walk.
+      await driver.wait(async () => /Metro 7 \([^)]+\): \d+ min on foot \(max 8\)/.test(await badgeText('lbc:1000000001')), 10_000);
+
+      await driver.switchTo().window(optionsHandle);
+      await patchStoredProfile(driver, { criteria: {} });
+      await reloadOptions(driver);
+      await driver.switchTo().window(listTab);
+      await driver.wait(async () => !/Metro 7 \(/.test(await badgeText('lbc:1000000001')), 10_000);
+    });
+
     it('checks for parks, health and activities within walking distance, parks measured to their edge', async () => {
       await driver.switchTo().window(optionsHandle);
       const card = (css: string) => driver.findElement(By.css(`[data-criterion="amenities"] ${css}`));

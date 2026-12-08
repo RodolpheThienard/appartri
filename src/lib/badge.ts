@@ -9,6 +9,7 @@ import { tb as t, type BadgeKey } from './badge-i18n';
 import { formatNumber, type Locale } from './i18n-core';
 import type { BadgeLineGroup, LineDisplay } from './advanced';
 import type { Reason, ScoreResult } from './scoring';
+import { lineMode, lineName, type LineMode, type StationLine } from './stations';
 import { maskDays } from './shops';
 import { VIBE_EXACT_MAX, VIBE_RADIUS } from './vibe';
 
@@ -41,6 +42,9 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
     case 'amenity':
     case 'amenities-unknown':
       return 'amenities';
+    case 'station':
+    case 'stations-unknown':
+      return 'stations';
     case 'amenities-around':
       return 'nearbyAmenities';
     case 'supermarket':
@@ -120,6 +124,19 @@ export function condenseForCard(result: ScoreResult, max: number): ScoreResult {
     reasons: result.reasons.filter((_, i) => kept.has(i)),
     folded: [...result.reasons.filter((_, i) => !kept.has(i)), ...(result.folded ?? [])],
   };
+}
+
+/** "Metro 7, 14 · RER A · T3a": the lines, grouped by mode. */
+export function linesText(lines: readonly StationLine[], locale: Locale): string {
+  const modes: LineMode[] = ['metro', 'rer', 'tram'];
+  return modes
+    .map((mode) => {
+      const names = lines.filter((line) => lineMode(line) === mode).map(lineName);
+      if (names.length === 0) return '';
+      return mode === 'tram' ? names.join(', ') : `${t(locale, `badge.lineMode.${mode}` as BadgeKey)} ${names.join(', ')}`;
+    })
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** Days a market is held: "Wed, Sat", "every day" (mask: bit 0 Monday … bit 6 Sunday). */
@@ -210,6 +227,13 @@ export function describeReason(reason: Reason, locale: Locale): string {
     }
     case 'amenities-unknown':
       return t(locale, 'badge.amenitiesUnknown');
+    case 'station': {
+      if (!reason.station) return withDealBreaker(t(locale, 'badge.stationNone', { limit: reason.limit }), true, reason.dealBreaker, locale);
+      const params = { lines: linesText(reason.station.lines, locale), name: reason.station.name, minutes: reason.station.minutes, limit: reason.limit };
+      return withDealBreaker(t(locale, reason.ok ? 'badge.stationOk' : 'badge.stationTooFar', params), !reason.ok, reason.dealBreaker, locale);
+    }
+    case 'stations-unknown':
+      return t(locale, 'badge.stationsUnknown');
     case 'amenities-around':
       return t(locale, 'badge.amenitiesAroundInfo', {
         list: reason.items.map((item) => t(locale, 'badge.shopsAroundItem', { kind: t(locale, `badge.amenityKind.${item.kind}` as BadgeKey), minutes: item.minutes })).join(', '),

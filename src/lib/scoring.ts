@@ -41,6 +41,7 @@ import { isForSale, summarizeMarket, type MarketLookup, type MarketSummary } fro
 import type { Risk, RisksLookup } from './risks';
 import { classifyVibe, vibeSubScore, type Vibe, type VibeLookup } from './vibe';
 import type { Amenity, AmenitiesLookup } from './amenities';
+import type { StationLine, StationLookup } from './stations';
 import type { FoodShop, ShopsLookup, ShopsSummary, SummaryKind } from './shops';
 import { walkMinutes, type PriceLevel, type StoreLookup, type StoreSize } from './supermarkets';
 import {
@@ -93,6 +94,10 @@ export type Reason =
   | { type: 'amenity'; kind: Amenity; limit: number; place?: { name: string; minutes: number }; ok: boolean; dealBreaker: boolean }
   /** No data where the listing is. */
   | { type: 'amenities-unknown'; dealBreaker: boolean }
+  /** Nearest station of the lines picked; no `station` when none is within twice the time. */
+  | { type: 'station'; limit: number; station?: { name: string; lines: StationLine[]; minutes: number }; ok: boolean; dealBreaker: boolean }
+  /** No station data where the listing is (Île-de-France only). */
+  | { type: 'stations-unknown'; dealBreaker: boolean }
   /** Nearest park, pharmacy… of each kind, walking minutes (information only; kinds a criterion checks left out). */
   | { type: 'amenities-around'; items: { kind: Amenity; minutes: number }[] }
   /** Road / rail noise band at the listing (`level` 50 = below 55 dB) against the loudest accepted. */
@@ -146,6 +151,7 @@ export function needsLocation(context: Pick<Profile, 'places' | 'zones'> & { cri
     context.criteria?.supermarket !== undefined ||
     context.criteria?.shops !== undefined ||
     context.criteria?.amenities !== undefined ||
+    context.criteria?.stations !== undefined ||
     context.criteria?.noise !== undefined ||
     context.criteria?.vibe !== undefined
   );
@@ -157,6 +163,7 @@ export interface Nearby {
   store?: StoreLookup;
   shops?: ShopsLookup;
   amenities?: AmenitiesLookup;
+  stations?: StationLookup;
   noise?: NoiseLookup;
   vibe?: VibeLookup;
   /** Information only. */
@@ -447,6 +454,24 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
       totalWeight += points(amenities.weight);
     }
   }
+  // Metro, RER, tram: the nearest station of the lines picked.
+  const stations = criteria?.stations;
+  if (stations) {
+    const lookup = nearby.stations;
+    const { dealBreaker, value } = stations;
+    if (!lookup || lookup.status === 'outside') {
+      reasons.push({ type: 'stations-unknown', dealBreaker });
+      if (dealBreaker) uncertain = true;
+    } else {
+      const found = lookup.station;
+      const minutes = found ? Math.max(1, Math.round(walkMinutes(found.meters))) : undefined;
+      const ok = minutes !== undefined && minutes <= value.minutes;
+      reasons.push({ type: 'station', limit: value.minutes, ...(found ? { station: { name: found.name, lines: found.lines, minutes: minutes! } } : {}), ok, dealBreaker });
+      if (!ok && dealBreaker) dealBreakerFailed = true;
+      weighted += (minutes === undefined ? 0 : overLimit(minutes, value.minutes, value.minutes)) * points(stations.weight);
+      totalWeight += points(stations.weight);
+    }
+  }
   // Noise: listed with the listing criteria.
   const noise = criteria?.noise;
   if (noise) {
@@ -500,6 +525,8 @@ function reorder(reasons: Reason[], placeReasons: Reason[]): Reason[] {
     r.type === 'shops-unknown' ||
     r.type === 'amenity' ||
     r.type === 'amenities-unknown' ||
+    r.type === 'station' ||
+    r.type === 'stations-unknown' ||
     r.type === 'noise' ||
     r.type === 'noise-unknown' ||
     r.type === 'vibe' ||

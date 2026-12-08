@@ -83,6 +83,8 @@ function criterionName(key: string): string {
     energyClass: 'badge.criterionName.energyClass',
     supermarket: 'options.criteria.supermarket',
     shops: 'options.criteria.shops',
+    amenities: 'options.criteria.amenities',
+    stations: 'options.criteria.stations',
     noise: 'options.criteria.noise',
     vibe: 'options.criteria.vibe',
   };
