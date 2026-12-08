@@ -73,14 +73,18 @@
 
       <section class="panel reset" id="section-reset">
         <h2 data-i18n="advanced.resetTitle"></h2>
-        <p class="hint-text" data-i18n="advanced.resetHint"></p>
-        <div class="row">
-          <button id="reset-advanced" type="button" class="primary" data-i18n="advanced.reset"></button>
+        <div class="reset-part">
+          <p class="hint-text" data-i18n="advanced.resetHint"></p>
+          <div class="row">
+            <button id="reset-advanced" type="button" class="primary" data-i18n="advanced.reset"></button>
+          </div>
+          <p id="reset-status" class="hint-text" role="status"></p>
         </div>
-        <p id="reset-status" class="hint-text" role="status"></p>
-        <p class="hint-text" data-i18n="advanced.resetAllHint"></p>
-        <div class="row">
-          <button id="reset-all" type="button" class="danger" data-i18n="advanced.resetAll"></button>
+        <div class="reset-part erase">
+          <p class="hint-text" data-i18n="advanced.resetAllHint"></p>
+          <div class="row">
+            <button id="reset-all" type="button" class="danger" data-i18n="advanced.resetAll"></button>
+          </div>
         </div>
       </section>
     </main>

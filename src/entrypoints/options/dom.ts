@@ -56,7 +56,8 @@ export function confirmInline(anchor: HTMLElement, message: string, yes: string,
       if (event.key === 'Escape') answer(false);
     });
     if (floating) document.body.append(box);
-    else anchor.insertAdjacentElement('afterend', box);
+    // Under the row of buttons, not inside it (a flex row would stretch the button).
+    else (anchor.closest('.row') ?? anchor).insertAdjacentElement('afterend', box);
     yesButton.focus();
   });
 }

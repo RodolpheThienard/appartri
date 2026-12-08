@@ -652,3 +652,12 @@ main.advanced.listings { padding: 16px max(16px, calc((100% - 1240px) / 2)) 32px
 .inline-confirm p { margin: 0 0 8px; }
 .inline-confirm-actions { display: flex; gap: 8px; }
 .inline-confirm.floating { position: fixed; top: 96px; right: 16px; z-index: 60; max-width: 360px; margin: 0; }
+
+/* Advanced page, "Start over": the reset, then erasing everything, apart. */
+.reset-part { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.reset-part p { margin: 0; }
+.reset-part + .reset-part { margin-top: 16px; padding-top: 16px; border-top: 2px dashed var(--line); }
+.reset-part .inline-confirm { margin: 0; }
+#reset-status:empty { display: none; }
+#reset-all { border-color: var(--red); box-shadow: 2px 2px 0 var(--red); }
+.banner.warning p:last-child { margin-bottom: 0; }

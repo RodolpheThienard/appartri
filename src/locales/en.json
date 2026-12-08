@@ -328,7 +328,7 @@
   "advanced.back": "← Back to the settings",
   "advanced.open": "Advanced settings",
   "advanced.warningTitle": "Careful: these values change how every listing is scored.",
-  "advanced.warning": "The defaults suit most searches. Change one value at a time and check a few listings before changing another. \"Reset to defaults\" puts every value on this page back, without touching your places, areas or criteria.",
+  "advanced.warning": "The defaults suit most searches. Change one value at a time and check a few listings before changing another. “Reset to defaults”, at the bottom of the page, puts every value back, without touching your places, areas or criteria.",
   "advanced.reset": "Reset to defaults",
   "advanced.resetConfirm": "Put every advanced setting back to its default value? Your places, areas and criteria are kept.",
   "advanced.resetDone": "Default values restored.",

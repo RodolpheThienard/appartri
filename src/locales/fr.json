@@ -328,7 +328,7 @@
   "advanced.back": "← Retour aux réglages",
   "advanced.open": "Réglages avancés",
   "advanced.warningTitle": "Attention : ces valeurs changent la note de toutes les annonces.",
-  "advanced.warning": "Les valeurs par défaut conviennent à la plupart des recherches. Changez une valeur à la fois et vérifiez quelques annonces avant d’en changer une autre. « Rétablir les valeurs par défaut » remet toutes les valeurs de cette page, sans toucher à vos lieux, zones ou critères.",
+  "advanced.warning": "Les valeurs par défaut conviennent à la plupart des recherches. Changez une valeur à la fois et vérifiez quelques annonces avant d’en changer une autre. « Rétablir les valeurs par défaut », en bas de la page, remet toutes les valeurs, sans toucher à vos lieux, zones ou critères.",
   "advanced.reset": "Rétablir les valeurs par défaut",
   "advanced.resetConfirm": "Remettre tous les réglages avancés à leur valeur par défaut ? Vos lieux, zones et critères sont conservés.",
   "advanced.resetDone": "Valeurs par défaut rétablies.",
