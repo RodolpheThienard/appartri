@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-08
+
 ### Added
 - **Metro, RER or tram of my lines** (DATA-24): a new criterion in “Neighborhood”: check the lines you want (metro 1 to 14, 3bis, 7bis, RER A to E, trams T1 to T14) and a walking time; a listing gets the nearest station of one of them, named in the badge with its lines (“Metro 7, 14 (Pyramides): 4 min on foot”). Weighted or deal-breaker like the other criteria. Each line is shown with its logo in its official color (metro circle, RER square, tram pill), in the settings and in the badge. Île-de-France; the stations ship with the extension (IDFM open data), nothing is sent.
 - **Metro, RER and tram lines on the map**: in “Neighborhood”, **Show metro, RER and tram lines on the map** draws every line in its colors from station to station (a schematic map) with the stations; a click on a station gives its name and lines. The lines picked in the station criterion stand out. Remembered, and kept in settings backups.
@@ -412,7 +414,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/RodolpheThienard/appartri/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/RodolpheThienard/appartri/compare/v0.31.4...v1.0.0
 [0.31.4]: https://github.com/RodolpheThienard/appartri/compare/v0.31.3...v0.31.4
 [0.31.3]: https://github.com/RodolpheThienard/appartri/compare/v0.31.2...v0.31.3
