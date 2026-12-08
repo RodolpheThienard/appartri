@@ -6,7 +6,7 @@ The major versions follow where the extension works:
 
 | Version | Coverage | Status |
 |---|---|---|
-| **V1** — 1.0 “Paris update”, then 1.x | Paris and Île-de-France | 1.0 almost ready |
+| **V1** — 1.0 “Paris update”, then 1.x | Paris and Île-de-France | 1.0 released, in review on addons.mozilla.org |
 | **V2** — 2.x | The ten biggest French cities after Paris | Later |
 | **V3** — 3.x | All of France, mainland and overseas | Later |
 | Later | Other browsers, Europe, the world | Ideas |
@@ -72,9 +72,9 @@ flowchart LR
 
 ## V1 — Paris and Île-de-France
 
-### 1.0 “Paris update”
+### 1.0 “Paris update” (released)
 Goal: anyone can install it from addons.mozilla.org.
-1. AMO listing: screenshots, then submission of the signed, listed release (texts ready in `store/amo/`).
+1. ~~AMO listing: texts, screenshots~~ (done, `store/amo/`); submitted, waiting for Mozilla's review.
 2. Adapter test coverage of every saved portal page (CORE-08).
 3. A stable CI: the public transport E2E test sometimes times out on Firefox latest.
 

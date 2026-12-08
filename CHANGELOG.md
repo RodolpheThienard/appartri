@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Version 1.0 “Paris update”**: every criterion works in Paris and Île-de-France (places with walking, driving and public transport times, areas, listing criteria, shops, markets, activities, noise, vibe, density, sales nearby, energy ratings, risks), on SeLoger, Leboncoin and Bien'ici. First version submitted to addons.mozilla.org. Next: richer Paris (1.x), then the big French cities (V2).
+
 ## [0.31.4] - 2026-12-08
 
 ### Added

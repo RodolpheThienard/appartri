@@ -23,7 +23,7 @@ The app is in **English** by default; the language can be changed in the setting
 
 ## Project status
 
-🚧 **SeLoger, Leboncoin and Bien'ici scored** — on Firefox, set your places and areas on the map; search results and listing pages on these portals then show red / yellow / green badges with a score. Listings without coordinates (SeLoger results until opened, all of Leboncoin and Bien'ici) are placed at their district, or where you placed them yourself. Places can use walking, driving or public transport times. Every criterion works in Paris and Île-de-France; version 1.0 “Paris update” (end of V1's first step) is about to be published on addons.mozilla.org, then V2 brings the big French cities and V3 all of France.
+🚧 **SeLoger, Leboncoin and Bien'ici scored** — on Firefox, set your places and areas on the map; search results and listing pages on these portals then show red / yellow / green badges with a score. Listings without coordinates (SeLoger results until opened, all of Leboncoin and Bien'ici) are placed at their district, or where you placed them yourself. Places can use walking, driving or public transport times. Every criterion works in Paris and Île-de-France; version 1.0 “Paris update” is out and in review on addons.mozilla.org, then V2 brings the big French cities and V3 all of France.
 
 ## Roadmap
 
