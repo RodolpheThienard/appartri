@@ -58,7 +58,7 @@
       }
     },
     "idf": {
-      "date": "2026-12-08",
+      "date": "2026-12-09",
       "files": {
         "density.json": {
           "size": 238,
@@ -101,8 +101,8 @@
           "sha256": "bb085aaa3ce4a776402c0d2b76f0c454cee51c52af83af84540e747098dc903f"
         },
         "shops.json": {
-          "size": 672795,
-          "sha256": "b1a8dd5d5928b9be83221f2055d7bf60f2c9db08ae196919e1810aec9653d371"
+          "size": 673539,
+          "sha256": "68d5fd63c900608a0339283ea9055c4cc28a23be37ab8d75c8c0a373b16ae01d"
         },
         "stations.json": {
           "size": 32475,
@@ -113,16 +113,16 @@
           "sha256": "615592c1dab0fe8d97eb8bb9e55d1d756371c865f6e480891237479dcd9ef336"
         },
         "vibe-late.png": {
-          "size": 10932,
-          "sha256": "bbb25b2a40a479b0e828798612fae62cad1ddd499ab976a28ef19fe6686c7f30"
+          "size": 10952,
+          "sha256": "902734e091c0756d4e402be5061713849a81a6adef1fca1767d3b84874d19307"
         },
         "vibe.json": {
           "size": 219,
-          "sha256": "089c42475412bc6f1439c91b05990993ac64e38ccac2a02db4c2b581e63c0e05"
+          "sha256": "cb486ff795ce27a0dacf01371cc57c942d1e8d7aba4a79b917d1ef98cd54fb69"
         },
         "vibe.png": {
-          "size": 64426,
-          "sha256": "aaf937a1789f33e9d43879bd77d77336f079f1a0e1d1d3944b06af90f4edc1a4"
+          "size": 64423,
+          "sha256": "c418638f0ea0e2104410de21f9798de387b1297ea6888dbfdb15eea4f06339f5"
         }
       }
     }
