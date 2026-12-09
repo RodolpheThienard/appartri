@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LINE_COLORS } from '@/lib/line-logos';
 import { sanitizeNetwork } from '@/lib/transit';
-import { networkLine, transitLinesGeoJson } from '@/lib/transit-lines';
+import { mainBusLinesGeoJson, networkLine, transitLinesGeoJson } from '@/lib/transit-lines';
 import { stationLinesOf } from '@/lib/stations';
 
 const network = sanitizeNetwork(JSON.parse(readFileSync('website/data/v1/idf/transit.json', 'utf8')))!;
@@ -36,5 +36,14 @@ describe('Bordeaux lines on the map', () => {
     expect(features.find((f) => f.properties!.line === 'bdx-tb')!.properties!.color).toBe(LINE_COLORS['bdx-tb'][0]);
     // Trains and shuttles still count for travel times.
     expect(bordeaux.lines.length).toBeGreaterThan(drawn.size);
+  });
+
+  it('has the main bus lines (Lianes) apart, never among the metro or tram lines; Paris has none', () => {
+    const bordeaux = sanitizeNetwork(JSON.parse(readFileSync('website/data/v1/bordeaux/transit.json', 'utf8')))!;
+    const lianes = new Set(mainBusLinesGeoJson(bordeaux).features.map((f) => f.properties!.line));
+    expect([...lianes].sort((a, b) => Number(a) - Number(b))).toEqual(['1', '2', '4', '5', '7', '8', '9', '15', '16', '31', '35', '39']);
+    // Bus 5 is not Paris metro 5.
+    expect(transitLinesGeoJson(bordeaux).features.some((f) => String(f.properties!.line).startsWith('m'))).toBe(false);
+    expect(mainBusLinesGeoJson(network).features).toEqual([]);
   });
 });

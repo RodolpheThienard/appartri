@@ -95,7 +95,7 @@ export function sanitizeExtras(input: unknown): Partial<BackupExtras> {
   const e = asRecord(input);
   if (!e) return {};
   const extras: Partial<BackupExtras> = {};
-  for (const key of ['showStores', 'showMarkets', 'showAmenities', 'showNoise', 'showVibe', 'showDensity', 'showTransit'] as const) if (typeof e[key] === 'boolean') extras[key] = e[key];
+  for (const key of ['showStores', 'showMarkets', 'showAmenities', 'showNoise', 'showVibe', 'showDensity', 'showTransit', 'showBuses'] as const) if (typeof e[key] === 'boolean') extras[key] = e[key];
   if (Array.isArray(e.collapsedSections)) {
     extras.collapsedSections = e.collapsedSections.filter((name): name is string => typeof name === 'string' && /^[a-z0-9-]{1,40}$/.test(name));
   }

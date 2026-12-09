@@ -2,20 +2,24 @@
  * Metro, RER and tram lines on the settings map (box "Show metro, RER and tram lines" in the
  * Neighborhood section, remembered): each line in its official color between its stations
  * (transit-lines.ts), stations as white dots giving their name and lines on a click. With the
- * "station of my lines" criterion, the lines picked stand out and the others fade.
+ * "station of my lines" criterion, the lines picked stand out and the others fade. Where the
+ * city's network has main bus lines (Bordeaux: Lianes), a second box adds them, in blue under
+ * the trams (off by default, remembered).
  */
 import { pageJson } from '@/lib/data-pack';
 import { Marker, type Map as MapLibre, type MapLayerMouseEvent } from 'maplibre-gl';
 import { browser } from 'wxt/browser';
 import { lineLogo, LINE_LOGO_STYLE } from '@/lib/line-logos';
 import { sanitizeStations, STATIONS_PATH, type StationData, type StationLine } from '@/lib/stations';
-import { loadShowTransit, saveShowTransit } from '@/lib/storage';
+import { loadShowBuses, loadShowTransit, saveShowBuses, saveShowTransit } from '@/lib/storage';
 import { sanitizeNetwork, TRANSIT_NETWORK_PATH } from '@/lib/transit';
-import { transitLinesGeoJson } from '@/lib/transit-lines';
+import { mainBusLinesGeoJson, transitLinesGeoJson } from '@/lib/transit-lines';
 import { $, el } from './dom';
 
 const LINES = 'appartri-transit-lines';
 const STATIONS = 'appartri-transit-stations';
+const BUSES = 'appartri-transit-buses';
+const BUS_COLOR = '#1597d4';
 
 export class TransitLayer {
   private shown = false;
@@ -24,8 +28,22 @@ export class TransitLayer {
   private loading: Promise<boolean> | null = null;
   /** Name and lines of the clicked station. */
   private label: Marker | null = null;
+  private buses = false;
+  /** The network has main bus lines (known once loaded). */
+  private hasBuses = false;
 
   constructor(private map: MapLibre | null) {
+    const busBox = $<HTMLInputElement>('show-buses');
+    busBox.addEventListener('change', () => {
+      this.buses = busBox.checked;
+      void saveShowBuses(busBox.checked);
+      this.applyVisibility();
+    });
+    void loadShowBuses().then((show) => {
+      busBox.checked = show;
+      this.buses = show;
+      this.applyVisibility();
+    });
     const box = $<HTMLInputElement>('show-transit');
     box.addEventListener('change', () => {
       void saveShowTransit(box.checked);
@@ -56,10 +74,21 @@ export class TransitLayer {
       document.body.dataset.transitShown = 'error';
       return;
     }
+    this.applyVisibility();
+    document.body.dataset.transitShown = this.shown ? '1' : '0';
+  }
+
+  /** Lines and stations with the main box; the buses with both boxes; the bus box shown with the lines. */
+  private applyVisibility(): void {
+    $('show-buses-row').hidden = !(this.shown && this.hasBuses);
+    const map = this.map;
+    if (!map) return;
     for (const layer of ['transit-lines', 'transit-stations']) {
       if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', this.shown ? 'visible' : 'none');
     }
-    document.body.dataset.transitShown = this.shown ? '1' : '0';
+    const buses = this.shown && this.buses && this.hasBuses;
+    if (map.getLayer('transit-buses')) map.setLayoutProperty('transit-buses', 'visibility', buses ? 'visible' : 'none');
+    document.body.dataset.busesShown = buses ? '1' : '0';
   }
 
   /** Adds the sources and layers once (the network is ~65 KB, the stations ~30 KB). */
@@ -77,6 +106,9 @@ export class TransitLayer {
       if (!document.getElementById('line-logo-style')) document.head.append(el('style', { id: 'line-logo-style', textContent: LINE_LOGO_STYLE }));
       await new Promise<void>((done) => (map.isStyleLoaded() ? done() : map.once('idle', () => done())));
       map.addSource(LINES, { type: 'geojson', data: transitLinesGeoJson(network) });
+      const buses = mainBusLinesGeoJson(network);
+      this.hasBuses = buses.features.length > 0;
+      if (this.hasBuses) map.addSource(BUSES, { type: 'geojson', data: buses });
       map.addSource(STATIONS, {
         type: 'geojson',
         data: {
@@ -86,6 +118,19 @@ export class TransitLayer {
       });
       // Under the places, areas and markers: above the base map and the gradient maps.
       const before = map.getLayer('isochrones-fill') ? 'isochrones-fill' : undefined;
+      // Buses under the trams and trains, thinner, hidden until asked.
+      if (this.hasBuses) {
+        map.addLayer(
+          {
+            id: 'transit-buses',
+            type: 'line',
+            source: BUSES,
+            layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
+            paint: { 'line-color': BUS_COLOR, 'line-opacity': 0.8, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 12, 2, 15, 4] },
+          },
+          before,
+        );
+      }
       map.addLayer(
         {
           id: 'transit-lines',

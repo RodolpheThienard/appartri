@@ -39,9 +39,14 @@ export const REGIONS = {
     transitSource: 'TBM GTFS (Bordeaux Métropole, Licence Ouverte) and SNCF GTFS (ODbL)',
     stopSearch: true,
     // Trams by their station line id; the other lines prefixed by their mode, so a bus "5" is
-    // never taken for Paris metro 5 (src/lib/transit-lines.ts).
+    // never taken for Paris metro 5 (src/lib/transit-lines.ts); the main buses (Lianes) as
+    // "bus+ 5", drawn on the map when asked.
     lineId: (route) =>
-      route.route_type === '0' ? `bdx-t${route.route_short_name.toLowerCase()}` : `${{ 2: 'train', 3: 'bus', 4: 'boat' }[route.route_type]} ${route.route_short_name}`,
+      route.route_type === '0'
+        ? `bdx-t${route.route_short_name.toLowerCase()}`
+        : route.route_type === '3' && /^Lianes\b/.test(route.route_long_name)
+          ? `bus+ ${route.route_short_name}`
+          : `${{ 2: 'train', 3: 'bus', 4: 'boat' }[route.route_type]} ${route.route_short_name}`,
   },
 };
 
