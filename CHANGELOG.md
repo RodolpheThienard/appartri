@@ -7,7 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ## [Unreleased]
 
 ### Fixed
-- **Public transport time in Bordeaux**: a place more than 20 minutes' walk from a tram stop or station (e.g. Saint-Médard-en-Jalles, Martignas) had no area on the map and fell back to a straight line; it now gets the area reachable on foot in that time (buses are not in the estimate yet). The estimate's note no longer mentions the RER and the PRIM key outside Paris.
+- **Public transport time in Bordeaux**: a place more than 20 minutes' walk from a tram stop or station (e.g. Saint-Médard-en-Jalles, Martignas) had no area on the map and fell back to a straight line; the **TBM buses** are now in Bordeaux's network (about 160 lines and 1,900 stops, school and on-demand buses left out), and a place far from any stop still gets the area reachable on foot. The estimate's note no longer mentions the RER and the PRIM key outside Paris. Bordeaux's network file grows from 16 to 141 KB; the transit map still draws the trams only.
 
 ## [1.3.0] - 2026-12-09
 

@@ -2,8 +2,8 @@
 /**
  * Builds a region's rail network (scripts/lib/regions.mjs, PACK=idf by default) used to estimate
  * public transport times without an API key (see src/lib/transit.ts): metro, RER, Transilien /
- * TER trains, tram, cable car and funicular (Bordeaux: tram, TER and river shuttle). Buses are
- * left out (tens of thousands of stops: too heavy).
+ * TER trains, tram, cable car and funicular; Bordeaux: tram, TER, river shuttle and buses. Paris
+ * buses are left out (tens of thousands of stops: too heavy).
  *
  * Input: unzipped GTFS feeds (comma-separated), e.g.
  *   idf: the IDFM GTFS, https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip (~150 MB, ~1.3 GB unzipped)
@@ -15,7 +15,7 @@
  * are named by it, so the settings map draws them in their colors.
  *
  * Model, for one weekday morning (7:00–9:30):
- * - stations: GTFS parent stations (stop areas) of the stops served by rail / metro / tram;
+ * - stations: GTFS parent stations (stop areas) of the stops served by the lines kept;
  * - lines: one per route and direction, with the average wait at each station where it can
  *   be boarded (half the time between departures, capped) and the median ride time between
  *   consecutive stops of its trips.
@@ -116,7 +116,7 @@ for (const [feed, gtfsDir] of gtfsDirs.split(',').entries()) {
   }
 
   // ---- Rail routes and their trips that day ----
-  for (const r of readTable(gtfsDir, 'routes.txt')) if (RAIL_TYPES.has(r.route_type)) routes.set(id(r.route_id), r);
+  for (const r of readTable(gtfsDir, 'routes.txt')) if (RAIL_TYPES.has(r.route_type) && (REGION.routeFilter?.(r) ?? true)) routes.set(id(r.route_id), r);
   for (const t of readTable(gtfsDir, 'trips.txt')) {
     if (routes.has(id(t.route_id)) && services.has(t.service_id)) tripLine.set(id(t.trip_id), `${id(t.route_id)}|${t.direction_id || '0'}`);
   }

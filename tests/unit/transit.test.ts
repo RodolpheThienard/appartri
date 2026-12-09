@@ -141,21 +141,25 @@ describe('outline of the estimate (map)', () => {
 describe('Bordeaux network', () => {
   const bordeaux = sanitizeNetwork(JSON.parse(readFileSync(resolve(import.meta.dirname, '../../website/data/v1/bordeaux/transit.json'), 'utf8')))!;
 
-  it('estimates a 30 min public transport area from the Comédie (trams, TER)', () => {
+  it('estimates a 30 min public transport area from the Comédie (trams, buses, TER)', () => {
     const discs = estimateTransitIsochrone(bordeaux, [-0.5751, 44.8425], 30)!;
     expect(discs.length).toBeGreaterThan(10);
     // Gare Saint-Jean, ~2.5 km away on tram C, is reached.
     expect(discs.some(([lng, lat, r]) => Math.hypot((lng + 0.5562) * 79_000, (lat - 44.8259) * 111_000) <= r)).toBe(true);
   });
 
-  it('gives the walk alone far from the tram but inside the network area, nothing outside it', () => {
-    // Saint-Médard-en-Jalles: no tram stop within 20 min on foot (buses are not in the network).
+  it('takes the buses: Saint-Médard-en-Jalles, far from the tram, reaches beyond its walk', () => {
+    expect(estimateTransitIsochrone(bordeaux, [-0.7186, 44.8961], 30)!.length).toBeGreaterThan(10);
+  });
+
+  it('gives the walk alone far from any stop but inside the network area, nothing outside it', () => {
+    // In the pine forest west of Martignas: no stop within 20 min on foot.
     const minutes = 30;
-    expect(estimateTransitIsochrone(bordeaux, [-0.7186, 44.8961], minutes)).toEqual([[-0.7186, 44.8961, 1800]]);
+    expect(estimateTransitIsochrone(bordeaux, [-0.85, 44.83], minutes)).toEqual([[-0.85, 44.83, 1800]]);
     expect(estimateTransitIsochrone(bordeaux, [4.835, 45.76], minutes)).toBeNull();
   });
 
   it('is light', () => {
-    expect(readFileSync(resolve(import.meta.dirname, '../../website/data/v1/bordeaux/transit.json')).length).toBeLessThan(60_000);
+    expect(readFileSync(resolve(import.meta.dirname, '../../website/data/v1/bordeaux/transit.json')).length).toBeLessThan(200_000);
   });
 });

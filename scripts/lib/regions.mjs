@@ -19,6 +19,8 @@ export const REGIONS = {
     transitSource: 'Île-de-France Mobilités GTFS (Licence Mobilités)',
     /** Network line name → station line id (src/lib/stations.ts), by GTFS route_short_name. */
     lineId: null,
+    /** Routes kept among those types (all when absent). */
+    routeFilter: null,
   },
   bordeaux: {
     name: 'Bordeaux Métropole',
@@ -27,10 +29,16 @@ export const REGIONS = {
     overpassArea: null,
     // Down to Arcachon, Libourne and Saint-André-de-Cubzac (TER).
     transitBox: [44.5, -1.25, 45.25, 0.0],
-    // Tram, TER, and the river shuttle (BAT³); buses are left out (too many stops).
-    routeTypes: ['0', '2', '4'],
+    // Tram, TER, buses and the river shuttle (BAT³). The TBM network is small enough to take its
+    // buses (about 3,000 stops): without them, much of the metropolis is far from any tram.
+    routeTypes: ['0', '2', '3', '4'],
+    // Not school buses (SCODI), on-demand ones (Flex') or empty runs (HLP).
+    routeFilter: (route) => !/^(SCODI|Flex)|\(HLP\)/.test(route.route_long_name),
     transitSource: 'TBM GTFS (Bordeaux Métropole, Licence Ouverte) and SNCF GTFS (ODbL)',
-    lineId: (route) => (route.route_type === '0' ? `bdx-t${route.route_short_name.toLowerCase()}` : null),
+    // Trams by their station line id; the other lines prefixed by their mode, so a bus "5" is
+    // never taken for Paris metro 5 (src/lib/transit-lines.ts).
+    lineId: (route) =>
+      route.route_type === '0' ? `bdx-t${route.route_short_name.toLowerCase()}` : `${{ 2: 'train', 3: 'bus', 4: 'boat' }[route.route_type]} ${route.route_short_name}`,
   },
 };
 

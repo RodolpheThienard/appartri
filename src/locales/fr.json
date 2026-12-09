@@ -116,7 +116,7 @@
   "options.places.isochroneLoading": "Calcul de la zone accessible en ce temps…",
   "options.places.isochroneReady": "Zone accessible affichée sur la carte.",
   "options.places.isochroneEstimated": "Estimation à partir du réseau ferré (métro, RER, train, tram ; attentes moyennes en semaine le matin ; bus non compris). Ajoutez une clé d’API PRIM pour des temps exacts.",
-  "options.places.isochroneEstimatedCity": "Estimation à partir des lignes de tram et de train de la ville (attentes moyennes en semaine le matin ; bus non compris).",
+  "options.places.isochroneEstimatedCity": "Estimation à partir des horaires du réseau de la ville (bus, tram, train ; attentes moyennes en semaine le matin).",
   "options.places.isochroneOutside": "Les temps en transports couvrent seulement les environs de la ville choisie : une ligne droite à vitesse moyenne est utilisée.",
   "options.places.isochroneError": "Zone accessible indisponible pour l’instant : une ligne droite à vitesse moyenne est utilisée en attendant.",
   "options.places.isochroneKeyRefused": "PRIM a refusé cette clé d’API : vérifiez-la. L’estimation par le réseau ferré est utilisée en attendant.",
