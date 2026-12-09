@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes next for Appartri, in order. Current version: **1.3.0**.
+What comes next for Appartri, in order. Current version: **1.3.1**.
 
 The major versions follow where the extension works:
 

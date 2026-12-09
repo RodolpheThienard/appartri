@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-09
+
 ### Fixed
 - **Public transport time in Bordeaux**: a place more than 20 minutes' walk from a tram stop or station (e.g. Saint-Médard-en-Jalles, Martignas) had no area on the map and fell back to a straight line; the **TBM buses** are now in Bordeaux's network (about 160 lines and 1,900 stops, school and on-demand buses left out), and a place far from any stop still gets the area reachable on foot. The estimate's note no longer mentions the RER and the PRIM key outside Paris. Bordeaux's network file grows from 16 to 141 KB; the transit map still draws the trams only.
 
@@ -464,7 +466,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/RodolpheThienard/appartri/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/RodolpheThienard/appartri/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/RodolpheThienard/appartri/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/RodolpheThienard/appartri/compare/v1.1.4...v1.2.0
