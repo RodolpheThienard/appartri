@@ -87,6 +87,7 @@
   "search.kind.tram": "Tram",
   "search.kind.rail": "Train / RER",
   "search.kind.cableway": "Cable car",
+  "search.kind.boat": "River shuttle",
   "search.kind.station": "Station",
   "options.backup.title": "Backup",
   "options.backup.hint": "Save all your settings to a file, or restore them from one: places, areas, criteria, badge colors, advanced settings, language, listings placed by hand, what the map shows and closed sections. Not the cache (rebuilt as you browse), and never your PRIM API key.",

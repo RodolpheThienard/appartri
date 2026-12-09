@@ -87,6 +87,7 @@
   "search.kind.tram": "Tram",
   "search.kind.rail": "Train / RER",
   "search.kind.cableway": "Câble",
+  "search.kind.boat": "Navette fluviale",
   "search.kind.station": "Gare",
   "options.backup.title": "Sauvegarde",
   "options.backup.hint": "Enregistrez tous vos réglages dans un fichier, ou restaurez-les : lieux, zones, critères, couleurs des badges, réglages avancés, langue, annonces placées à la main, ce qu’affiche la carte et sections fermées. Pas le cache (reconstruit en naviguant), et jamais votre clé API PRIM.",

@@ -35,6 +35,10 @@
           "size": 5980,
           "sha256": "149cf99e2c5162a775ba867d7e1269741cf11e00c49f8c1f4eef2ac265b52684"
         },
+        "stops.json": {
+          "size": 68034,
+          "sha256": "0d456e20712ecc7f115ff32945f76d4ec5884169b738f8fb189ca038dfb257b4"
+        },
         "transit.json": {
           "size": 144846,
           "sha256": "d1c70e2eb5b774e688866b4f236e29d47f5a2ae80dd24f88fba7bbad04503541"

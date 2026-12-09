@@ -37,6 +37,7 @@ export type DataFile =
   | 'shops.json'
   | 'stations.json'
   | 'transit.json'
+  | 'stops.json'
   | 'density.png'
   | 'density.json'
   | 'vibe.png'

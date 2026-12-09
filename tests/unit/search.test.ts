@@ -5,8 +5,10 @@ import {
   parseAddressResults,
   parseIdfmStops,
   parseStationResults,
+  sanitizeLocalStops,
   sanitizeQuery,
   searchAddresses,
+  searchLocalStops,
   searchStops,
 } from '@/lib/search';
 
@@ -107,6 +109,33 @@ describe('stop search outside Île-de-France', () => {
     await searchStops('Gare Saint-Jean', undefined, false);
     expect(asked.some((url) => url.includes('iledefrance-mobilites'))).toBe(false);
     expect(asked.length).toBe(1);
+    vi.unstubAllGlobals();
+  });
+
+  const bordeaux = sanitizeLocalStops(JSON.parse(readFileSync(resolve(import.meta.dirname, '../../website/data/v1/bordeaux/stops.json'), 'utf8')))!;
+
+  it("searches the city pack's stops in the extension: names first, accents and case ignored", () => {
+    expect(bordeaux.length).toBeGreaterThan(1000);
+    const quinconces = searchLocalStops(bordeaux, 'quinconces');
+    expect(quinconces[0]).toMatchObject({ name: 'Quinconces', kind: 'tram' });
+    expect(quinconces.map((r) => r.kind)).toContain('boat');
+    expect(searchLocalStops(bordeaux, 'gare st jean')[0]).toMatchObject({ name: 'Gare St Jean (Hall 3)', kind: 'bus' });
+    expect(searchLocalStops(bordeaux, 'GARE saint-jéan')[0]).toMatchObject({ name: 'Gare Saint-Jean', kind: 'tram' });
+    // Every word typed starts a word of the name.
+    expect(searchLocalStops(bordeaux, 'jaures quinc')[0]!.name).toBe('Quinconces (Jean Jaurès)');
+    expect(searchLocalStops(bordeaux, 'qu')).toEqual([]);
+    expect(sanitizeLocalStops({ v: 2, stops: [] })).toBeNull();
+  });
+
+  it('puts the local stops before the IGN stations, without duplicates, and sends nothing to IDFM', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (input: string | URL) => {
+      asked.push(String(input));
+      return new Response(JSON.stringify({ type: 'FeatureCollection', features: [] }));
+    });
+    const results = await searchStops('Victoire', undefined, false, async () => bordeaux);
+    expect(results[0]).toMatchObject({ name: 'Victoire', kind: 'tram' });
+    expect(asked.every((url) => !url.includes('iledefrance-mobilites'))).toBe(true);
     vi.unstubAllGlobals();
   });
 });

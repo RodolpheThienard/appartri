@@ -12,7 +12,9 @@
  * Usage:
  *   PACK=<pack> node scripts/build-transit-network.mjs <GTFS dir>[,<GTFS dir>…] [YYYYMMDD weekday]
  * Output: website/data/v1/<pack>/transit.json. Lines with a station line id (regions.mjs `lineId`)
- * are named by it, so the settings map draws them in their colors.
+ * are named by it, so the settings map draws them in their colors. Regions with `stopSearch`
+ * (outside Île-de-France, whose stops come from the IDFM API) also get stops.json: each stop's
+ * name, position and modes, for the stop search of the settings page.
  *
  * Model, for one weekday morning (7:00–9:30):
  * - stations: GTFS parent stations (stop areas) of the stops served by the lines kept;
@@ -26,6 +28,11 @@ import { createInterface } from 'node:readline';
 import { PACK_DIR, REGION } from './lib/regions.mjs';
 
 const OUTPUT = join(PACK_DIR, 'transit.json');
+const STOPS_OUTPUT = join(PACK_DIR, 'stops.json');
+/** GTFS route type → stop search mode (src/lib/search.ts). */
+const STOP_MODES = { 0: 'tram', 1: 'metro', 2: 'rail', 3: 'bus', 4: 'boat', 6: 'cableway', 7: 'cableway' };
+/** Stops of the same name closer than this (m) are one result. */
+const SAME_STOP = 400;
 
 /** GTFS route types kept (idf: tram, metro, rail, cable car, funicular). */
 const RAIL_TYPES = new Set(REGION.routeTypes);
@@ -194,6 +201,8 @@ const indexOf = (stationId) => {
 
 const windowSeconds = WINDOW_END - WINDOW_START;
 const outLines = [];
+/** Station index → modes of the lines kept that serve it. */
+const stationModes = new Map();
 for (const [key, line] of [...lines].sort(([a], [b]) => a.localeCompare(b))) {
   const boarding = [];
   for (const [station, count] of line.departures) {
@@ -207,6 +216,12 @@ for (const [key, line] of [...lines].sort(([a], [b]) => a.localeCompare(b))) {
   }
   if (edges.length === 0) continue;
   const route = routes.get(key.split('|')[0]);
+  for (let k = 0; k < edges.length; k += 3) {
+    for (const station of [edges[k], edges[k + 1]]) {
+      if (!stationModes.has(station)) stationModes.set(station, new Set());
+      stationModes.get(station).add(STOP_MODES[route.route_type]);
+    }
+  }
   outLines.push({ n: REGION.lineId?.(route) ?? route.route_short_name, s: boarding, e: edges });
 }
 
@@ -219,6 +234,26 @@ const network = {
 };
 mkdirSync(dirname(OUTPUT), { recursive: true });
 writeFileSync(OUTPUT, JSON.stringify(network));
+
+if (REGION.stopSearch) {
+  // Stops by name: one result per name and place (the two platforms of a stop, a TER station and
+  // the tram stop of the same name next to it).
+  const names = [...stationIndex].map(([id, index]) => [stops.get(id)?.stop_name?.trim() ?? '', index]);
+  const kept = [];
+  for (const [name, index] of names.sort((a, b) => a[0].localeCompare(b[0], 'fr'))) {
+    const modes = stationModes.get(index);
+    if (!name || !modes) continue;
+    const lng = coords[2 * index];
+    const lat = coords[2 * index + 1];
+    const same = kept.find((s) => s[0] === name && Math.hypot((s[1] - lng) * 78_000, (s[2] - lat) * 111_000) < SAME_STOP);
+    if (same) for (const mode of modes) same[3].add(mode);
+    else kept.push([name, lng, lat, new Set(modes)]);
+  }
+  const order = Object.values(STOP_MODES);
+  const file = { v: 1, date: DATE, source: REGION.transitSource, stops: kept.map(([name, lng, lat, modes]) => [name, lng, lat, [...modes].sort((a, b) => order.indexOf(a) - order.indexOf(b)).join(' ')]) };
+  writeFileSync(STOPS_OUTPUT, JSON.stringify(file));
+  console.log(`${kept.length} stops → ${STOPS_OUTPUT} (${Math.round(JSON.stringify(file).length / 1024)} KB)`);
+}
 console.log(
   `${DATE}: ${tripStops.size} trips, ${coords.length / 2} stations, ${outLines.length} lines → ${OUTPUT} (${Math.round(JSON.stringify(network).length / 1024)} KB)`,
 );

@@ -2,15 +2,61 @@
  * Place search for the settings page: addresses (France) and transit stops.
  *
  * - Addresses: Géoplateforme geocoding (IGN / Base Adresse Nationale), all of France.
- * - Stops: Île-de-France Mobilités open data (bus, metro, tram, RER/train, cable car),
- *   plus IGN points of interest for metro and train stations elsewhere in France.
+ * - Stops: Île-de-France Mobilités open data (bus, metro, tram, RER/train, cable car); in the
+ *   other cities, the stops of the city's data pack (stops.json, searched in the extension:
+ *   nothing sent); plus IGN points of interest for metro and train stations elsewhere in France.
  *
  * Both APIs are free, keyless and allow cross-origin calls. Only the typed text (and the map
  * center, to rank nearby addresses first) is sent. Parsers are pure functions for unit tests.
  */
 import type { LngLat } from './geo';
 
-export type ResultKind = 'address' | 'metro' | 'bus' | 'tram' | 'rail' | 'cableway' | 'station';
+export type ResultKind = 'address' | 'metro' | 'bus' | 'tram' | 'rail' | 'cableway' | 'boat' | 'station';
+
+/** A stop of a city's data pack: name, position, modes ("tram bus"). */
+export type LocalStop = [name: string, lng: number, lat: number, modes: string];
+const LOCAL_MODES: readonly ResultKind[] = ['metro', 'rail', 'tram', 'boat', 'cableway', 'bus'];
+
+/** Validates a pack's stops.json. */
+export function sanitizeLocalStops(input: unknown): LocalStop[] | null {
+  const stops = (input as { v?: unknown; stops?: unknown } | null)?.stops;
+  if ((input as { v?: unknown } | null)?.v !== 1 || !Array.isArray(stops)) return null;
+  return stops.filter(
+    (s): s is LocalStop =>
+      Array.isArray(s) && typeof s[0] === 'string' && s[0] !== '' && Number.isFinite(s[1]) && Number.isFinite(s[2]) && typeof s[3] === 'string',
+  );
+}
+
+/** Lower case, no accents, words only: "Saint-Jean" → "saint jean". */
+const normalize = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/**
+ * Stops of a city's pack matching the query: names starting with it first, then names where every
+ * word typed starts a word, then names containing it; the main mode as the kind.
+ */
+export function searchLocalStops(stops: readonly LocalStop[], query: string, limit = 8): SearchResult[] {
+  const q = normalize(query);
+  if (q.length < MIN_QUERY_LENGTH) return [];
+  const words = q.split(' ');
+  const ranked: [number, LocalStop][] = [];
+  for (const stop of stops) {
+    const name = normalize(stop[0]);
+    const nameWords = name.split(' ');
+    const rank = name.startsWith(q) ? 0 : words.every((w) => nameWords.some((n) => n.startsWith(w))) ? 1 : name.includes(q) ? 2 : -1;
+    if (rank >= 0) ranked.push([rank, stop]);
+  }
+  const kindOf = (modes: string): ResultKind => LOCAL_MODES.find((mode) => modes.split(' ').includes(mode)) ?? 'station';
+  return ranked
+    .sort(([ra, a], [rb, b]) => ra - rb || LOCAL_MODES.indexOf(kindOf(a[3])) - LOCAL_MODES.indexOf(kindOf(b[3])) || a[0].length - b[0].length)
+    .slice(0, limit)
+    .map(([, [name, lng, lat, modes]]) => ({ name, detail: '', kind: kindOf(modes), lngLat: [lng, lat] }));
+}
 
 export interface SearchResult {
   /** Main label, e.g. "20 Rue Monge" or "Censier - Daubenton". */
@@ -134,15 +180,24 @@ export async function searchAddresses(query: string, near?: LngLat, signal?: Abo
   return parseAddressResults(await getJson(url, signal));
 }
 
-const KIND_ORDER: ResultKind[] = ['metro', 'rail', 'tram', 'cableway', 'station', 'bus', 'address'];
+const KIND_ORDER: ResultKind[] = ['metro', 'rail', 'tram', 'cableway', 'boat', 'station', 'bus', 'address'];
 
 /**
- * Transit stops (Île-de-France first, then stations elsewhere in France). `idfm` false: IGN
- * stations only (a city outside Île-de-France: the typed text is not sent to IDFM).
+ * Transit stops (Île-de-France first, then stations elsewhere in France). `idfm` false: a city
+ * outside Île-de-France, the typed text is not sent to IDFM; its pack's stops (`localStops`) are
+ * searched in the extension instead, before the IGN stations.
  */
-export async function searchStops(query: string, signal?: AbortSignal, idfm = true): Promise<SearchResult[]> {
+export async function searchStops(query: string, signal?: AbortSignal, idfm = true, localStops?: () => Promise<LocalStop[] | null>): Promise<SearchResult[]> {
   const q = sanitizeQuery(query);
   if (q.length < MIN_QUERY_LENGTH) return [];
+  if (!idfm && localStops) {
+    const [local, ign] = await Promise.allSettled([localStops(), searchStops(query, signal, false)]);
+    const found = local.status === 'fulfilled' && local.value ? searchLocalStops(local.value, query) : [];
+    const known = new Set(found.map((s) => normalize(s.name)));
+    const stations = ign.status === 'fulfilled' ? ign.value.filter((s) => !known.has(normalize(s.name))) : [];
+    if (found.length === 0 && ign.status === 'rejected') throw ign.reason;
+    return [...found, ...stations].slice(0, 8);
+  }
   const idfmUrl = new URL(IDFM_STOPS_URL);
   idfmUrl.search = new URLSearchParams({ where: `search(arrname, "${q}")`, limit: '40' }).toString();
   const ign = new URL(GEOCODING_URL);
@@ -169,8 +224,9 @@ export async function searchAddressesAndStops(
   near?: LngLat,
   signal?: AbortSignal,
   idfm = true,
+  localStops?: () => Promise<LocalStop[] | null>,
 ): Promise<SearchResult[]> {
-  const [stops, addresses] = await Promise.allSettled([searchStops(query, signal, idfm), searchAddresses(query, near, signal)]);
+  const [stops, addresses] = await Promise.allSettled([searchStops(query, signal, idfm, localStops), searchAddresses(query, near, signal)]);
   if (stops.status === 'rejected' && addresses.status === 'rejected') throw stops.reason;
   return [
     ...(stops.status === 'fulfilled' ? stops.value.slice(0, 5) : []),

@@ -8,7 +8,7 @@
  * - Areas: a radius around an address / a transit stop, or a polygon drawn on the map.
  * - Placing a listing by hand (GEO-04): the next click on the map sets its position.
  */
-import { getPagePack } from '@/lib/data-pack';
+import { getPagePack, pageJson } from '@/lib/data-pack';
 import { Marker, type GeoJSONSource, type Map, type MapMouseEvent } from 'maplibre-gl';
 import { distanceKm, type LngLat } from '@/lib/geo';
 import { formatDecimal, parseDecimal, t, type Locale, type MessageKey } from '@/lib/i18n';
@@ -30,7 +30,7 @@ import {
   type TravelMode,
   type Zone,
 } from '@/lib/profile';
-import { searchAddresses, searchAddressesAndStops, type SearchResult } from '@/lib/search';
+import { sanitizeLocalStops, searchAddresses, searchAddressesAndStops, type LocalStop, type SearchResult } from '@/lib/search';
 import { loadIsochrones, placeListing, savePlaces, saveThresholds, saveZones, watchIsochrones } from '@/lib/storage';
 import { $, clamp, el } from './dom';
 import { IsochroneManager } from './isochrones';
@@ -54,6 +54,7 @@ export class Editor {
   /** The places' area (zone of shape `places`), drawn from the stored reachable areas. */
   private placesArea: PlacesAreaLayer;
   private storedIsochrones: Record<string, Isochrone> = {};
+  private localStops: Promise<LocalStop[] | null> | null = null;
   /** Cycling speed (advanced settings, edited on their own page). */
   private bikeKmh: number;
 
@@ -162,12 +163,23 @@ export class Editor {
       new SearchBox($('zones-search'), {
         id: 'zones-search-input',
         placeholder: () => t(this.locale, 'options.zones.searchPlaceholder'),
-        search: (query, signal) => searchAddressesAndStops(query, near(), signal, getPagePack() === 'idf'),
+        search: (query, signal) => searchAddressesAndStops(query, near(), signal, getPagePack() === 'idf', () => this.loadLocalStops()),
         onPick: (result) => this.addZoneFromSearch(result),
         texts,
         kindLabel,
       }),
     ];
+  }
+
+  /** The city pack's stops (outside Île-de-France), loaded on the first search. */
+  private loadLocalStops(): Promise<LocalStop[] | null> {
+    this.localStops ??= pageJson('stops.json')
+      .then(sanitizeLocalStops)
+      .catch(() => {
+        this.localStops = null;
+        return null;
+      });
+    return this.localStops;
   }
 
   private addPlaceFromSearch(result: SearchResult): void {

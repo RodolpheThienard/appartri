@@ -21,6 +21,8 @@ export const REGIONS = {
     lineId: null,
     /** Routes kept among those types (all when absent). */
     routeFilter: null,
+    /** stops.json for the stop search (Île-de-France: the IDFM API instead). */
+    stopSearch: false,
   },
   bordeaux: {
     name: 'Bordeaux Métropole',
@@ -35,6 +37,7 @@ export const REGIONS = {
     // Not school buses (SCODI), on-demand ones (Flex') or empty runs (HLP).
     routeFilter: (route) => !/^(SCODI|Flex)|\(HLP\)/.test(route.route_long_name),
     transitSource: 'TBM GTFS (Bordeaux Métropole, Licence Ouverte) and SNCF GTFS (ODbL)',
+    stopSearch: true,
     // Trams by their station line id; the other lines prefixed by their mode, so a bus "5" is
     // never taken for Paris metro 5 (src/lib/transit-lines.ts).
     lineId: (route) =>

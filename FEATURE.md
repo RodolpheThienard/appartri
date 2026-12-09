@@ -95,7 +95,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 | MAP-03 | Isochrones around my places: max walking, cycling, driving or public transport time per place (IGN Géoplateforme BD TOPO road network; cycling: distance at the advanced settings' speed on the pedestrian network; public transport: DATA-01), drawn on the map and used for the score | V1 | done |
 | MAP-04 | Draw "I want" / "I don't want" areas on the map | V1 | done |
 | MAP-10 | Wanted / avoided area as a radius around an address or a transit stop (metro, bus, tram, RER/train) | V1 | done |
-| MAP-11 | Transit stop search outside Île-de-France (bus stops of other networks, e.g. via the national GTFS data) | V2 | todo |
+| MAP-11 | Transit stop search outside Île-de-France: the stops of the city's data pack (stops.json from its GTFS: tram, bus, train, river shuttle), searched in the extension (nothing sent) | V2 | done (Bordeaux) |
 | MAP-05 | Select neighborhoods / towns / districts | V1 | todo |
 | MAP-06 | "My criteria": max price, max price per m², min surface, min rooms, worst energy class; each optional, weighted, possibly a deal-breaker | V1 | done |
 | MAP-07 | Toggleable data layers (noise, risks, DVF prices, air, fiber, schools, green spaces): stores, noise, vibe, population density and metro / RER / tram lines done | V1 | doing |
