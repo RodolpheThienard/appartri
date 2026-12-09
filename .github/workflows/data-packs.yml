@@ -1,0 +1,52 @@
+name: Refresh the city data packs
+
+# COVER-04: on the 1st of each month, rebuilds the data packs that follow their sources monthly
+# (rail network, stations, shops, vibe: GTFS feeds and OpenStreetMap extracts, see
+# scripts/refresh-packs.sh), runs the unit tests on them and opens a pull request with the new
+# files. Nothing is published: merging the pull request, then `npm run site:publish`, does.
+# Needs the repository setting "Allow GitHub Actions to create and approve pull requests".
+on:
+  schedule:
+    - cron: '23 4 1 * *' # 1st of the month, 04:23 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: data-packs
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    name: Rebuild the packs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'osmium>=4,<5'
+      - run: npm ci
+      - run: scripts/refresh-packs.sh "$RUNNER_TEMP/packs"
+      - run: npm test
+      - name: Open a pull request when the packs changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- website/data; then echo "No change."; exit 0; fi
+          branch="data-packs/$(date -u +%Y-%m)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add website/data
+          git commit -m "Data packs of $(date -u +%Y-%m)" -m "Rebuilt by the monthly workflow (scripts/refresh-packs.sh)."
+          git push --force origin "$branch"
+          gh pr view "$branch" >/dev/null 2>&1 || gh pr create --head "$branch" --title "Data packs of $(date -u +%Y-%m)" \
+            --body "Monthly refresh of the city data packs (GTFS, OpenStreetMap). Unit tests passed on the new files. After merging: \`npm run site:publish\`, before any release that needs them."
