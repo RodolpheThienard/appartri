@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-09
+
 ### Added
 - **Stop search in Bordeaux** (MAP-11): the area search finds Bordeaux's tram, bus, TER and river shuttle stops (1,641 stops, from TBM and SNCF data), looked up in the extension itself (accents and case ignored): nothing typed is sent anywhere. New “River shuttle” kind.
 - **Main bus lines on the map** in Bordeaux: the Lianes (12 lines) in blue under the trams, with a second box shown under “Show the metro, train and tram lines”, off by default, kept in the settings file.
@@ -488,7 +490,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/RodolpheThienard/appartri/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/RodolpheThienard/appartri/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/RodolpheThienard/appartri/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/RodolpheThienard/appartri/compare/v1.3.0...v1.3.1
