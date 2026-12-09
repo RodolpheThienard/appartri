@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultProfile, type Profile } from '@/lib/profile';
+import { defaultProfile, switchCity, type Profile } from '@/lib/profile';
 import { MAX_SETTINGS_FILE_BYTES, parseSettingsFile, serializeSettings, settingsFileName } from '@/lib/settings-file';
 
 const profile: Profile = {
@@ -18,6 +18,22 @@ describe('settings file', () => {
     const text = serializeSettings(profile, '0.6.0', new Date('2026-12-01T10:00:00Z'));
     expect(JSON.parse(text)).toMatchObject({ app: 'appartri', type: 'settings', version: '0.6.0', exportedAt: '2026-12-01T10:00:00.000Z' });
     expect(parseSettingsFile(text)).toEqual({ ok: true, profile, version: '0.6.0', placements: {}, extras: {} });
+  });
+
+  it('carries every city: the current one and those put aside', () => {
+    // Paris set up, then Bordeaux picked: Paris's places, areas, criteria and map wait in `cities`.
+    const paris: Profile = { ...profile, city: 'paris', criteria: { maxPrice: { value: 400_000, dealBreaker: false, weight: 2 } } };
+    const bordeaux: Profile = {
+      ...switchCity(paris, 'bordeaux'),
+      places: [{ id: 'b', name: 'Bureau', lngLat: [-0.5755, 44.8427], maxDistanceKm: 5, dealBreaker: false, weight: 2, travel: { mode: 'bike', minutes: 20 } }],
+    };
+    const result = parseSettingsFile(serializeSettings(bordeaux, '1.4.1'));
+    expect(result).toMatchObject({ ok: true, profile: bordeaux });
+    const restored = result.ok ? result.profile : null;
+    expect(restored?.city).toBe('bordeaux');
+    expect(restored?.cities.paris).toEqual({ mapView: paris.mapView, places: paris.places, zones: paris.zones, criteria: paris.criteria });
+    // Switching back after the import gives Paris as it was.
+    expect(switchCity(restored!, 'paris')).toMatchObject({ city: 'paris', places: paris.places, zones: paris.zones, criteria: paris.criteria });
   });
 
   it('names the file after the export date', () => {
