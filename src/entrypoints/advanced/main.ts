@@ -6,7 +6,7 @@
 import '@/lib/font.css';
 import '../options/style.css';
 import { browser } from 'wxt/browser';
-import { BADGE_LINE_GROUPS, LINE_DISPLAYS, defaultAdvanced, MAX_CARD_LINES, MAX_WEIGHT_POINTS, sanitizeAdvanced, weightShares, type AdvancedSettings } from '@/lib/advanced';
+import { BADGE_LINE_GROUPS, LINE_DISPLAYS, defaultAdvanced, MAX_BIKE_KMH, MAX_CARD_LINES, MAX_WEIGHT_POINTS, MIN_BIKE_KMH, sanitizeAdvanced, weightShares, type AdvancedSettings } from '@/lib/advanced';
 import { DENSITY_LEVELS } from '@/lib/density';
 import { loadLocale, resolveLocale, t, translatePage, type Locale, type MessageKey } from '@/lib/i18n';
 import type { Profile } from '@/lib/profile';
@@ -118,6 +118,14 @@ function renderCardLines(): void {
   );
 }
 
+function renderTravel(): void {
+  $('bike-fields').replaceChildren(
+    numberField(tr('advanced.travel.bikeKmh'), profile.advanced.bikeKmh, { min: MIN_BIKE_KMH, max: MAX_BIKE_KMH, step: 0.5, id: 'bike-kmh' }, (value) => {
+      pending.bikeKmh = value;
+    }),
+  );
+}
+
 function renderVibe(): void {
   const fields: [keyof VibeScale, number, number][] = [
     ['barPoints', 10, 0.5],
@@ -163,6 +171,7 @@ function render(): void {
   renderShares();
   renderLines();
   renderCardLines();
+  renderTravel();
   renderVibe();
   renderDensity();
 }

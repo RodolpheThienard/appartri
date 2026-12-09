@@ -2,6 +2,9 @@
  * Isochrones: the area reachable from a place within a travel time.
  * - Walking or by car: IGN Géoplateforme navigation service (road network of the BD TOPO,
  *   free, no key, all of France).
+ * - Cycling: the same service has no bicycle profile, so the distance ridden in that time (at the
+ *   speed of the advanced settings) on its pedestrian network (streets, paths, cycle tracks;
+ *   no motorways).
  * - Public transport, Île-de-France only, for a weekday morning departure (the commute):
  *   - by default, estimated in the extension from the rail network (transit.ts, no key);
  *   - with the user's own free PRIM API key: Île-de-France Mobilités calculator (Navitia),
@@ -11,6 +14,7 @@
  * (`local:isochrones`, one per place) and read by the content scripts to score listings.
  */
 import { distanceKm, isPointInPolygon, isValidLngLat, type LngLat } from './geo';
+import { DEFAULT_BIKE_KMH } from './advanced';
 import type { Place, Travel, TravelMode } from './profile';
 
 export const ISOCHRONE_URL = 'https://data.geopf.fr/navigation/isochrone';
@@ -49,22 +53,36 @@ export interface Isochrone {
   estimate?: true;
 }
 
-const SERVICE_PROFILE: Record<'walk' | 'car', string> = { walk: 'pedestrian', car: 'car' };
+const SERVICE_PROFILE: Record<'walk' | 'bike' | 'car', string> = { walk: 'pedestrian', bike: 'pedestrian', car: 'car' };
+/** Longest distance the service takes (m). */
+const MAX_SERVICE_METERS = 50_000;
+
+/** Distance ridden in `minutes` at `kmh` (m), within what the service takes. */
+export function bikeMeters(minutes: number, kmh: number): number {
+  return Math.min(MAX_SERVICE_METERS, Math.round((kmh * 1000 * minutes) / 60));
+}
 
 /**
  * Average speeds used while the isochrone is not available (km/h, as the crow flies).
  * Public transport: door to door, walks and waits included.
  */
-const FALLBACK_SPEED_KMH: Record<TravelMode, number> = { walk: 4.5, car: 25, transit: 12 };
+const FALLBACK_SPEED_KMH: Record<Exclude<TravelMode, 'bike'>, number> = { walk: 4.5, car: 25, transit: 12 };
+/** Cycling: the straight line covers this share of the distance ridden (streets are not straight). */
+const BIKE_STRAIGHT_SHARE = 0.75;
 
-/** Identifies the isochrone a place needs: travel mode, time and position (to ~1 m). */
-export function isochroneKey(place: Pick<Place, 'lngLat'> & { travel: Travel }): string {
+/**
+ * Identifies the isochrone a place needs: travel mode, time and position (to ~1 m); cycling
+ * also by its speed (advanced settings), so a new speed asks for a new area.
+ */
+export function isochroneKey(place: Pick<Place, 'lngLat'> & { travel: Travel }, bikeKmh = DEFAULT_BIKE_KMH): string {
   const [lng, lat] = place.lngLat;
-  return `${place.travel.mode}|${place.travel.minutes}|${lng.toFixed(5)},${lat.toFixed(5)}`;
+  const mode = place.travel.mode === 'bike' ? `bike@${bikeKmh}` : place.travel.mode;
+  return `${mode}|${place.travel.minutes}|${lng.toFixed(5)},${lat.toFixed(5)}`;
 }
 
 /** Straight-line distance standing in for a travel time until its isochrone is known. */
-export function fallbackDistanceKm(travel: Travel): number {
+export function fallbackDistanceKm(travel: Travel, bikeKmh = DEFAULT_BIKE_KMH): number {
+  if (travel.mode === 'bike') return (bikeMeters(travel.minutes, bikeKmh) * BIKE_STRAIGHT_SHARE) / 1000;
   return (FALLBACK_SPEED_KMH[travel.mode] * travel.minutes) / 60;
 }
 
@@ -76,7 +94,7 @@ export function commuteDatetime(now: number): string {
   return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}T083000`;
 }
 
-export function isochroneUrl(lngLat: LngLat, travel: Travel, now = Date.now()): string {
+export function isochroneUrl(lngLat: LngLat, travel: Travel, now = Date.now(), bikeKmh = DEFAULT_BIKE_KMH): string {
   if (travel.mode === 'transit') {
     const params = new URLSearchParams({
       from: `${lngLat[0]};${lngLat[1]}`,
@@ -85,12 +103,13 @@ export function isochroneUrl(lngLat: LngLat, travel: Travel, now = Date.now()): 
     });
     return `${TRANSIT_ISOCHRONE_URL}?${params}`;
   }
+  const bike = travel.mode === 'bike';
   const params = new URLSearchParams({
     resource: 'bdtopo-valhalla',
     point: `${lngLat[0]},${lngLat[1]}`,
-    costType: 'time',
-    costValue: String(travel.minutes * 60),
-    timeUnit: 'second',
+    costType: bike ? 'distance' : 'time',
+    costValue: String(bike ? bikeMeters(travel.minutes, bikeKmh) : travel.minutes * 60),
+    ...(bike ? { distanceUnit: 'meter' } : { timeUnit: 'second' }),
     profile: SERVICE_PROFILE[travel.mode],
     direction: 'departure',
     geometryFormat: 'geojson',
@@ -145,18 +164,19 @@ export async function fetchIsochrone(
   signal?: AbortSignal,
   now = Date.now(),
   transitApiKey = '',
+  bikeKmh = DEFAULT_BIKE_KMH,
 ): Promise<Isochrone> {
   const transit = place.travel.mode === 'transit';
   if (transit && !transitApiKey) throw new IsochroneError('no-key', 'isochrone service: no PRIM API key');
   const init: RequestInit = transit ? { signal, headers: { apiKey: transitApiKey } } : { signal };
-  const response = await fetchImpl(isochroneUrl(place.lngLat, place.travel, now), init);
+  const response = await fetchImpl(isochroneUrl(place.lngLat, place.travel, now, bikeKmh), init);
   if (!response.ok) {
     const code = transit && (response.status === 401 || response.status === 403) ? 'key-refused' : response.status === 429 ? 'quota' : 'failed';
     throw new IsochroneError(code, `isochrone service: HTTP ${response.status}`);
   }
   const rings = parseIsochrone(await response.json());
   if (!rings) throw new IsochroneError('failed', 'isochrone service: no area in the answer');
-  return { key: isochroneKey(place), rings, at: now };
+  return { key: isochroneKey(place, bikeKmh), rings, at: now };
 }
 
 export function isInIsochrone(point: LngLat, isochrone: Pick<Isochrone, 'rings' | 'discs'>): boolean {

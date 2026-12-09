@@ -19,12 +19,12 @@ export class PlacesAreaLayer {
   constructor(private map: Map | null) {}
 
   /** `zone`: the places' area of the profile, if any. */
-  update(zone: Zone | undefined, places: readonly Place[], isochrones: Record<string, Isochrone>): void {
+  update(zone: Zone | undefined, places: readonly Place[], isochrones: Record<string, Isochrone>, bikeKmh?: number): void {
     const map = this.map;
-    const key = JSON.stringify([zone?.kind, places.map((p) => [p.id, p.lngLat, p.maxDistanceKm, p.travel]), places.map((p) => isochrones[p.id]?.key ?? '')]);
+    const key = JSON.stringify([zone?.kind, places.map((p) => [p.id, p.lngLat, p.maxDistanceKm, p.travel]), places.map((p) => isochrones[p.id]?.key ?? ''), bikeKmh]);
     if (key === this.key) return;
     this.key = key;
-    const mask = zone ? placesAreaMask(places, isochrones) : null;
+    const mask = zone ? placesAreaMask(places, isochrones, undefined, bikeKmh) : null;
     document.body.dataset.placesArea = !zone ? 'none' : mask && mask.filled > 0 ? 'drawn' : 'empty';
     if (!map) return;
     const apply = () => {

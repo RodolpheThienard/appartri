@@ -184,19 +184,19 @@ export function activeCriteria(criteria: ListingCriteria | undefined): Criterion
 }
 
 /** The listing is within the place's travel time (its isochrone; an estimate meanwhile) or distance. */
-export function reachesPlace(place: Place, point: LngLat, isochrones: Record<string, Isochrone> | undefined): boolean {
-  return placeResult(place, point, isochrones).ok;
+export function reachesPlace(place: Place, point: LngLat, isochrones: Record<string, Isochrone> | undefined, bikeKmh?: number): boolean {
+  return placeResult(place, point, isochrones, bikeKmh).ok;
 }
 
 /** In the area; the places' area needs the places (all reached) and their isochrones. */
-export function isInZone(point: LngLat, zone: Zone, around: { places: readonly Place[]; isochrones?: Record<string, Isochrone> } = { places: [] }): boolean {
+export function isInZone(point: LngLat, zone: Zone, around: { places: readonly Place[]; isochrones?: Record<string, Isochrone>; bikeKmh?: number } = { places: [] }): boolean {
   switch (zone.shape.type) {
     case 'polygon':
       return isPointInPolygon(point, zone.shape.ring);
     case 'circle':
       return distanceKm(point, zone.shape.center) <= zone.shape.radiusKm;
     case 'places':
-      return around.places.length > 0 && around.places.every((place) => reachesPlace(place, point, around.isochrones));
+      return around.places.length > 0 && around.places.every((place) => reachesPlace(place, point, around.isochrones, around.bikeKmh));
   }
 }
 
@@ -249,17 +249,18 @@ function placeResult(
   place: Place,
   point: LngLat,
   isochrones: Record<string, Isochrone> | undefined,
+  bikeKmh?: number,
 ): { reason: Reason; sub: number; ok: boolean } {
   if (place.travel) {
     const isochrone = isochrones?.[place.id];
-    if (isochrone && isochrone.key === isochroneKey({ lngLat: place.lngLat, travel: place.travel })) {
+    if (isochrone && isochrone.key === isochroneKey({ lngLat: place.lngLat, travel: place.travel }, bikeKmh)) {
       const ok = isInIsochrone(point, isochrone);
       const { mode, minutes } = place.travel;
       return { reason: { type: 'place-travel', name: place.name, mode, minutes, ok, dealBreaker: place.dealBreaker }, sub: ok ? 1 : 0, ok };
     }
   }
   // Straight line: the place's max distance, or its travel time at an average speed.
-  const max = place.travel ? fallbackDistanceKm(place.travel) : place.maxDistanceKm;
+  const max = place.travel ? fallbackDistanceKm(place.travel, bikeKmh) : place.maxDistanceKm;
   const distance = distanceKm(point, place.lngLat);
   const ok = distance <= max;
   return {
@@ -369,7 +370,7 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
   const activeZones = zones.filter((z) => z.shape.type !== 'places' || places.length > 0);
   const includeZones = activeZones.filter((z) => z.kind === 'include');
   if (includeZones.length > 0) {
-    const inside = includeZones.find((z) => isInZone(point, z, { places, isochrones: context.isochrones }));
+    const inside = includeZones.find((z) => isInZone(point, z, { places, isochrones: context.isochrones, bikeKmh: context.advanced?.bikeKmh }));
     if (inside) reasons.push({ type: 'zone-inside', name: inside.name });
     else {
       reasons.push({ type: 'zone-outside-all' });
@@ -377,7 +378,7 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
     }
   }
   for (const zone of activeZones.filter((z) => z.kind === 'exclude')) {
-    if (isInZone(point, zone, { places, isochrones: context.isochrones })) {
+    if (isInZone(point, zone, { places, isochrones: context.isochrones, bikeKmh: context.advanced?.bikeKmh })) {
       reasons.push({ type: 'zone-excluded', name: zone.name });
       dealBreakerFailed = true;
     }
@@ -386,7 +387,7 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
   // Places: weighted distance / travel time score. Shown before the listing criteria.
   const placeReasons: Reason[] = [];
   for (const place of places) {
-    const { reason, sub, ok } = placeResult(place, point, context.isochrones);
+    const { reason, sub, ok } = placeResult(place, point, context.isochrones, context.advanced?.bikeKmh);
     placeReasons.push(reason);
     if (!ok && place.dealBreaker) dealBreakerFailed = true;
     weighted += sub * points(place.weight);

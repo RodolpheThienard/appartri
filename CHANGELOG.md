@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Cycling time** for places (“Cycling time” in “Measured in”): the area reachable by bike is drawn on the map and scores the listings like the other travel times (“under 20 min by bike”). IGN's service has no bicycle profile, so the area is the distance ridden in that time on its pedestrian network (streets, paths, cycle tracks; no motorways), at **15 km/h** on average by default, a speed you can change on the advanced settings page (new “Cycling” section). Privacy notice updated.
+
 ## [1.3.1] - 2026-12-09
 
 ### Fixed

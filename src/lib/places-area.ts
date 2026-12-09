@@ -21,9 +21,9 @@ function circleBox(center: LngLat, km: number): Box {
 }
 
 /** Bounding box of what a place reaches (its isochrone when current, else its distance circle). */
-export function placeBox(place: Place, isochrones: Record<string, Isochrone> | undefined): Box {
+export function placeBox(place: Place, isochrones: Record<string, Isochrone> | undefined, bikeKmh?: number): Box {
   const isochrone = place.travel ? isochrones?.[place.id] : undefined;
-  if (place.travel && isochrone && isochrone.key === isochroneKey({ lngLat: place.lngLat, travel: place.travel })) {
+  if (place.travel && isochrone && isochrone.key === isochroneKey({ lngLat: place.lngLat, travel: place.travel }, bikeKmh)) {
     const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
     const grow = ([w, s, e, n]: Box) => {
       box[0] = Math.min(box[0], w);
@@ -35,7 +35,7 @@ export function placeBox(place: Place, isochrones: Record<string, Isochrone> | u
     for (const [lng, lat, meters] of isochrone.discs ?? []) grow(circleBox([lng, lat], meters / 1000));
     if (Number.isFinite(box[0])) return box;
   }
-  return circleBox(place.lngLat, place.travel ? fallbackDistanceKm(place.travel) : place.maxDistanceKm);
+  return circleBox(place.lngLat, place.travel ? fallbackDistanceKm(place.travel, bikeKmh) : place.maxDistanceKm);
 }
 
 export interface PlacesAreaMask {
@@ -55,9 +55,9 @@ export interface PlacesAreaMask {
  * only their own cells), then the cells every place painted are kept: testing every cell against
  * every disc of a public transport area took seconds.
  */
-export function placesAreaMask(places: readonly Place[], isochrones: Record<string, Isochrone> | undefined, maxSide = 300): PlacesAreaMask | null {
+export function placesAreaMask(places: readonly Place[], isochrones: Record<string, Isochrone> | undefined, maxSide = 300, bikeKmh?: number): PlacesAreaMask | null {
   if (places.length === 0) return null;
-  const box = places.map((place) => placeBox(place, isochrones)).reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
+  const box = places.map((place) => placeBox(place, isochrones, bikeKmh)).reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
   if (box[0] >= box[2] || box[1] >= box[3]) return null;
   const [west, north] = toMercator([box[0], box[3]]);
   const [east, south] = toMercator([box[2], box[1]]);
@@ -103,11 +103,11 @@ export function placesAreaMask(places: readonly Place[], isochrones: Record<stri
   for (const place of places) {
     reached.fill(0);
     const isochrone = place.travel ? isochrones?.[place.id] : undefined;
-    if (place.travel && isochrone && isochrone.key === isochroneKey({ lngLat: place.lngLat, travel: place.travel })) {
+    if (place.travel && isochrone && isochrone.key === isochroneKey({ lngLat: place.lngLat, travel: place.travel }, bikeKmh)) {
       for (const [lng, lat, meters] of isochrone.discs ?? []) paintCircle([lng, lat], meters);
       for (const ring of isochrone.rings) paintRing(ring);
     } else {
-      paintCircle(place.lngLat, (place.travel ? fallbackDistanceKm(place.travel) : place.maxDistanceKm) * 1000);
+      paintCircle(place.lngLat, (place.travel ? fallbackDistanceKm(place.travel, bikeKmh) : place.maxDistanceKm) * 1000);
     }
     for (let i = 0; i < counts.length; i++) counts[i] = counts[i]! + reached[i]!;
   }

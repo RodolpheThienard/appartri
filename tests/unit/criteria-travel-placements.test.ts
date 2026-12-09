@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { defaultAdvanced } from '@/lib/advanced';
 import { describeReason } from '@/lib/badge';
 import type { LngLat } from '@/lib/geo';
 import {
@@ -104,6 +105,26 @@ describe('isochrones', () => {
     expect(url.searchParams.get('profile')).toBe('car');
     expect(url.searchParams.get('costValue')).toBe('1200');
     expect(url.searchParams.get('point')).toBe('2.35,48.85');
+  });
+
+  it('asks for a cycling area as the distance ridden on the pedestrian network, keyed by its speed', () => {
+    const bike = { mode: 'bike' as const, minutes: 20 };
+    const url = new URL(isochroneUrl([2.35, 48.85], bike, 0, 18));
+    expect(url.searchParams.get('profile')).toBe('pedestrian');
+    expect(url.searchParams.get('costType')).toBe('distance');
+    expect(url.searchParams.get('distanceUnit')).toBe('meter');
+    expect(url.searchParams.get('costValue')).toBe('6000');
+    expect(url.searchParams.has('timeUnit')).toBe(false);
+    // Capped at what the service takes (50 km).
+    expect(new URL(isochroneUrl([2.35, 48.85], { mode: 'bike', minutes: 90 }, 0, 35)).searchParams.get('costValue')).toBe('50000');
+    // A new speed is a new area; the default is 15 km/h.
+    const place = { lngLat: [2.35, 48.85] as LngLat, travel: bike };
+    expect(isochroneKey(place, 18)).not.toBe(isochroneKey(place, 15));
+    expect(isochroneKey(place)).toBe(isochroneKey(place, 15));
+    expect(isochroneKey({ ...place, travel: { mode: 'walk', minutes: 20 } }, 18)).toBe(isochroneKey({ ...place, travel: { mode: 'walk', minutes: 20 } }));
+    // Straight line meanwhile: 3/4 of the distance ridden.
+    expect(fallbackDistanceKm(bike)).toBeCloseTo(3.75);
+    expect(fallbackDistanceKm(bike, 20)).toBeCloseTo(5);
   });
 
   it('fetches and keys an isochrone, and fails on service errors', async () => {
@@ -281,6 +302,15 @@ describe('scoring with travel times', () => {
     const stale = scoreListing(at(JUSSIEU), context({ w: { ...iso, key: 'car|15|0,0' } }));
     expect(stale.reasons[0]!.type).toBe('place');
   });
+
+  it('scores a cycling place with the area of the current speed only', () => {
+    const cyclist: Place = { ...work, travel: { mode: 'bike', minutes: 15 } };
+    const bikeIso: Isochrone = { key: isochroneKey({ lngLat: work.lngLat, travel: cyclist.travel! }, 18), rings, at: 1 };
+    const withSpeed = (kmh: number) => ({ places: [cyclist], zones: [], thresholds: DEFAULT_THRESHOLDS, isochrones: { w: bikeIso }, advanced: { ...defaultAdvanced(), bikeKmh: kmh } });
+    expect(scoreListing(at(JUSSIEU), withSpeed(18)).reasons[0]).toMatchObject({ type: 'place-travel', mode: 'bike', minutes: 15, ok: true });
+    // Another speed: the stored area is stale, the straight line stands in.
+    expect(scoreListing(at(JUSSIEU), withSpeed(15)).reasons[0]).toMatchObject({ type: 'place', maxDistanceKm: fallbackDistanceKm(cyclist.travel!, 15) });
+  });
 });
 
 describe('listings placed by hand', () => {
@@ -386,6 +416,8 @@ describe('badge texts', () => {
     expect(describeReason({ type: 'place-travel', name: 'Work', mode: 'walk', minutes: 15, ok: true, dealBreaker: false }, 'en')).toBe(
       'Work: under 15 min on foot',
     );
+    expect(describeReason({ type: 'place-travel', name: 'Work', mode: 'bike', minutes: 20, ok: true, dealBreaker: false }, 'en')).toBe('Work: under 20 min by bike');
+    expect(describeReason({ type: 'place-travel', name: 'Travail', mode: 'bike', minutes: 20, ok: true, dealBreaker: false }, 'fr')).toBe('Travail : moins de 20 min à vélo');
     expect(describeReason({ type: 'place-travel', name: 'Travail', mode: 'car', minutes: 20, ok: false, dealBreaker: false }, 'fr')).toBe(
       'Travail : plus de 20 min en voiture',
     );

@@ -92,7 +92,7 @@ The ordered plan of what comes next is in [ROADMAP.md](ROADMAP.md).
 |---|---|---|---|
 | MAP-01 | Full-screen options page with a map (MapLibre + IGN tiles) | V1 | done |
 | MAP-02 | "My places" (work, daycare…) from an address search or dropped on the map, with a max distance (straight line for now; transport mode and travel time come with DATA-01) | V1 | done |
-| MAP-03 | Isochrones around my places: max walking, driving or public transport time per place (IGN Géoplateforme BD TOPO road network; public transport: DATA-01), drawn on the map and used for the score | V1 | done |
+| MAP-03 | Isochrones around my places: max walking, cycling, driving or public transport time per place (IGN Géoplateforme BD TOPO road network; cycling: distance at the advanced settings' speed on the pedestrian network; public transport: DATA-01), drawn on the map and used for the score | V1 | done |
 | MAP-04 | Draw "I want" / "I don't want" areas on the map | V1 | done |
 | MAP-10 | Wanted / avoided area as a radius around an address or a transit stop (metro, bus, tram, RER/train) | V1 | done |
 | MAP-11 | Transit stop search outside Île-de-France (bus stops of other networks, e.g. via the national GTFS data) | V2 | todo |

@@ -26,6 +26,7 @@ describe('advanced settings', () => {
       density: { residential: 500, urban: 8000, dense: 15000, veryDense: 30000 },
       lines: { location: 'more', zones: 'main', places: 'main', criteria: 'main', shops: 'main', noise: 'more', vibe: 'more', amenities: 'main', stations: 'main', nearbyShops: 'more', markets: 'more', nearbyAmenities: 'more', energy: 'more', market: 'more', risks: 'never', density: 'never' },
       cardLines: 3,
+      bikeKmh: 15,
     });
     // An older profile gets them, and scores as before.
     expect(sanitizeProfile({ criteria }).advanced).toEqual(defaultAdvanced());
@@ -54,6 +55,11 @@ describe('advanced settings', () => {
     expect(sanitizeAdvanced({ version: 5, cardLines: 0 }).cardLines).toBe(1);
     expect(sanitizeAdvanced({ version: 5, cardLines: 7.6 }).cardLines).toBe(8);
     expect(sanitizeAdvanced({ version: 5, cardLines: 'x' }).cardLines).toBe(3);
+    // Cycling speed: 5 to 35 km/h, by half km/h; settings saved before it get 15.
+    expect(sanitizeAdvanced({ version: 5 }).bikeKmh).toBe(15);
+    expect(sanitizeAdvanced({ version: 5, bikeKmh: 2 }).bikeKmh).toBe(5);
+    expect(sanitizeAdvanced({ version: 5, bikeKmh: 99 }).bikeKmh).toBe(35);
+    expect(sanitizeAdvanced({ version: 5, bikeKmh: 18.3 }).bikeKmh).toBe(18.5);
   });
 
   it('hide the risks of settings saved with their former default (version 4), keep other choices', () => {

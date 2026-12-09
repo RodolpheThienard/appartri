@@ -36,11 +36,12 @@ export interface Place {
 }
 
 /**
- * Travel modes: walking and driving (IGN service, everywhere in France), public transport
- * (Île-de-France Mobilités service, Île-de-France only, needs the user's free PRIM API key).
+ * Travel modes: walking, cycling and driving (IGN service, everywhere in France; cycling as a
+ * distance on the pedestrian network at the speed of the advanced settings), public transport
+ * (estimate from the city's network, or the PRIM calculator in Île-de-France with a key).
  */
-export type TravelMode = 'walk' | 'car' | 'transit';
-export const TRAVEL_MODES: readonly TravelMode[] = ['walk', 'car', 'transit'];
+export type TravelMode = 'walk' | 'bike' | 'car' | 'transit';
+export const TRAVEL_MODES: readonly TravelMode[] = ['walk', 'bike', 'car', 'transit'];
 
 export interface Travel {
   mode: TravelMode;

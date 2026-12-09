@@ -54,6 +54,8 @@ export class Editor {
   /** The places' area (zone of shape `places`), drawn from the stored reachable areas. */
   private placesArea: PlacesAreaLayer;
   private storedIsochrones: Record<string, Isochrone> = {};
+  /** Cycling speed (advanced settings, edited on their own page). */
+  private bikeKmh: number;
 
   constructor(
     private profile: Profile,
@@ -91,6 +93,8 @@ export class Editor {
     this.mountSearchBoxes();
     if (map) this.bindMap(map);
     this.isochrones = new IsochroneManager(map, () => this.renderPlaceStatuses());
+    this.bikeKmh = profile.advanced.bikeKmh;
+    this.isochrones.setBikeKmh(this.bikeKmh);
     this.placesArea = new PlacesAreaLayer(map);
     // "Only where all my places are reachable": a wanted area of shape `places` (listed in My areas too).
     const toggle = $<HTMLInputElement>('places-zone-toggle');
@@ -107,6 +111,15 @@ export class Editor {
     watchIsochrones(setIsochrones);
     this.render();
     void this.isochrones.sync(profile.places);
+  }
+
+  /** New cycling speed (advanced settings): cycling areas computed again, status lines updated. */
+  setBikeKmh(kmh: number): void {
+    if (kmh === this.bikeKmh) return;
+    this.bikeKmh = kmh;
+    this.isochrones.setBikeKmh(kmh);
+    this.updatePlacesArea();
+    this.renderPlaceStatuses();
   }
 
   /** Waits for a click on the map to place a listing (opened from a badge's "Place on map"). */
@@ -329,6 +342,7 @@ export class Editor {
       this.profile.zones.find((z) => z.shape.type === 'places'),
       this.profile.places,
       this.storedIsochrones,
+      this.bikeKmh,
     );
     const toggle = $<HTMLInputElement>('places-zone-toggle');
     toggle.checked = this.profile.zones.some((z) => z.shape.type === 'places');
@@ -425,11 +439,12 @@ export class Editor {
         const name = el('input', { type: 'text', value: place.name, maxLength: 80 });
         name.addEventListener('change', () => this.updatePlace(place.id, { name: name.value.trim() || place.name }));
 
-        // Straight-line distance, or travel time (walking / driving) with its isochrone.
+        // Straight-line distance, or travel time (walking / cycling / driving / public transport) with its isochrone.
         const measure = el('select', { className: 'measure' });
         const measureKeys: Record<TravelMode | 'straight', MessageKey> = {
           straight: 'options.places.straight',
           walk: 'options.places.walk',
+          bike: 'options.places.bike',
           car: 'options.places.car',
           transit: 'options.places.transit',
         };
@@ -529,7 +544,9 @@ export class Editor {
     } as const;
     for (const line of document.querySelectorAll<HTMLElement>('[data-isochrone-status]')) {
       const status = this.isochrones.status(line.dataset.isochroneStatus!);
-      line.textContent = status ? t(this.locale, keys[status]) : '';
+      const bike = this.profile.places.find((p) => p.id === line.dataset.isochroneStatus)?.travel?.mode === 'bike';
+      // Cycling: the speed it was computed at, changed on the advanced settings page.
+      line.textContent = !status ? '' : bike && status === 'ready' ? t(this.locale, 'options.places.isochroneReadyBike', { kmh: this.bikeKmh }) : t(this.locale, keys[status]);
       line.classList.toggle('error', status !== undefined && !['loading', 'ready', 'estimated'].includes(status));
       line.dataset.state = status ?? '';
     }

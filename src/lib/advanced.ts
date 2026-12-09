@@ -33,9 +33,14 @@ export interface AdvancedSettings {
   lines: Record<BadgeLineGroup, LineDisplay>;
   /** Lines a result card shows before "Show all", the most important first (the listing page shows all). */
   cardLines: number;
+  /** Average cycling speed (km/h) for places measured by cycling time. */
+  bikeKmh: number;
 }
 
 export const DEFAULT_CARD_LINES = 3;
+export const DEFAULT_BIKE_KMH = 15;
+export const MIN_BIKE_KMH = 5;
+export const MAX_BIKE_KMH = 35;
 export const MAX_CARD_LINES = 30;
 
 export const MAX_WEIGHT_POINTS = 100;
@@ -62,6 +67,7 @@ export function defaultAdvanced(): AdvancedSettings {
       density: 'never',
     } as AdvancedSettings['lines'],
     cardLines: DEFAULT_CARD_LINES,
+    bikeKmh: DEFAULT_BIKE_KMH,
   };
 }
 
@@ -113,7 +119,8 @@ export function sanitizeAdvanced(input: unknown): AdvancedSettings {
     for (const group of BADGE_LINE_GROUPS) lines[group] = a.hiddenLines.includes(group) ? (a.unselectedLines === 'hide' ? 'never' : 'more') : 'main';
   }
   const cardLines = Math.round(num(a.cardLines, 1, MAX_CARD_LINES, DEFAULT_CARD_LINES));
-  return { version: ADVANCED_VERSION, weights, vibe, density, lines, cardLines };
+  const bikeKmh = Math.round(num(a.bikeKmh, MIN_BIKE_KMH, MAX_BIKE_KMH, DEFAULT_BIKE_KMH) * 2) / 2;
+  return { version: ADVANCED_VERSION, weights, vibe, density, lines, cardLines, bikeKmh };
 }
 
 /** Points of an importance level (1 low, 2 medium, 3 high). */

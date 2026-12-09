@@ -63,7 +63,7 @@ English and French. Open source (noncommercial license): https://github.com/Rodo
 Vous cherchez un appartement à Paris ou en Île-de-France ? Appartri ajoute une note à chaque annonce de SeLoger, Leboncoin et Bien'ici, calculée selon ce qui compte pour vous et ce que les portails ne montrent pas.
 
 <b>Vos critères, sur une carte</b>
-• Vos lieux (travail, école, famille) avec un temps maximum à pied, en voiture ou en transports, dessiné en zone accessible
+• Vos lieux (travail, école, famille) avec un temps maximum à pied, à vélo, en voiture ou en transports, dessiné en zone accessible
 • Les secteurs qui vous plaisent : autour d'une adresse ou d'une station, ou dessinés à la main
 • L'annonce elle-même : budget, prix au m², surface, pièces, classe énergie
 • Autour : supermarchés par taille et gamme de prix, boulangeries, marchés, parcs, pharmacies, médecins, sport, cinémas, bibliothèques…

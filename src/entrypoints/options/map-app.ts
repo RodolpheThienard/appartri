@@ -78,6 +78,7 @@ export function startMap(profile: Profile, locale: Locale): MapViews {
     if (JSON.stringify(next.advanced) === advanced) return;
     advanced = JSON.stringify(next.advanced);
     setAdvanced(next.advanced, gradients);
+    editor.setBikeKmh(next.advanced.bikeKmh);
   });
 
   // Opened from a badge's "Place on map" or "Shops around": the listing is in the URL hash.

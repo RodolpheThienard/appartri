@@ -8,6 +8,7 @@
  */
 import { getPagePack, pageJson } from '@/lib/data-pack';
 import type { GeoJSONSource, Map } from 'maplibre-gl';
+import { DEFAULT_BIKE_KMH } from '@/lib/advanced';
 import { fetchIsochrone, IsochroneError, isochroneKey, type Isochrone, type IsochroneErrorCode } from '@/lib/isochrone';
 import type { Place } from '@/lib/profile';
 import { loadIsochrones, loadPrimApiKey, savePrimApiKey, saveIsochrones } from '@/lib/storage';
@@ -35,6 +36,9 @@ export class IsochroneManager {
   private ready: Promise<void>;
   private apiKey = '';
   private network: Promise<TransitNetwork | null> | null = null;
+  /** Cycling speed (advanced settings): part of a cycling area's key. */
+  private bikeKmh = DEFAULT_BIKE_KMH;
+  private synced = false;
 
   constructor(
     private map: Map | null,
@@ -105,11 +109,20 @@ export class IsochroneManager {
     return !isochrone || (isochrone.estimate === true && this.primKey !== '');
   }
 
+  /** New cycling speed: the cycling areas are computed again. */
+  setBikeKmh(kmh: number): void {
+    if (kmh === this.bikeKmh) return;
+    this.bikeKmh = kmh;
+    // Before the first sync the places are not known yet (syncing none would drop every area).
+    if (this.synced) void this.sync(this.places);
+  }
+
   /** Brings the stored isochrones in line with the places: drops old ones, fetches missing ones. */
   async sync(places: Place[]): Promise<void> {
     this.places = places;
+    this.synced = true;
     await this.ready;
-    const wanted = new globalThis.Map(places.filter(hasTravel).map((p) => [p.id, isochroneKey(p)]));
+    const wanted = new globalThis.Map(places.filter(hasTravel).map((p) => [p.id, isochroneKey(p, this.bikeKmh)]));
 
     let changed = false;
     for (const id of Object.keys(this.isochrones)) {
@@ -140,7 +153,7 @@ export class IsochroneManager {
     if (this.running) return;
     const place = this.places.filter(hasTravel).find((p) => this.needsWork(p));
     if (!place) return;
-    const key = isochroneKey(place);
+    const key = isochroneKey(place, this.bikeKmh);
     const controller = new AbortController();
     this.running = { id: place.id, key, controller };
     this.statuses.set(place.id, { key, status: 'loading' });
@@ -167,7 +180,7 @@ export class IsochroneManager {
 
   /** Area of a place, and the status to show. Throws on network / service errors (abort included). */
   private async compute(place: TravelPlace, signal: AbortSignal): Promise<{ isochrone?: Isochrone; status: IsochroneStatus }> {
-    if (place.travel.mode !== 'transit') return { isochrone: await fetchIsochrone(place, fetch, signal), status: 'ready' };
+    if (place.travel.mode !== 'transit') return { isochrone: await fetchIsochrone(place, fetch, signal, Date.now(), '', this.bikeKmh), status: 'ready' };
 
     let primError: IsochroneStatus | undefined;
     if (this.primKey) {

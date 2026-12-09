@@ -10,7 +10,7 @@ Appartri has no account, no tracking and no server of its own. It works in your 
 
 On SeLoger, Leboncoin and Bien'ici, Appartri reads the page you are viewing to score its listings. It does not store or send the pages. Only the details below go to public data services, each to compute what you asked for:
 
-- IGN Géoplateforme (French national mapping agency): the text typed in the address search; the district, town and postcode shown on a listing; a street or station named in a listing's text, with its postcode; the position and travel time of your places; the map area displayed (map tiles).
+- IGN Géoplateforme (French national mapping agency): the text typed in the address search; the district, town and postcode shown on a listing; a street or station named in a listing's text, with its postcode; the position and travel time of your places (cycling: the distance ridden in that time); the map area displayed (map tiles).
 - ADEME (energy ratings open data): a listing's position; to find its address, its surface, energy rating and postcode with the portal's approximate position.
 - IGN API Carto (cadastre): a listing's position, for a listing for sale.
 - Etalab DVF (property sales records): the cadastral section of that position.
