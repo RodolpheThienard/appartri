@@ -59,10 +59,12 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
     case 'vibe-unknown':
       return 'vibe';
     case 'shops-around':
+    case 'around-unknown':
       return 'nearbyShops';
     case 'market-nearby':
       return 'markets';
     case 'density':
+    case 'density-unknown':
       return 'density';
     case 'energy-records':
       return 'energy';
@@ -278,6 +280,10 @@ export function describeReason(reason: Reason, locale: Locale): string {
         ? t(locale, 'badge.marketNearbyDays', { name, days: marketDaysText(reason.days, locale), minutes: reason.minutes })
         : t(locale, 'badge.marketNearby', { name, minutes: reason.minutes });
     }
+    case 'around-unknown':
+      return t(locale, 'badge.aroundUnknown');
+    case 'density-unknown':
+      return t(locale, 'badge.densityUnknown');
     case 'density':
       return t(locale, 'badge.density', {
         density: formatNumber(locale, Math.round(reason.perKm2 / 100) * 100, 0),

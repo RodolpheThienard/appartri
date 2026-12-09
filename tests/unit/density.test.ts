@@ -77,7 +77,11 @@ describe('density in the badge', () => {
     expect(describeReason(result.reasons.at(-1)!, 'fr')).toBe('Densité 24 300 hab./km² (dense)');
   });
 
-  it('is left out where there is no map', () => {
-    expect(scoreListing(listing, context, { density: { status: 'outside' } }).reasons.some((r) => r.type === 'density')).toBe(false);
+  it('says there is no data where there is no map (coverage notice), shops around too', () => {
+    const result = scoreListing(listing, context, { density: { status: 'outside' }, shopsSummary: { status: 'outside' } });
+    expect(result.reasons.some((r) => r.type === 'density')).toBe(false);
+    expect(result.reasons).toEqual(expect.arrayContaining([{ type: 'density-unknown' }, { type: 'around-unknown' }]));
+    expect(describeReason({ type: 'density-unknown' }, 'en')).toBe('Population density: no data here (outside the chosen city)');
+    expect(describeReason({ type: 'around-unknown' }, 'fr')).toBe('Commerces, parcs et activités autour : pas de données ici (hors de la ville choisie)');
   });
 });

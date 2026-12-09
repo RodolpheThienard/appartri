@@ -114,6 +114,10 @@ export type Reason =
   | { type: 'market-nearby'; name: string; minutes: number; days?: number }
   /** Population density around the listing (information only). */
   | { type: 'density'; perKm2: number; level: DensityLevel }
+  /** No shops, parks or activities data where the listing is (outside the chosen city's pack). */
+  | { type: 'around-unknown' }
+  /** No population density data where the listing is. */
+  | { type: 'density-unknown' }
   /** Energy ratings recorded in the building (information only, exact positions). */
   | ({ type: 'energy-records' } & EnergySummary)
   /** Flats sold nearby, and the listing's price per m² against them (information only, listings for sale). */
@@ -296,6 +300,8 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
       result.reasons.push({ type: 'market-nearby', name: market.name, minutes: Math.max(1, Math.round(walkMinutes(market.meters))), ...(market.days ? { days: market.days } : {}) });
     }
   }
+  // Coverage notice: no shops data where the listing is (outside the chosen city).
+  if (nearby.shopsSummary?.status === 'outside' && result.score !== null) result.reasons.push({ type: 'around-unknown' });
   // Parks, health, sport, culture around: information, kinds already in the criterion left out.
   if (nearby.shopsSummary?.status === 'found' && nearby.shopsSummary.amenities && result.score !== null) {
     const checked = new Set<string>(context.criteria?.amenities?.value.kinds ?? []);
@@ -322,6 +328,8 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
   // Population density: information at the end, whenever something was scored.
   if (nearby.density?.status === 'found' && result.score !== null) {
     result.reasons.push({ type: 'density', perKm2: nearby.density.perKm2, level: densityLevel(nearby.density.perKm2, context.advanced?.density) });
+  } else if (nearby.density?.status === 'outside' && result.score !== null) {
+    result.reasons.push({ type: 'density-unknown' });
   }
   return result;
 }
