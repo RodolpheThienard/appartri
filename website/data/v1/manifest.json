@@ -1,7 +1,7 @@
 {
   "packs": {
     "bordeaux": {
-      "date": "2026-12-08",
+      "date": "2026-12-09",
       "files": {
         "density.json": {
           "size": 244,
@@ -27,6 +27,10 @@
           "size": 92465,
           "sha256": "72bb2b05198d26ac640a8c9a6cdd739e0cc1da3b4ae5942a937b6e374c6282c7"
         },
+        "shops.json": {
+          "size": 73498,
+          "sha256": "ce9d29df0e8c0d39002bee79b3d0742436a167f5f350e10eeae53386d93a8c5f"
+        },
         "stations.json": {
           "size": 5980,
           "sha256": "149cf99e2c5162a775ba867d7e1269741cf11e00c49f8c1f4eef2ac265b52684"
@@ -34,6 +38,18 @@
         "transit.json": {
           "size": 16352,
           "sha256": "ad95f47daa6cd82459ded7345ec1273d977695c9da0ea3fadfc7a04f2a3bc423"
+        },
+        "vibe-late.png": {
+          "size": 1115,
+          "sha256": "a25c8a99e990928323532e99bf25f27016c6bb072af51602b2ee8cea52a938fe"
+        },
+        "vibe.json": {
+          "size": 223,
+          "sha256": "9df2c46bbae394f94adc1b712ee8d41371a21e71162e269859cb63ff689a7c6b"
+        },
+        "vibe.png": {
+          "size": 7704,
+          "sha256": "333a2f2325dc33d89a5d8eb833424f7fe4edce29a3114c1b2d9ef02f8c85904b"
         }
       }
     },

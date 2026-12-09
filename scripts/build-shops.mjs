@@ -185,7 +185,7 @@ for (const [i, { x, y, label, category, days, hours, radius }] of found.entries(
 const data = {
   v: 2,
   delta: true,
-  date: (json.osm3s?.timestamp_osm_base ?? new Date().toISOString()).slice(0, 10),
+  date: (json.osm3s?.timestamp_osm_base || new Date().toISOString()).slice(0, 10),
   source: PACK === 'idf' ? '© OpenStreetMap contributors (ODbL); Paris market days: Ville de Paris, Marchés découverts (ODbL)' : '© OpenStreetMap contributors (ODbL)',
   categories: CATEGORIES,
   origin: origin.map((v) => v / 1e5),
@@ -197,5 +197,5 @@ const data = {
 mkdirSync(dirname(OUTPUT), { recursive: true });
 writeFileSync(OUTPUT, JSON.stringify(data));
 const counts = CATEGORIES.map((name, i) => `${name} ${found.filter((s) => s.category === i).length}`).join(', ');
-console.log(`Paris markets: ${matched} matched in OSM, ${added} added; markets with days: ${markets.filter(([, days]) => days).length} of ${found.filter((s) => s.category === MARKET).length}`);
+if (PACK === 'idf') console.log(`Paris markets: ${matched} matched in OSM, ${added} added; markets with days: ${markets.filter(([, days]) => days).length} of ${found.filter((s) => s.category === MARKET).length}`);
 console.log(`${data.date}: ${found.length} shops (${counts}), ${names.length} names → ${OUTPUT} (${Math.round(JSON.stringify(data).length / 1024)} KB)`);

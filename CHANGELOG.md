@@ -7,7 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ## [Unreleased]
 
 ### Added
-- **Bordeaux** in the city choice (COVER-09): tram A to F, TER and river shuttles for public transport times and the transit map, tram stations for the station criterion (lines in their TBM colors), Bordeaux Métropole's 2024 noise maps (roads, railways, Mérignac airport; day and night), population density. Shops, markets, activities and the vibe map are missing for now. Stop search does not send the typed text to Île-de-France Mobilités outside Paris, and the PRIM key applies to Paris · Île-de-France only.
+- **Bordeaux** in the city choice (COVER-09): tram A to F, TER and river shuttles for public transport times and the transit map, tram stations for the station criterion (lines in their TBM colors), Bordeaux Métropole's 2024 noise maps (roads, railways, Mérignac airport; day and night), population density, shops, markets and activities (OpenStreetMap: 2,869 places) and the vibe map. Stop search does not send the typed text to Île-de-France Mobilités outside Paris, and the PRIM key applies to Paris · Île-de-France only.
 - **City data packs** (COVER-04): each city's data (shops, stations, rail network, noise, vibe and density maps) is downloaded from the Appartri website when the city is picked, with its progress above the settings, instead of being shipped in the extension; files are checked (SHA-256) and kept in the browser, so it works offline afterwards. Newer data is looked for after an update and at most once a month. The extension package goes from 1.9 MB to about 0.7 MB. Privacy notice updated: the website only receives the name of the city whose data is downloaded.
 
 ### Changed
