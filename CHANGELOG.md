@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-09
+
 ### Added
 - **Cycling time** for places (“Cycling time” in “Measured in”): the area reachable by bike is drawn on the map and scores the listings like the other travel times (“under 20 min by bike”). IGN's service has no bicycle profile, so the area is the distance ridden in that time on its pedestrian network (streets, paths, cycle tracks; no motorways), at **15 km/h** on average by default, a speed you can change on the advanced settings page (new “Cycling” section). Privacy notice updated.
 
@@ -469,7 +471,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/RodolpheThienard/appartri/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/RodolpheThienard/appartri/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/RodolpheThienard/appartri/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/RodolpheThienard/appartri/compare/v1.2.0...v1.2.1
