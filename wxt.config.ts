@@ -3,6 +3,8 @@ import { join, relative } from 'node:path';
 import { defineConfig } from 'wxt';
 // @ts-expect-error plain JavaScript build helper, no types
 import { badgeMessages } from './scripts/lib/badge-messages.mjs';
+// @ts-expect-error plain JavaScript build helper, no types
+import { maplibreWorker } from './scripts/lib/maplibre-worker.mjs';
 
 /**
  * Firefox add-on ID. Must never change: Firefox ties the installed add-on and its stored
@@ -33,7 +35,8 @@ export default defineConfig({
   // panel: options/map-app.ts).
   vite: () => ({
     // Badge texts only in the content scripts (src/lib/badge-i18n.ts).
-    plugins: [badgeMessages(import.meta.dirname)],
+    // MapLibre's worker without script loading (scripts/lib/maplibre-worker.mjs).
+    plugins: [badgeMessages(import.meta.dirname), maplibreWorker()],
     // No modulepreload polyfill: every supported Firefox has modulepreload.
     build: { chunkSizeWarningLimit: 1500, modulePreload: { polyfill: false } },
     // Dev server: only scan our sources (not the portal pages saved under tests/fixtures).
