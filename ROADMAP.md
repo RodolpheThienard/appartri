@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes next for Appartri, in order. Current version: **1.4.1**.
+What comes next for Appartri, in order. Current version: **1.5.0**.
 
 The major versions follow where the extension works:
 
@@ -86,7 +86,12 @@ Done when: 1.0 is installable from AMO and the CI warns when a portal changes it
 - **1.1.1 – 1.1.4** — **Lighter**: the settings panel is usable in ~170 ms instead of ~700 ms (the map library loads after it), only the language shown is loaded, Latin-only font, badge texts shipped once.
 - **1.2** — **City choice** (COVER-10): a welcome screen asks the city on first run, a selector switches later, and each city keeps its own places, areas, criteria and map position (Paris available, the ten V2 cities shown as coming). **Start over** on the advanced page (erase everything, back to the first run); confirmations asked in the page; shops, markets and activities off the map by default.
 
-### 1.3+ — Richer Paris (next)
+### 1.3 – 1.5 (released)
+- **1.3** — **City data packs** (COVER-04): each city's data downloaded from the website when it is picked; **Bordeaux** available (trams, TER, shops, noise, vibe, density). 1.3.1: TBM buses in the travel time estimate, walking-only area far from any stop.
+- **1.4** — **Cycling time** to your places (IGN, speed on the advanced page). 1.4.1: faster public transport estimate.
+- **1.5** — **Stop search in Bordeaux** (MAP-11), **main bus lines (Lianes)** on the map (off by default), **coverage notice** (COVER-05), data packs rebuilt every month in CI.
+
+### 1.6+ — Richer Paris (next)
 In order of value for a Paris search; the order follows feedback.
 1. **Criteria on the new data** (SCORE-08): at most X % above the nearby sales, no high risk, energy bill under a limit.
 2. **Schools** (DATA-11): nearest school by level, catchment where published (Paris).
@@ -102,9 +107,9 @@ Done when: a Paris listing answers the questions people check by hand (price, sc
 ### 2.0 — Ten cities
 Goal: a listing in Lyon, Marseille, Toulouse, Nice, Nantes, Montpellier, Strasbourg, Bordeaux, Lille or Rennes gets the same badge as a Paris one (COVER-09).
 1. **Open the cities** in the city choice (COVER-10, done in 1.2): set them available in `src/lib/cities.ts` as their data arrives. **Bordeaux** first (1.3).
-2. **City data packs** (COVER-04, done in 1.3): each city's data downloaded from the website when it is picked, so the extension does not grow (it went from 1.9 MB to ~0.7 MB). Next: build them in CI.
-3. Per city: public transport estimate (urban GTFS), shops and activities (OSM), noise (agglomeration noise maps), vibe and density, transit stop search (MAP-11).
-4. **Coverage notice** (COVER-05): the badge says when a criterion has no data where the listing is.
+2. **City data packs** (COVER-04, done in 1.3): each city's data downloaded from the website when it is picked, so the extension does not grow (it went from 1.9 MB to ~0.7 MB); rebuilt every month in CI (1.5).
+3. Per city: public transport estimate (urban GTFS), shops and activities (OSM), noise (agglomeration noise maps), vibe and density, transit stop search (MAP-11, Bordeaux in 1.5).
+4. ~~**Coverage notice** (COVER-05)~~: the badge says when a criterion has no data where the listing is (1.5).
 
 Done when: every V1 criterion works in the ten cities.
 
