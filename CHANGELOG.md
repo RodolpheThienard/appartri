@@ -6,6 +6,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Stop search in Bordeaux** (MAP-11): the area search finds Bordeaux's tram, bus, TER and river shuttle stops (1,641 stops, from TBM and SNCF data), looked up in the extension itself (accents and case ignored): nothing typed is sent anywhere. New “River shuttle” kind.
+- **Main bus lines on the map** in Bordeaux: the Lianes (12 lines) in blue under the trams, with a second box shown under “Show the metro, train and tram lines”, off by default, kept in the settings file.
+- **“No data here” in the badge** (COVER-05): for a listing outside the chosen city's data, the shops and activities nearby and the density lines say there is no data there, like the grocery stores, stations and public transport already did.
+
+### Changed
+- **Paris shops and vibe** refreshed with the OpenStreetMap data of 7 December (27,066 shops and activities).
+- City data packs are now rebuilt every month from their sources (GTFS feeds, OpenStreetMap extracts) by the project's CI.
+
+### Fixed
+- The add-on validator's two “Unsafe call to import” warnings: the map library's script loading, never used by Appartri, is left out of the extension. The station name on the transit map is no longer a map popup (one more validator warning gone).
+
 ## [1.4.1] - 2026-12-09
 
 ### Changed
