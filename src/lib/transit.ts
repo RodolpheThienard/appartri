@@ -12,7 +12,7 @@
  * station reached in time (radius: the time left).
  */
 import type { DataFile } from './data-pack';
-import { distanceKm, isPointInPolygon, type LngLat } from './geo';
+import { distanceKm, isPointInPolygon, METERS_PER_DEGREE_LAT, type LngLat } from './geo';
 import type { Disc } from './isochrone';
 
 export interface TransitLine {
@@ -114,7 +114,9 @@ function buildGraph(network: TransitNetwork): Graph {
   const cell = ([lng, lat]: LngLat) => [Math.floor(lng * 70), Math.floor(lat * 110)];
   stations.forEach((p, i) => {
     const key = cell(p).join();
-    cells.set(key, [...(cells.get(key) ?? []), i]);
+    const list = cells.get(key);
+    if (list) list.push(i);
+    else cells.set(key, [i]);
   });
   stations.forEach((p, i) => {
     const [cx, cy] = cell(p);
@@ -224,11 +226,37 @@ export function estimateTransitIsochrone(network: TransitNetwork, origin: LngLat
     const left = Math.min(max - t, MAX_WALK);
     if (left >= 60) discs.push({ center: graph.stations[i]!, radius: walkMeters(left) });
   });
-  // Drop circles inside bigger ones (most of them near the place).
+  // Drop circles inside bigger ones (most of them near the place), biggest first. A circle can
+  // only be inside a kept one whose center is closer than that one's radius: station circles
+  // (at most MAX_WALK) are looked up in a grid of cells a bit wider than that, the few bigger
+  // ones (the walk from the place) are all tried.
   discs.sort((a, b) => b.radius - a.radius);
   const kept: typeof discs = [];
+  const big: typeof discs = [];
+  const reach = walkMeters(MAX_WALK);
+  // Cells of `reach` and a margin (degrees of longitude shrink away from the place's latitude).
+  const cellLat = (reach * 1.1) / METERS_PER_DEGREE_LAT;
+  const cellLng = cellLat / Math.cos((origin[1] * Math.PI) / 180);
+  const grid = new Map<string, typeof discs>();
+  const cellOf = ([lng, lat]: LngLat) => [Math.floor(lng / cellLng), Math.floor(lat / cellLat)] as const;
+  const inside = (d: (typeof discs)[number], k: (typeof discs)[number]) =>
+    // The north–south gap alone rules most pairs out before the full distance.
+    Math.abs(k.center[1] - d.center[1]) * METERS_PER_DEGREE_LAT + d.radius <= k.radius && distanceKm(k.center, d.center) * 1000 + d.radius <= k.radius;
   for (const d of discs) {
-    if (!kept.some((k) => distanceKm(k.center, d.center) * 1000 + d.radius <= k.radius)) kept.push(d);
+    const [cx, cy] = cellOf(d.center);
+    let covered = big.some((k) => inside(d, k));
+    for (let dx = -1; dx <= 1 && !covered; dx++) {
+      for (let dy = -1; dy <= 1 && !covered; dy++) covered = (grid.get(`${cx + dx},${cy + dy}`) ?? []).some((k) => inside(d, k));
+    }
+    if (covered) continue;
+    kept.push(d);
+    if (d.radius > reach) big.push(d);
+    else {
+      const key = `${cx},${cy}`;
+      const list = grid.get(key);
+      if (list) list.push(d);
+      else grid.set(key, [d]);
+    }
   }
   return kept.map((d): Disc => [d.center[0], d.center[1], Math.round(d.radius)]);
 }

@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Changed
+- **Faster public transport areas**: the estimate is about 6 times quicker (about 15 ms instead of 100 ms for a 45-minute area in Paris or Bordeaux, same result), and a listing is checked against such an area about twice as fast.
+
 ## [1.4.0] - 2026-12-09
 
 ### Added

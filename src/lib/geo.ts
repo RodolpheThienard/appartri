@@ -5,6 +5,12 @@ export type LngLat = [number, number];
 const EARTH_RADIUS_KM = 6371.0088;
 
 /** Great-circle distance in kilometers. */
+/**
+ * Meters per degree of latitude. A great-circle distance is never shorter than its north–south
+ * part, so `|Δlat| × this` above a limit rules a pair out without the full formula.
+ */
+export const METERS_PER_DEGREE_LAT = (EARTH_RADIUS_KM * 1000 * Math.PI) / 180;
+
 export function distanceKm([lng1, lat1]: LngLat, [lng2, lat2]: LngLat): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);

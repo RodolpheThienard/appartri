@@ -13,7 +13,7 @@
  * Fetched by the settings page when a place gets a travel time, stored locally
  * (`local:isochrones`, one per place) and read by the content scripts to score listings.
  */
-import { distanceKm, isPointInPolygon, isValidLngLat, type LngLat } from './geo';
+import { distanceKm, isPointInPolygon, isValidLngLat, METERS_PER_DEGREE_LAT, type LngLat } from './geo';
 import { DEFAULT_BIKE_KMH } from './advanced';
 import type { Place, Travel, TravelMode } from './profile';
 
@@ -182,7 +182,8 @@ export async function fetchIsochrone(
 export function isInIsochrone(point: LngLat, isochrone: Pick<Isochrone, 'rings' | 'discs'>): boolean {
   return (
     isochrone.rings.some((ring) => isPointInPolygon(point, ring)) ||
-    (isochrone.discs ?? []).some(([lng, lat, meters]) => distanceKm(point, [lng, lat]) * 1000 <= meters)
+    // The north–south gap alone rules most discs out before the full distance.
+    (isochrone.discs ?? []).some(([lng, lat, meters]) => Math.abs(point[1] - lat) * METERS_PER_DEGREE_LAT <= meters && distanceKm(point, [lng, lat]) * 1000 <= meters)
   );
 }
 
