@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
 ### Added
 - **Bordeaux** in the city choice (COVER-09): tram A to F, TER and river shuttles for public transport times and the transit map, tram stations for the station criterion (lines in their TBM colors), Bordeaux Métropole's 2024 noise maps (roads, railways, Mérignac airport; day and night), population density, shops, markets and activities (OpenStreetMap: 2,869 places) and the vibe map. Stop search does not send the typed text to Île-de-France Mobilités outside Paris, and the PRIM key applies to Paris · Île-de-France only.
 - **City data packs** (COVER-04): each city's data (shops, stations, rail network, noise, vibe and density maps) is downloaded from the Appartri website when the city is picked, with its progress above the settings, instead of being shipped in the extension; files are checked (SHA-256) and kept in the browser, so it works offline afterwards. Newer data is looked for after an update and at most once a month. The extension package goes from 1.9 MB to about 0.7 MB. Privacy notice updated: the website only receives the name of the city whose data is downloaded.
@@ -459,7 +461,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/RodolpheThienard/appartri/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/RodolpheThienard/appartri/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/RodolpheThienard/appartri/compare/v1.1.4...v1.2.0
 [1.1.4]: https://github.com/RodolpheThienard/appartri/compare/v1.1.3...v1.1.4
