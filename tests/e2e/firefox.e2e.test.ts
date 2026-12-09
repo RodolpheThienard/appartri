@@ -537,7 +537,7 @@ describe('Extension on Firefox', () => {
       expect(rounded(result.profile.places)).toEqual(rounded(stored.places));
       expect(rounded(result.profile.zones)).toEqual(rounded(stored.zones));
       // The other preferences too (what the map shows, closed sections); not the caches nor the PRIM key.
-      expect(Object.keys(result.extras).sort()).toEqual(['collapsedSections', 'showAmenities', 'showDensity', 'showMarkets', 'showNoise', 'showStores', 'showTransit', 'showVibe']);
+      expect(Object.keys(result.extras).sort()).toEqual(['collapsedSections', 'showAmenities', 'showBuses', 'showDensity', 'showMarkets', 'showNoise', 'showStores', 'showTransit', 'showVibe']);
       expect(readFileSync(resolve(DOWNLOAD_DIR, exported()[0]!), 'utf8')).not.toMatch(/prim|isochrones|geocodeCache|listingLocations/i);
       expect(await status().getText()).toContain(exported()[0]!);
     });
