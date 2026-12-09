@@ -116,6 +116,7 @@
   "options.places.isochroneLoading": "Computing the area reachable in that time…",
   "options.places.isochroneReady": "Reachable area shown on the map.",
   "options.places.isochroneEstimated": "Estimated from the rail network (metro, RER, train, tram; average weekday-morning waits; buses not included). Add a PRIM API key for exact times.",
+  "options.places.isochroneEstimatedCity": "Estimated from the city's tram and train lines (average weekday-morning waits; buses not included).",
   "options.places.isochroneOutside": "Public transport times cover only the area of the chosen city: a straight line at average speed is used.",
   "options.places.isochroneError": "Reachable area unavailable for now: a straight line at average speed is used meanwhile.",
   "options.places.isochroneKeyRefused": "PRIM refused this API key: check it. The rail network estimate is used meanwhile.",

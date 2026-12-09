@@ -41,6 +41,12 @@ const WALK_SPEED = 1.25;
 const DETOUR = 1.25;
 /** Longest walk to the first station or from the last one (s). */
 export const MAX_WALK = 20 * 60;
+/**
+ * A place with no station within walking distance but one within this distance (m) is still in
+ * the network's area (a suburb between tram lines, buses not in the network): its area is the
+ * walk alone. Farther, it is outside the city's network.
+ */
+const NETWORK_AREA = 15_000;
 /** Changing stations on foot: up to this distance (m). */
 const TRANSFER_DISTANCE = 500;
 /** Reaching the platform, each time a line is boarded (s). */
@@ -201,13 +207,17 @@ export function stationTimes(network: TransitNetwork, origin: LngLat, maxSeconds
 
 /**
  * Area reachable from `origin` within `minutes` by public transport (estimate), as discs;
- * null outside the network (no station within walking distance).
+ * the walk alone when no station is within walking distance (but one is in the network's area),
+ * null outside the network.
  */
 export function estimateTransitIsochrone(network: TransitNetwork, origin: LngLat, minutes: number): Disc[] | null {
   const max = minutes * 60;
-  const times = stationTimes(network, origin, max);
-  if (!times) return null;
   const graph = buildGraph(network);
+  const times = stationTimes(network, origin, max);
+  if (!times) {
+    const near = graph.stations.some((station) => distanceKm(origin, station) * 1000 <= NETWORK_AREA);
+    return near ? [[origin[0], origin[1], Math.round(walkMeters(max))]] : null;
+  }
   // Walking all the way, then from each station reached with time left.
   const discs: { center: LngLat; radius: number }[] = [{ center: origin, radius: walkMeters(max) }];
   times.forEach((t, i) => {

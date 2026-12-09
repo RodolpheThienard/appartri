@@ -521,7 +521,7 @@ export class Editor {
     const keys = {
       loading: 'options.places.isochroneLoading',
       ready: 'options.places.isochroneReady',
-      estimated: 'options.places.isochroneEstimated',
+      estimated: getPagePack() === 'idf' ? 'options.places.isochroneEstimated' : 'options.places.isochroneEstimatedCity',
       outside: 'options.places.isochroneOutside',
       failed: 'options.places.isochroneError',
       'key-refused': 'options.places.isochroneKeyRefused',

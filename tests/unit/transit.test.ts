@@ -148,6 +148,13 @@ describe('Bordeaux network', () => {
     expect(discs.some(([lng, lat, r]) => Math.hypot((lng + 0.5562) * 79_000, (lat - 44.8259) * 111_000) <= r)).toBe(true);
   });
 
+  it('gives the walk alone far from the tram but inside the network area, nothing outside it', () => {
+    // Saint-Médard-en-Jalles: no tram stop within 20 min on foot (buses are not in the network).
+    const minutes = 30;
+    expect(estimateTransitIsochrone(bordeaux, [-0.7186, 44.8961], minutes)).toEqual([[-0.7186, 44.8961, 1800]]);
+    expect(estimateTransitIsochrone(bordeaux, [4.835, 45.76], minutes)).toBeNull();
+  });
+
   it('is light', () => {
     expect(readFileSync(resolve(import.meta.dirname, '../../website/data/v1/bordeaux/transit.json')).length).toBeLessThan(60_000);
   });
