@@ -5,7 +5,7 @@
  * "station of my lines" criterion, the lines picked stand out and the others fade.
  */
 import { pageJson } from '@/lib/data-pack';
-import { Popup, type Map as MapLibre, type MapLayerMouseEvent } from 'maplibre-gl';
+import { Marker, type Map as MapLibre, type MapLayerMouseEvent } from 'maplibre-gl';
 import { browser } from 'wxt/browser';
 import { lineLogo, LINE_LOGO_STYLE } from '@/lib/line-logos';
 import { sanitizeStations, STATIONS_PATH, type StationData, type StationLine } from '@/lib/stations';
@@ -22,6 +22,8 @@ export class TransitLayer {
   private picked: StationLine[] = [];
   private stations: StationData | null = null;
   private loading: Promise<boolean> | null = null;
+  /** Name and lines of the clicked station. */
+  private label: Marker | null = null;
 
   constructor(private map: MapLibre | null) {
     const box = $<HTMLInputElement>('show-transit');
@@ -44,6 +46,10 @@ export class TransitLayer {
 
   private async show(show: boolean): Promise<void> {
     this.shown = show;
+    if (!show) {
+      this.label?.remove();
+      this.label = null;
+    }
     const map = this.map;
     if (!map) return;
     if (show && !(await this.load(map))) {
@@ -127,7 +133,14 @@ export class TransitLayer {
     const station = this.stations?.stations[Number(feature?.properties?.i)];
     if (!station || !this.stations) return;
     const lines = (station.slice(3) as number[]).map((i) => this.stations!.lines[i] as StationLine);
-    const content = el('div', { className: 'station-popup' }, el('div', { className: 'line-logos' }, ...lines.map((line) => lineLogo(document, line))), el('b', {}, String(station[2])));
-    new Popup({ closeButton: false, offset: 8 }).setLngLat([station[0] as number, station[1] as number]).setDOMContent(content).addTo(map);
+    const content = el('div', { className: 'store-popup station-popup' }, el('div', { className: 'line-logos' }, ...lines.map((line) => lineLogo(document, line))), el('b', {}, String(station[2])));
+    // A marker, not MapLibre's Popup (its setHTML brings innerHTML code into the package); a click closes it.
+    this.label?.remove();
+    const label = new Marker({ element: content, anchor: 'bottom', offset: [0, -8] }).setLngLat([station[0] as number, station[1] as number]).addTo(map);
+    this.label = label;
+    content.addEventListener('click', () => {
+      label.remove();
+      if (this.label === label) this.label = null;
+    });
   }
 }
