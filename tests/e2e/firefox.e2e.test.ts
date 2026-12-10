@@ -961,7 +961,8 @@ describe('Extension on Firefox', () => {
 
     it('turns a listing criterion on from the settings', async () => {
       const criterion = (css: string) => driver.findElement(By.css(`[data-criterion="maxPrice"] ${css}`));
-      expect(await driver.findElements(By.css('#criteria-list [data-criterion]'))).toHaveLength(5);
+      // Five read from the listing, three checked online on the listing page (SCORE-08).
+      expect(await driver.findElements(By.css('#criteria-list [data-criterion]'))).toHaveLength(8);
       await clickInSidebar(await criterion('input[type="checkbox"]'));
       const value = await criterion('[data-role="value"]');
       await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', value);
@@ -970,6 +971,17 @@ describe('Extension on Firefox', () => {
       await clickInSidebar(await criterion('.actions input[type="checkbox"]'));
       await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.maxPrice?.dealBreaker === true, 10_000);
       expect((await readStoredProfile(driver)).criteria).toEqual({ maxPrice: { value: 1400, dealBreaker: true, weight: 2 } });
+    });
+
+    it('turns the risks criterion on, refusing medium risks too', async () => {
+      const card = (css: string) => driver.findElement(By.css(`[data-criterion="risks"] ${css}`));
+      await clickInSidebar(await card('input[type="checkbox"]'));
+      const refused = await card('select[data-role="value"]');
+      await driver.executeScript('arguments[0].scrollIntoView({ block: "center" }); arguments[0].value = "medium"; arguments[0].dispatchEvent(new Event("change"))', refused);
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.risks?.value === 'medium', 10_000);
+      expect((await readStoredProfile(driver)).criteria.risks).toEqual({ value: 'medium', dealBreaker: false, weight: 2 });
+      await clickInSidebar(await card('input[type="checkbox"]'));
+      await driver.wait(async () => (await readStoredProfile(driver))?.criteria?.risks === undefined, 10_000);
     });
 
     it('scores listings on criteria alone, without locating them', async () => {

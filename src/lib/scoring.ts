@@ -50,7 +50,9 @@ import {
   type CriterionKey,
   type EnergyClass,
   type ListingCriteria,
+  type OnlineCriterionKey,
   type Place,
+  type RiskLimit,
   type Profile,
   type TravelMode,
   type Zone,
@@ -120,10 +122,23 @@ export type Reason =
   | { type: 'density-unknown' }
   /** Energy ratings recorded in the building (information only, exact positions). */
   | ({ type: 'energy-records' } & EnergySummary)
-  /** Flats sold nearby, and the listing's price per m² against them (information only, listings for sale). */
-  | ({ type: 'market' } & MarketSummary)
-  /** Risks known at the position (information only); `approximate`: around the estimated position. */
-  | { type: 'risks'; risks: Risk[]; approximate: boolean }
+  /**
+   * Flats sold nearby, and the listing's price per m² against them (listings for sale). Information
+   * only, unless the price criterion is set (SCORE-08): then `limit` (max % above), `ok`, `dealBreaker`.
+   */
+  | ({ type: 'market' } & MarketSummary & { limit?: number; ok?: boolean; dealBreaker?: boolean })
+  /**
+   * Risks known at the position; `approximate`: around the estimated position. Information only,
+   * unless the risks criterion is set: then `limit` (lowest level refused), `ok`, `dealBreaker`.
+   */
+  | { type: 'risks'; risks: Risk[]; approximate: boolean; limit?: RiskLimit; ok?: boolean; dealBreaker?: boolean }
+  /** Yearly energy bill (€) the building's records estimate: of the listing's own flat (`own`), else for its surface. */
+  | { type: 'energy-bill'; bill: number; own: boolean; limit: number; ok: boolean; dealBreaker: boolean }
+  /**
+   * An online criterion not checked: on a result card (`card`, open the listing), still asked
+   * (`pending`), the listing's exact address unknown (`approximate`, energy bill), or no answer (`none`).
+   */
+  | { type: 'online-unknown'; key: OnlineCriterionKey; why: 'card' | 'pending' | 'approximate' | 'none'; dealBreaker: boolean }
   /** Position from the building of a matching energy rating (`exact`: matched on the consumption figure). */
   | { type: 'location-dpe'; address: string; exact: boolean }
   | { type: 'zone-inside'; name: string }
@@ -157,7 +172,10 @@ export function needsLocation(context: Pick<Profile, 'places' | 'zones'> & { cri
     context.criteria?.amenities !== undefined ||
     context.criteria?.stations !== undefined ||
     context.criteria?.noise !== undefined ||
-    context.criteria?.vibe !== undefined
+    context.criteria?.vibe !== undefined ||
+    context.criteria?.marketGap !== undefined ||
+    context.criteria?.risks !== undefined ||
+    context.criteria?.energyBill !== undefined
   );
 }
 
@@ -180,6 +198,10 @@ export interface Nearby {
   market?: MarketLookup;
   /** Information only: risks at the position. */
   risks?: RisksLookup;
+  /** Scored on the listing page: the online sources (sales, risks, energy ratings) are asked there only. */
+  listingPage?: boolean;
+  /** Online answers still awaited (listing page). */
+  pending?: readonly ('market' | 'risks' | 'energy')[];
 }
 
 /** Criteria the user turned on. */
@@ -312,17 +334,17 @@ export function scoreListing(listing: Listing, context: ScoringContext, nearby: 
     if (items.length) result.reasons.push({ type: 'amenities-around', items });
   }
   // Recorded energy ratings of the building: information, exact positions only.
-  if (nearby.energy?.status === 'found' && nearby.energy.building && result.score !== null && listing.location && !listing.location.approximate) {
+  if (nearby.energy?.status === 'found' && nearby.energy.building && result.score !== null && listing.location && !listing.location.approximate && !context.criteria?.energyBill) {
     const summary = summarizeDpe(nearby.energy.building, listing);
     if (summary) result.reasons.push({ type: 'energy-records', ...summary });
   }
   // Price per m² against the sales nearby: information, listings for sale.
-  if (nearby.market?.status === 'found' && result.score !== null && isForSale(listing)) {
+  if (nearby.market?.status === 'found' && result.score !== null && isForSale(listing) && !context.criteria?.marketGap) {
     const summary = summarizeMarket(nearby.market.sales, listing);
     if (summary) result.reasons.push({ type: 'market', ...summary });
   }
   // Risks at the position: information.
-  if (nearby.risks?.status === 'found' && result.score !== null && listing.location) {
+  if (nearby.risks?.status === 'found' && result.score !== null && listing.location && !context.criteria?.risks) {
     result.reasons.push({ type: 'risks', risks: nearby.risks.risks, approximate: listing.location.approximate });
   }
   // Population density: information at the end, whenever something was scored.
@@ -520,7 +542,95 @@ function scoreCriteria(listing: Listing, context: ScoringContext, nearby: Nearby
       totalWeight += points(vibe.weight);
     }
   }
+  // Online criteria (SCORE-08): checked on the listing page, where the sources are asked.
+  for (const item of onlineResults(listing, criteria, nearby)) {
+    reasons.push(item.reason);
+    if (item.sub === null) {
+      if (item.uncertain) uncertain = true;
+      continue;
+    }
+    if (!item.ok && item.dealBreaker) dealBreakerFailed = true;
+    weighted += item.sub * points(item.weight);
+    totalWeight += points(item.weight);
+  }
   return finish(listing.location, reorder(reasons, placeReasons), weighted, totalWeight, dealBreakerFailed, uncertain, thresholds);
+}
+
+type OnlineResult = { reason: Reason; weight: 1 | 2 | 3; dealBreaker: boolean } & ({ sub: number; ok: boolean } | { sub: null; uncertain: boolean });
+
+/** Lowest risk level refused, and the levels it refuses. */
+const REFUSED: Record<RiskLimit, readonly string[]> = { high: ['high'], medium: ['high', 'medium'] };
+
+/**
+ * The online criteria the user set: price against the sales nearby (listings for sale only), risks
+ * at the address, energy bill of the building's records (exact positions only). Not known: a line
+ * saying why; a deal-breaker then keeps the listing page from green (not a result card, where the
+ * sources are never asked).
+ */
+function onlineResults(listing: Listing, criteria: ListingCriteria | undefined, nearby: Nearby): OnlineResult[] {
+  const results: OnlineResult[] = [];
+  const unknown = (key: OnlineCriterionKey, criterion: { weight: 1 | 2 | 3; dealBreaker: boolean }, source: 'market' | 'risks' | 'energy', why?: 'approximate' | 'none'): OnlineResult => {
+    const reason: Reason = {
+      type: 'online-unknown',
+      key,
+      why: !nearby.listingPage ? 'card' : (why ?? (nearby.pending?.includes(source) ? 'pending' : 'none')),
+      dealBreaker: criterion.dealBreaker,
+    };
+    return { reason, sub: null, uncertain: nearby.listingPage === true && criterion.dealBreaker, weight: criterion.weight, dealBreaker: criterion.dealBreaker };
+  };
+  const marketGap = criteria?.marketGap;
+  // A rental: the sales say nothing about it.
+  if (marketGap && isForSale(listing)) {
+    const summary = nearby.listingPage && nearby.market?.status === 'found' ? summarizeMarket(nearby.market.sales, listing) : null;
+    if (summary?.gap === undefined) results.push(unknown('marketGap', marketGap, 'market'));
+    else {
+      const ok = summary.gap <= marketGap.value;
+      results.push({
+        reason: { type: 'market', ...summary, limit: marketGap.value, ok, dealBreaker: marketGap.dealBreaker },
+        sub: overLimit(summary.gap, marketGap.value, 25),
+        ok,
+        weight: marketGap.weight,
+        dealBreaker: marketGap.dealBreaker,
+      });
+    }
+  }
+  const risks = criteria?.risks;
+  if (risks) {
+    if (!nearby.listingPage || nearby.risks?.status !== 'found' || !listing.location) results.push(unknown('risks', risks, 'risks'));
+    else {
+      const ok = !nearby.risks.risks.some(([, level]) => REFUSED[risks.value].includes(level));
+      results.push({
+        reason: { type: 'risks', risks: nearby.risks.risks, approximate: listing.location.approximate, limit: risks.value, ok, dealBreaker: risks.dealBreaker },
+        sub: ok ? 1 : 0,
+        ok,
+        weight: risks.weight,
+        dealBreaker: risks.dealBreaker,
+      });
+    }
+  }
+  const energyBill = criteria?.energyBill;
+  if (energyBill) {
+    const exact = listing.location && !listing.location.approximate;
+    const building = nearby.energy?.status === 'found' ? nearby.energy.building : null;
+    const summary = nearby.listingPage && exact && building ? summarizeDpe(building, listing) : null;
+    const own = summary?.match?.cost;
+    const bill = own ?? summary?.cost?.perYear;
+    if (bill === undefined) {
+      results.push(unknown('energyBill', energyBill, 'energy', nearby.listingPage && !exact ? 'approximate' : undefined));
+    } else {
+      const ok = bill <= energyBill.value;
+      results.push({
+        reason: { type: 'energy-bill', bill, own: own !== undefined, limit: energyBill.value, ok, dealBreaker: energyBill.dealBreaker },
+        sub: overLimit(bill, energyBill.value, energyBill.value * 0.5),
+        ok,
+        weight: energyBill.weight,
+        dealBreaker: energyBill.dealBreaker,
+      });
+    }
+    // The building's records stay an information line.
+    if (summary) results.push({ reason: { type: 'energy-records', ...summary }, sub: null, uncertain: false, weight: energyBill.weight, dealBreaker: false });
+  }
+  return results;
 }
 
 /** Areas, then places, then listing criteria. */
@@ -539,7 +649,10 @@ function reorder(reasons: Reason[], placeReasons: Reason[]): Reason[] {
     r.type === 'noise' ||
     r.type === 'noise-unknown' ||
     r.type === 'vibe' ||
-    r.type === 'vibe-unknown';
+    r.type === 'vibe-unknown' ||
+    ((r.type === 'market' || r.type === 'risks') && r.ok !== undefined) ||
+    r.type === 'energy-bill' ||
+    r.type === 'online-unknown';
   return [...reasons.filter((r) => !isCriterion(r)), ...placeReasons, ...reasons.filter(isCriterion)];
 }
 

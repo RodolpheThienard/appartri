@@ -68,10 +68,14 @@ export function badgeLineGroup(reason: Reason): BadgeLineGroup | null {
       return 'density';
     case 'energy-records':
       return 'energy';
+    case 'energy-bill':
+    case 'online-unknown':
+      return 'criteria';
+    // A criterion (SCORE-08) when it has a verdict, else information.
     case 'market':
-      return 'market';
+      return reason.ok === undefined ? 'market' : 'criteria';
     case 'risks':
-      return 'risks';
+      return reason.ok === undefined ? 'risks' : 'criteria';
     default:
       return null;
   }
@@ -322,18 +326,30 @@ export function describeReason(reason: Reason, locale: Locale): string {
         Math.abs(reason.gap) < 3
           ? t(locale, 'badge.marketInLine')
           : t(locale, reason.gap > 0 ? 'badge.marketAbove' : 'badge.marketBelow', { gap: Math.abs(reason.gap) });
-      return `${base} ${t(locale, 'badge.marketListing', { perM2: money(reason.perM2), gap })}`;
+      const text = `${base} ${t(locale, 'badge.marketListing', { perM2: money(reason.perM2), gap })}`;
+      if (reason.ok === undefined) return text;
+      const verdict = t(locale, reason.ok ? 'badge.marketWithin' : 'badge.marketOver', { limit: reason.limit ?? 0 });
+      return withDealBreaker(`${text} ${verdict}`, !reason.ok, reason.dealBreaker === true, locale);
     }
+    case 'energy-bill': {
+      const params = { bill: formatNumber(locale, reason.bill, 0), limit: formatNumber(locale, reason.limit, 0) };
+      const text = t(locale, reason.own ? 'badge.energyBillOwn' : 'badge.energyBill', params);
+      return withDealBreaker(reason.ok ? text : t(locale, 'badge.criterionNotMet', { text }), !reason.ok, reason.dealBreaker, locale);
+    }
+    case 'online-unknown':
+      return t(locale, `badge.onlineUnknown.${reason.why}` as BadgeKey, { name: t(locale, `badge.criterionName.${reason.key}` as BadgeKey) });
     case 'risks': {
       const intro = t(locale, reason.approximate ? 'badge.risksAround' : 'badge.risksAt');
-      if (reason.risks.length === 0) return `${intro} ${t(locale, 'badge.risksNone')}`;
+      const verdict = (text: string) =>
+        reason.ok === undefined ? text : withDealBreaker(reason.ok ? text : t(locale, 'badge.criterionNotMet', { text }), !reason.ok, reason.dealBreaker === true, locale);
+      if (reason.risks.length === 0) return verdict(`${intro} ${t(locale, 'badge.risksNone')}`);
       const list = reason.risks
         .map(([kind, level]) => {
           const name = t(locale, `badge.risk.${kind}` as BadgeKey);
           return level === 'known' ? name : `${name} (${t(locale, `badge.riskLevel.${level}` as BadgeKey)})`;
         })
         .join(', ');
-      return `${intro} ${list}.`;
+      return reason.ok === undefined ? `${intro} ${list}.` : verdict(`${intro} ${list}`);
     }
     case 'zone-inside':
       return t(locale, 'badge.zoneInside', { name: reason.name });

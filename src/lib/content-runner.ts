@@ -210,18 +210,34 @@ export async function runContentScript(site: SiteAdapter): Promise<void> {
     const summary = wantSummary ? cached(summaries, densityKey(point), () => send({ type: 'shops-summary', lngLat: point }) as Promise<ShopsSummaryResponse>) : undefined;
     // Recorded energy ratings: on the listing page only (one request, not one per result card),
     // where the building is known (exact position).
-    const exact = detail && point && listing.location && !listing.location.approximate && lines.energy !== 'never';
+    // Also asked for the criteria that need them, whatever the lines shown (SCORE-08).
+    const criteria = profile.criteria;
+    const exact = detail && point && listing.location && !listing.location.approximate && (lines.energy !== 'never' || criteria.energyBill);
     const energy = exact ? cached(energies, energyKey(point), () => send({ type: 'energy-at', lngLat: point }) as Promise<EnergyAtResponse>) : undefined;
     // Sales nearby (listings for sale) and risks: on the listing page only, like the energy ratings.
-    const market = detail && point && isForSale(listing) && lines.market !== 'never' ? cached(markets, sectionKey(point), () => send({ type: 'market-at', lngLat: point }) as Promise<MarketAtResponse>) : undefined;
-    const risks = detail && point && lines.risks !== 'never' ? cached(riskReports, risksKey(point), () => send({ type: 'risks-at', lngLat: point }) as Promise<RisksAtResponse>) : undefined;
+    const market = detail && point && isForSale(listing) && (lines.market !== 'never' || criteria.marketGap) ? cached(markets, sectionKey(point), () => send({ type: 'market-at', lngLat: point }) as Promise<MarketAtResponse>) : undefined;
+    const risks = detail && point && (lines.risks !== 'never' || criteria.risks) ? cached(riskReports, risksKey(point), () => send({ type: 'risks-at', lngLat: point }) as Promise<RisksAtResponse>) : undefined;
     // Shipped data answers at once; online information (energy ratings, sales, risks) is added when it comes.
     if ([store, shops, amenities, station, noise, vibe, density, summary].includes('pending')) return { result: PENDING, key: `${baseKey}|nearby-pending` };
     const answer = <T,>(state: Lookup<T> | undefined): T | undefined => (state === 'failed' || state === 'pending' ? undefined : state);
     const found = (state: Lookup<unknown> | undefined) => (state && state !== 'failed' ? JSON.stringify(state) : '');
     const key = `${baseKey}|${storeKey}|${foodKey}|${placesKey}|${stationKey}|${found(noise)}|${found(vibe)}|${found(density)}|${found(summary)}|${found(energy)}|${found(market)}|${found(risks)}`;
     return {
-      result: scoreListing(listing, context, { store: answer(store), shops: answer(shops), amenities: answer(amenities), stations: answer(station), noise: answer(noise), vibe: answer(vibe), density: answer(density), shopsSummary: answer(summary), energy: answer(energy), market: answer(market), risks: answer(risks) }),
+      result: scoreListing(listing, context, {
+        store: answer(store),
+        shops: answer(shops),
+        amenities: answer(amenities),
+        stations: answer(station),
+        noise: answer(noise),
+        vibe: answer(vibe),
+        density: answer(density),
+        shopsSummary: answer(summary),
+        energy: answer(energy),
+        market: answer(market),
+        risks: answer(risks),
+        listingPage: detail,
+        pending: (['market', 'risks', 'energy'] as const).filter((_, i) => [market, risks, energy][i] === 'pending'),
+      }),
       key,
     };
   };

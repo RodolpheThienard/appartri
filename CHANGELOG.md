@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+### Added
+- **Three new criteria** (SCORE-08), in “My criteria”, each with its importance and deal-breaker box:
+  - price per m² at most X % above the flats sold nearby (DVF; listings for sale);
+  - no serious risk at the address (Géorisques): refuse high risks, or medium and high ones;
+  - yearly energy bill under a limit (ADEME energy ratings of the building; the flat's own when one has the listing's surface).
+
+  They are checked on the listing page, where these sources are already asked: a result card says “open the listing to check”. The sales and risks lines become criterion lines when the criterion is on.
+
 ## [1.5.0] - 2026-12-09
 
 ### Added

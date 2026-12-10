@@ -93,7 +93,7 @@ Done when: 1.0 is installable from AMO and the CI warns when a portal changes it
 
 ### 1.6+ — Richer Paris (next)
 In order of value for a Paris search; the order follows feedback.
-1. **Criteria on the new data** (SCORE-08): at most X % above the nearby sales, no high risk, energy bill under a limit.
+1. ~~**Criteria on the new data** (SCORE-08)~~: done in 1.6 (at most X % above the nearby sales, no high risk, energy bill under a limit).
 2. **Schools** (DATA-11): nearest school by level, catchment where published (Paris).
 3. **Rent caps** (DATA-15): the Paris (and Plaine Commune, Est Ensemble) reference rents against the listing's rent.
 4. **Fiber** (DATA-10), **building** year and height (DATA-08), **air quality** (DATA-12, Airparif).

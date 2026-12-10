@@ -10,7 +10,11 @@ import {
   CRITERION_KEYS,
   CRITERION_LIMITS,
   ENERGY_CLASSES,
+  ONLINE_CRITERION_DEFAULTS,
+  ONLINE_CRITERION_LIMITS,
+  RISK_LIMITS,
   type Criterion,
+  type RiskLimit,
   type CriterionKey,
   type EnergyClass,
   type ListingCriteria,
@@ -47,8 +51,8 @@ export class CriteriaEditor {
   }
 
   private update(
-    key: CriterionKey | 'supermarket' | 'shops' | 'amenities' | 'stations' | 'noise' | 'vibe',
-    criterion: Criterion<number | EnergyClass | SupermarketRule | ShopsRule | AmenitiesRule | StationsRule | Vibe> | undefined,
+    key: CriterionKey | 'supermarket' | 'shops' | 'amenities' | 'stations' | 'noise' | 'vibe' | 'marketGap' | 'risks' | 'energyBill',
+    criterion: Criterion<number | EnergyClass | SupermarketRule | ShopsRule | AmenitiesRule | StationsRule | Vibe | RiskLimit> | undefined,
   ): void {
     const next: Record<string, unknown> = { ...this.criteria };
     if (criterion) next[key] = criterion;
@@ -59,7 +63,12 @@ export class CriteriaEditor {
 
   private render(): void {
     const tr = (key: MessageKey) => t(this.locale, key);
-    $('criteria-list').replaceChildren(...CRITERION_KEYS.map((key) => this.renderCriterion(key, tr)));
+    $('criteria-list').replaceChildren(
+      ...CRITERION_KEYS.map((key) => this.renderCriterion(key, tr)),
+      this.renderOnlineNumber('marketGap', tr),
+      this.renderRisks(tr),
+      this.renderOnlineNumber('energyBill', tr),
+    );
     // Shown in the "Shops nearby" section.
     $('shops-list').replaceChildren(this.renderSupermarket(tr), this.renderShops(tr));
     // Shown in the "Neighborhood" section.
@@ -122,6 +131,63 @@ export class CriteriaEditor {
       el('label', {}, tr('options.criteria.vibeWanted'), wanted),
       ...this.weighting(current, save, tr),
       el('p', { className: 'full hint-text', textContent: tr('options.criteria.vibeHint') }),
+    );
+    return card;
+  }
+
+  /** Price against the sales nearby (max % above) or energy bill (max € a year): checked on the listing page (SCORE-08). */
+  private renderOnlineNumber(key: 'marketGap' | 'energyBill', tr: (key: MessageKey) => string): HTMLElement {
+    const current = this.criteria[key];
+    const card = el('div', { className: `card criterion${current ? '' : ' off'}`, dataset: { criterion: key } });
+    const enabled = el('input', { type: 'checkbox', checked: current !== undefined });
+    enabled.addEventListener('change', () => {
+      this.update(key, enabled.checked ? { value: ONLINE_CRITERION_DEFAULTS[key], dealBreaker: false, weight: 2 } : undefined);
+      this.render();
+    });
+    card.append(el('label', { className: 'full check' }, enabled, tr(`options.criteria.${key}` as MessageKey)));
+    if (!current) return card;
+    const save = () => this.update(key, { ...current });
+    const [min, max] = ONLINE_CRITERION_LIMITS[key];
+    const input = el('input', { type: 'text', inputMode: 'numeric', value: String(current.value) });
+    input.dataset.role = 'value';
+    input.setAttribute('aria-label', tr(`options.criteria.${key}` as MessageKey));
+    input.addEventListener('change', () => {
+      current.value = Math.round(clamp(parseDecimal(input.value) ?? current.value, min, max));
+      input.value = String(current.value);
+      save();
+    });
+    card.append(
+      el('label', {}, tr('options.criteria.value'), input),
+      ...this.weighting(current, save, tr),
+      el('p', { className: 'full hint-text', textContent: tr(`options.criteria.${key}Hint` as MessageKey) }),
+    );
+    return card;
+  }
+
+  private renderRisks(tr: (key: MessageKey) => string): HTMLElement {
+    const current = this.criteria.risks;
+    const card = el('div', { className: `card criterion${current ? '' : ' off'}`, dataset: { criterion: 'risks' } });
+    const enabled = el('input', { type: 'checkbox', checked: current !== undefined });
+    enabled.addEventListener('change', () => {
+      this.update('risks', enabled.checked ? { value: ONLINE_CRITERION_DEFAULTS.risks, dealBreaker: false, weight: 2 } : undefined);
+      this.render();
+    });
+    card.append(el('label', { className: 'full check' }, enabled, tr('options.criteria.risks')));
+    if (!current) return card;
+    const save = () => this.update('risks', { ...current });
+    const refused = el('select');
+    refused.dataset.role = 'value';
+    for (const limit of RISK_LIMITS) {
+      refused.append(el('option', { value: limit, textContent: tr(`options.criteria.risksLimit.${limit}` as MessageKey), selected: current.value === limit }));
+    }
+    refused.addEventListener('change', () => {
+      current.value = refused.value as RiskLimit;
+      save();
+    });
+    card.append(
+      el('label', {}, tr('options.criteria.risksRefused'), refused),
+      ...this.weighting(current, save, tr),
+      el('p', { className: 'full hint-text', textContent: tr('options.criteria.risksHint') }),
     );
     return card;
   }

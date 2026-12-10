@@ -87,6 +87,9 @@ function criterionName(key: string): string {
     stations: 'options.criteria.stations',
     noise: 'options.criteria.noise',
     vibe: 'options.criteria.vibe',
+    marketGap: 'badge.criterionName.marketGap',
+    risks: 'badge.criterionName.risks',
+    energyBill: 'badge.criterionName.energyBill',
   };
   return names[key] ? tr(names[key]!) : key;
 }

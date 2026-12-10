@@ -84,10 +84,26 @@ export interface ListingCriteria {
   noise?: Criterion<number>;
   /** Neighborhood vibe wanted (bars and places to eat around the listing). */
   vibe?: Criterion<Vibe>;
+  /** Price per m² at most this many % above the flats sold nearby (DVF; listings for sale, listing page). */
+  marketGap?: Criterion<number>;
+  /** Risks refused at the address (Géorisques; listing page): `high` only, or `medium` and `high`. */
+  risks?: Criterion<RiskLimit>;
+  /** Yearly energy bill estimated by the building's energy ratings, at most this many € (ADEME; listing page). */
+  energyBill?: Criterion<number>;
 }
 
+/** Lowest risk level that fails the risks criterion. */
+export type RiskLimit = 'high' | 'medium';
+export const RISK_LIMITS: readonly RiskLimit[] = ['high', 'medium'];
+
+/** Criteria checked with an online source, on the listing page only (SCORE-08). */
+export type OnlineCriterionKey = 'marketGap' | 'risks' | 'energyBill';
+export const ONLINE_CRITERION_KEYS: readonly OnlineCriterionKey[] = ['marketGap', 'risks', 'energyBill'];
+export const ONLINE_CRITERION_DEFAULTS = { marketGap: 10, risks: 'high' as RiskLimit, energyBill: 1500 };
+export const ONLINE_CRITERION_LIMITS = { marketGap: [0, 100], energyBill: [50, 20_000] } as const;
+
 /** Criteria read from the listing itself. */
-export type CriterionKey = Exclude<keyof ListingCriteria, 'supermarket' | 'shops' | 'amenities' | 'stations' | 'noise' | 'vibe'>;
+export type CriterionKey = Exclude<keyof ListingCriteria, 'supermarket' | 'shops' | 'amenities' | 'stations' | 'noise' | 'vibe' | OnlineCriterionKey>;
 export const CRITERION_KEYS: readonly CriterionKey[] = ['maxPrice', 'maxPricePerM2', 'minSurface', 'minRooms', 'energyClass'];
 
 /** Value offered when the user turns a criterion on. */
@@ -287,6 +303,15 @@ export function sanitizeCriteria(input: unknown): ListingCriteria {
   const vibe = asRecord(c.vibe);
   const wanted = sanitizeVibe(vibe?.value);
   if (vibe && wanted) criteria.vibe = { value: wanted, dealBreaker: vibe.dealBreaker === true, weight: sanitizeWeight(vibe.weight) };
+  // Added in v1.6.
+  for (const key of ['marketGap', 'energyBill'] as const) {
+    const item = asRecord(c[key]);
+    if (!item || !isFiniteNumber(item.value)) continue;
+    const [min, max] = ONLINE_CRITERION_LIMITS[key];
+    criteria[key] = { value: Math.round(clamp(item.value, min, max)), dealBreaker: item.dealBreaker === true, weight: sanitizeWeight(item.weight) };
+  }
+  const risks = asRecord(c.risks);
+  if (risks && RISK_LIMITS.includes(risks.value as RiskLimit)) criteria.risks = { value: risks.value as RiskLimit, dealBreaker: risks.dealBreaker === true, weight: sanitizeWeight(risks.weight) };
   return criteria;
 }
 
