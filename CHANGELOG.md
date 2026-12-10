@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-10
+
 ### Added
 - **Three new criteria** (SCORE-08), in “My criteria”, each with its importance and deal-breaker box:
   - price per m² at most X % above the flats sold nearby (DVF; listings for sale);
@@ -498,7 +500,8 @@ Final design state before the extension skeleton.
 - Feature tracking with statuses (`FEATURE.md`), including neighborhood vibe, activities, shops by category (supermarkets, markets) and schools by level
 - `README.md`, `VERSION` file and this changelog
 
-[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/RodolpheThienard/appartri/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/RodolpheThienard/appartri/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/RodolpheThienard/appartri/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/RodolpheThienard/appartri/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/RodolpheThienard/appartri/compare/v1.3.1...v1.4.0
